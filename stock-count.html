@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Physical Stock Count</title>
+<style>
+:root {
+  --primary:#2563eb;
+  --dark:#0f172a;
+  --bg:#f1f5f9;
+  --border:#e2e8f0;
+  --muted:#64748b;
+  --green:#15803d;
+  --red:#dc2626;
+  --orange:#c2410c;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#1e293b}
+header{background:var(--dark);color:white;padding:22px}
+header h1{margin:0;font-size:24px}
+header p{color:#cbd5e1;margin:8px 0 0}
+.container{max-width:1250px;margin:auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin-bottom:20px}
+.card,.panel{background:white;border-radius:12px;padding:20px;margin-bottom:20px}
+.card small{color:var(--muted)}
+.card h2{margin:10px 0 0;font-size:28px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{font-size:13px;color:var(--muted)}
+input,select{width:100%;padding:11px;margin-top:6px;border:1px solid var(--border);border-radius:7px;font-size:14px}
+button{padding:11px 15px;background:var(--primary);color:white;border:0;border-radius:7px;cursor:pointer;margin:5px 5px 5px 0}
+button.secondary{background:#475569}
+button.danger{background:#dc2626}
+button.success{background:#15803d}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:12px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
+th{background:#f8fafc;color:#475569}
+.badge{padding:5px 9px;border-radius:20px;font-size:12px;font-weight:bold}
+.match{background:#dcfce7;color:#166534}
+.short{background:#fee2e2;color:#991b1b}
+.excess{background:#ffedd5;color:#9a3412}
+.pending{background:#fef3c7;color:#92400e}
+.search{max-width:350px}
+.summary{font-weight:bold}
+.empty{text-align:center;padding:25px;color:var(--muted)}
+footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📋 OpenBooks Physical Stock Count</h1>
+<p>Physical verification, stock variance analysis and count reporting</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+  <div class="card"><small>Items in Count</small><h2 id="total">0</h2></div>
+  <div class="card"><small>Counted Items</small><h2 id="counted">0</h2></div>
+  <div class="card"><small>Shortage Items</small><h2 id="shortages">0</h2></div>
+  <div class="card"><small>Excess Items</small><h2 id="excess">0</h2></div>
+</div>
+
+<div class="panel">
+<h3>Start / Manage Stock Count</h3>
+<div class="form-grid">
+  <div>
+    <label>Count Reference</label>
+    <input id="reference" placeholder="SC-2026-001">
+  </div>
+  <div>
+    <label>Branch / Warehouse</label>
+    <input id="branch" placeholder="Main Warehouse">
+  </div>
+  <div>
+    <label>Count Date</label>
+    <input id="countDate" type="date">
+  </div>
+  <div>
+    <label>Counted By</label>
+    <input id="countedBy" placeholder="Employee name">
+  </div>
+</div>
+<button onclick="saveCountDetails()">Save Count Details</button>
+</div>
+
+<div class="panel">
+<h3>Add Item for Physical Count</h3>
+<form id="itemForm">
+<input type="hidden" id="editId">
+<div class="form-grid">
+  <div><label>Product Name *</label><input id="name" required></div>
+  <div><label>SKU / Barcode</label><input id="sku"></div>
+  <div><label>Unit</label><input id="unit" value="pcs"></div>
+  <div><label>Book Stock *</label><input id="bookStock" type="number" min="0" step="any" required></div>
+  <div><label>Physical Count</label><input id="physicalStock" type="number" min="0" step="any" placeholder="Leave blank until counted"></div>
+  <div><label>Remarks</label><input id="remarks" placeholder="Damaged, missing, etc."></div>
+</div>
+<button type="submit" id="saveBtn">Add Count Item</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear</button>
+</form>
+</div>
+
+<div class="panel">
+<h3>Stock Count Register</h3>
+<input class="search" id="search" placeholder="Search product or SKU...">
+<br>
+<button onclick="exportCSV()">Export Count Report CSV</button>
+<button class="secondary" onclick="loadDemo()">Load Demo Data</button>
+<button class="success" onclick="markAllCounted()">Mark All Counted</button>
+<button class="danger" onclick="clearCount()">Clear Count</button>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Product</th>
+<th>SKU</th>
+<th>Unit</th>
+<th>Book Stock</th>
+<th>Physical Stock</th>
+<th>Variance</th>
+<th>Status</th>
+<th>Remarks</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+<div id="empty" class="empty">No count items added yet.</div>
+</div>
+
+<div class="panel">
+<h3>Variance Summary</h3>
+<p>Shortage Quantity: <span class="summary" id="shortQty">0</span></p>
+<p>Excess Quantity: <span class="summary" id="excessQty">0</span></p>
+<p>Net Variance: <span class="summary" id="netQty">0</span></p>
+<p style="color:#64748b;font-size:13px">
+Positive variance means excess stock. Negative variance means shortage.
+This report is for review only and does not automatically update inventory.
+</p>
+</div>
+
+</div>
+
+<footer>OpenBooks Physical Stock Count · Standalone module · Browser-local data</footer>
+
+<script>
+const KEY = "openbooks_stock_count";
+const META_KEY = "openbooks_stock_count_details";
+
+let items = JSON.parse(localStorage.getItem(KEY) || "[]");
+let details = JSON.parse(localStorage.getItem(META_KEY) || "{}");
+
+const form = document.getElementById("itemForm");
+const table = document.getElementById("table");
+const search = document.getElementById("search");
+
+document.getElementById("reference").value = details.reference || "";
+document.getElementById("branch").value = details.branch || "";
+document.getElementById("countDate").value = details.date || new Date().toISOString().slice(0,10);
+document.getElementById("countedBy").value = details.countedBy || "";
+
+function saveData(){
+  localStorage.setItem(KEY,JSON.stringify(items));
+  render();
+}
+
+function saveCountDetails(){
+  details = {
+    reference:document.getElementById("reference").value.trim(),
+    branch:document.getElementById("branch").value.trim(),
+    date:document.getElementById("countDate").value,
+    countedBy:document.getElementById("countedBy").value.trim()
+  };
+  localStorage.setItem(META_KEY,JSON.stringify(details));
+  alert("Count details saved.");
+}
+
+function isCounted(item){
+  return item.physical !== null && item.physical !== "";
+}
+
+function variance(item){
+  if(!isCounted(item)) return null;
+  return Number(item.physical) - Number(item.book);
+}
+
+function status(item){
+  if(!isCounted(item)) return "Pending";
+  const v = variance(item);
+  if(v < 0) return "Shortage";
+  if(v > 0) return "Excess";
+  return "Matched";
+}
+
+function render(){
+  document.getElementById("total").textContent = items.length;
+  document.getElementById("counted").textContent = items.filter(isCounted).length;
+  document.getElementById("shortages").textContent = items.filter(i=>status(i)==="Shortage").length;
+  document.getElementById("excess").textContent = items.filter(i=>status(i)==="Excess").length;
+
+  const shortageQty = items.reduce((s,i)=>s+(variance(i)<0 ? Math.abs(variance(i)) : 0),0);
+  const excessQty = items.reduce((s,i)=>s+(variance(i)>0 ? variance(i) : 0),0);
+
+  document.getElementById("shortQty").textContent = shortageQty;
+  document.getElementById("excessQty").textContent = excessQty;
+  document.getElementById("netQty").textContent = excessQty-shortageQty;
+
+  const q = search.value.toLowerCase().trim();
+  const filtered = items.filter(i=>
+    i.name.toLowerCase().includes(q) ||
+    (i.sku||"").toLowerCase().includes(q)
+  );
+
+  table.innerHTML="";
+
+  filtered.forEach(i=>{
+    const st=status(i);
+    let cls="pending";
+    if(st==="Matched") cls="match";
+    if(st==="Shortage") cls="short";
+    if(st==="Excess") cls="excess";
+
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${esc(i.name)}</td>
+      <td>${esc(i.sku||"-")}</td>
+      <td>${esc(i.unit||"pcs")}</td>
+      <td>${i.book}</td>
+      <td>${isCounted(i)?i.physical:"-"}</td>
+      <td>${variance(i)===null?"-":variance(i)}</td>
+      <td><span class="badge ${cls}">${st}</span></td>
+      <td>${esc(i.remarks||"-")}</td>
+      <td>
+        <button onclick="editItem('${i.id}')">Edit</button>
+        <button class="danger" onclick="deleteItem('${i.id}')">Delete</button>
+      </td>
+    `;
+    table.appendChild(tr);
+  });
+
+  document.getElementById("empty").style.display=filtered.length?"none":"block";
+}
+
+function esc(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+form.addEventListener("submit",function(e){
+  e.preventDefault();
+
+  const physicalValue=document.getElementById("physicalStock").value;
+  const item={
+    id:document.getElementById("editId").value || Date.now().toString(),
+    name:document.getElementById("name").value.trim(),
+    sku:document.getElementById("sku").value.trim(),
+    unit:document.getElementById("unit").value.trim(),
+    book:Number(document.getElementById("bookStock").value),
+    physical:physicalValue===""?null:Number(physicalValue),
+    remarks:document.getElementById("remarks").value.trim()
+  };
+
+  if(item.book<0 || (item.physical!==null && item.physical<0)){
+    alert("Stock quantities cannot be negative.");
+    return;
+  }
+
+  if(item.physical!==null && !Number.isFinite(item.physical)){
+    alert("Enter a valid physical quantity.");
+    return;
+  }
+
+  if(document.getElementById("editId").value){
+    items=items.map(x=>x.id===item.id?item:x);
+  }else{
+    items.push(item);
+  }
+
+  saveData();
+  resetForm();
+});
+
+function editItem(id){
+  const i=items.find(x=>x.id===id);
+  if(!i)return;
+
+  document.getElementById("editId").value=i.id;
+  document.getElementById("name").value=i.name;
+  document.getElementById("sku").value=i.sku||"";
+  document.getElementById("unit").value=i.unit||"pcs";
+  document.getElementById("bookStock").value=i.book;
+  document.getElementById("physicalStock").value=i.physical===null?"":i.physical;
+  document.getElementById("remarks").value=i.remarks||"";
+  document.getElementById("saveBtn").textContent="Update Item";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteItem(id){
+  if(!confirm("Delete this count item?"))return;
+  items=items.filter(x=>x.id!==id);
+  saveData();
+}
+
+function resetForm(){
+  form.reset();
+  document.getElementById("editId").value="";
+  document.getElementById("unit").value="pcs";
+  document.getElementById("saveBtn").textContent="Add Count Item";
+}
+
+function markAllCounted(){
+  const value=prompt("Enter physical quantity for all items? This will set the same quantity for every item. Use Edit for individual counts.");
+  if(value===null)return;
+  if(value.trim()==="" || Number(value)<0 || !Number.isFinite(Number(value))){
+    alert("Enter a valid quantity.");
+    return;
+  }
+  items=items.map(i=>({...i,physical:Number(value)}));
+  saveData();
+}
+
+function clearCount(){
+  if(!confirm("Delete all items and count details?"))return;
+  items=[];
+  details={};
+  localStorage.removeItem(META_KEY);
+  localStorage.removeItem(KEY);
+  document.getElementById("reference").value="";
+  document.getElementById("branch").value="";
+  document.getElementById("countedBy").value="";
+  saveData();
+}
+
+function loadDemo(){
+  if(!confirm("Add sample stock count items?"))return;
+  items.push(
+    {id:Date.now().toString(),name:"Paper Cups",sku:"PC001",unit:"pcs",book:500,physical:480,remarks:"20 pcs shortage"},
+    {id:(Date.now()+1).toString(),name:"Plastic Spoons",sku:"PS001",unit:"pcs",book:300,physical:320,remarks:"Extra stock found"},
+    {id:(Date.now()+2).toString(),name:"Frozen Yogurt Mix",sku:"FY001",unit:"kg",book:100,physical:null,remarks:"Not counted yet"}
+  );
+  saveData();
+}
+
+function exportCSV(){
+  const rows=[
+    ["Count Reference",details.reference||""],
+    ["Branch",details.branch||""],
+    ["Count Date",details.date||""],
+    ["Counted By",details.countedBy||""],
+    [],
+    ["Product","SKU","Unit","Book Stock","Physical Stock","Variance","Status","Remarks"],
+    ...items.map(i=>[
+      i.name,i.sku,i.unit,i.book,
+      isCounted(i)?i.physical:"",
+      variance(i)===null?"":variance(i),
+      status(i),i.remarks
+    ])
+  ];
+
+  const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="openbooks-stock-count.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+search.addEventListener("input",render);
+render();
+</script>
+</body>
+</html>
