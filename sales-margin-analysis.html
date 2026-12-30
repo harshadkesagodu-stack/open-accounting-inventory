@@ -1,0 +1,392 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>OpenBooks | Sales Margin Analysis</title>
+<style>
+:root{--primary:#2563eb;--dark:#0f172a;--bg:#f1f5f9;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--green:#16a34a;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{background:var(--dark);color:white;padding:22px 25px}
+header h1{margin:0;font-size:24px}
+header p{color:#cbd5e1;font-size:13px;margin:6px 0 0}
+.container{max-width:1250px;margin:25px auto;padding:0 18px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-bottom:20px}
+.metric,.panel{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px #00000008}
+.metric span{font-size:13px;color:var(--muted)}
+.metric h2{margin:12px 0 0;font-size:24px}
+.panel{margin-bottom:20px}
+.panel h3{margin-top:0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid var(--border);border-radius:7px;font-size:14px;background:white}
+button{padding:10px 14px;border:0;border-radius:7px;background:var(--primary);color:white;cursor:pointer;font-weight:600}
+button:hover{opacity:.9}
+.secondary{background:#475569}
+.danger{background:var(--red)}
+.green{background:var(--green)}
+.actions,.filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.filters{margin:0 0 15px}
+.filters input,.filters select{max-width:260px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:950px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f8fafc;color:var(--muted)}
+.badge{padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.good{background:#dcfce7;color:#166534}
+.low{background:#fee2e2;color:#991b1b}
+small{color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+@media(max-width:600px){header{padding:18px}.container{padding:0 10px}}
+@media print{button,.filters,form,.actions{display:none}body{background:white}.panel,.metric{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Sales Margin & Profitability Analysis</p>
+</header>
+
+<div class="container">
+
+<div class="metrics">
+<div class="metric"><span>Total Sales Revenue</span><h2 id="totalSales">₹0.00</h2></div>
+<div class="metric"><span>Total Cost of Sales</span><h2 id="totalCost">₹0.00</h2></div>
+<div class="metric"><span>Gross Profit</span><h2 id="grossProfit">₹0.00</h2></div>
+<div class="metric"><span>Overall Gross Margin</span><h2 id="grossMargin">0.00%</h2></div>
+<div class="metric"><span>Low / Negative Margin Records</span><h2 id="lowMarginCount">0</h2></div>
+</div>
+
+<div class="panel">
+<h3 id="formTitle">Add Sales Profitability Record</h3>
+
+<form id="salesForm">
+<input type="hidden" id="editId">
+
+<div>
+<label>Sales Date *</label>
+<input type="date" id="salesDate" required>
+</div>
+
+<div>
+<label>Invoice Number *</label>
+<input id="invoice" required placeholder="INV-001">
+</div>
+
+<div>
+<label>Customer Name</label>
+<input id="customer" placeholder="Customer name">
+</div>
+
+<div>
+<label>Branch / Outlet</label>
+<input id="branch" placeholder="Bangalore Branch">
+</div>
+
+<div>
+<label>Product / Item *</label>
+<input id="product" required placeholder="Product name">
+</div>
+
+<div>
+<label>SKU / Item Code</label>
+<input id="sku" placeholder="SKU001">
+</div>
+
+<div>
+<label>Quantity Sold *</label>
+<input type="number" id="quantity" min="0.001" step="0.001" required>
+</div>
+
+<div>
+<label>Unit Selling Price (₹) *</label>
+<input type="number" id="sellingPrice" min="0" step="0.01" required>
+</div>
+
+<div>
+<label>Unit Cost (₹) *</label>
+<input type="number" id="unitCost" min="0" step="0.01" required>
+</div>
+
+<div>
+<label>Discount (₹)</label>
+<input type="number" id="discount" min="0" step="0.01" value="0">
+</div>
+
+<div>
+<label>Other Direct Costs (₹)</label>
+<input type="number" id="otherCosts" min="0" step="0.01" value="0">
+</div>
+
+<div>
+<label>Notes</label>
+<input id="notes" placeholder="Additional details">
+</div>
+
+<div style="align-self:end">
+<button type="submit" id="saveBtn">Save Sales Record</button>
+</div>
+</form>
+
+<div class="actions">
+<button class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</div>
+
+<div class="panel">
+<h3>Profitability Register</h3>
+
+<div class="filters">
+<input id="search" placeholder="Search invoice, product, customer..." oninput="render()">
+<select id="filterBranch" onchange="render()">
+<option value="">All Branches</option>
+</select>
+<select id="filterMargin" onchange="render()">
+<option value="">All Margin Levels</option>
+<option value="good">Positive Margin</option>
+<option value="low">Low Margin (&lt;10%)</option>
+<option value="negative">Negative Margin</option>
+</select>
+<input type="month" id="filterMonth" onchange="render()">
+</div>
+
+<div class="actions" style="margin-bottom:15px">
+<button class="green" onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print Report</button>
+<button class="danger" onclick="clearAll()">Delete All Records</button>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Invoice</th>
+<th>Customer</th>
+<th>Branch</th>
+<th>Product</th>
+<th>Qty</th>
+<th>Revenue</th>
+<th>Cost</th>
+<th>Gross Profit</th>
+<th>Margin %</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<h3>Branch Profitability Summary</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Branch</th><th>Revenue</th><th>Cost</th><th>Gross Profit</th><th>Margin %</th></tr>
+</thead>
+<tbody id="branchSummary"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<footer>OpenBooks | Sales Margin & Profitability Analysis</footer>
+
+<script>
+const STORAGE_KEY="openbooks_sales_margin_analysis";
+let records=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+const $=id=>document.getElementById(id);
+
+function money(n){
+return "₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function calc(r){
+const revenue=Number(r.quantity)*Number(r.sellingPrice)-Number(r.discount||0);
+const cost=Number(r.quantity)*Number(r.unitCost)+Number(r.otherCosts||0);
+const profit=revenue-cost;
+const margin=revenue!==0?(profit/revenue)*100:0;
+return {revenue,cost,profit,margin};
+}
+
+function saveData(){
+localStorage.setItem(STORAGE_KEY,JSON.stringify(records));
+}
+
+$("salesForm").addEventListener("submit",function(e){
+e.preventDefault();
+
+const quantity=Number($("quantity").value);
+const sellingPrice=Number($("sellingPrice").value);
+const unitCost=Number($("unitCost").value);
+const discount=Number($("discount").value||0);
+const otherCosts=Number($("otherCosts").value||0);
+
+if(quantity<=0||sellingPrice<0||unitCost<0||discount<0||otherCosts<0){
+alert("Please enter valid non-negative values and a quantity greater than zero.");
+return;
+}
+
+const data={
+id:$("editId").value||("SALE-"+Date.now()),
+salesDate:$("salesDate").value,
+invoice:$("invoice").value.trim(),
+customer:$("customer").value.trim(),
+branch:$("branch").value.trim(),
+product:$("product").value.trim(),
+sku:$("sku").value.trim(),
+quantity,
+sellingPrice,
+unitCost,
+discount,
+otherCosts,
+notes:$("notes").value.trim()
+};
+
+const index=records.findIndex(r=>r.id===data.id);
+if(index>=0)records[index]=data;
+else records.unshift(data);
+
+saveData();
+resetForm();
+render();
+});
+
+function editRecord(id){
+const r=records.find(x=>x.id===id);
+if(!r)return;
+
+["salesDate","invoice","customer","branch","product","sku","quantity","sellingPrice","unitCost","discount","otherCosts","notes"].forEach(key=>{
+$(key).value=r[key]??"";
+});
+
+$("editId").value=r.id;
+$("formTitle").textContent="Edit Sales Profitability Record";
+$("saveBtn").textContent="Update Record";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteRecord(id){
+if(!confirm("Delete this sales record?"))return;
+records=records.filter(r=>r.id!==id);
+saveData();
+render();
+}
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function render(){
+const search=$("search").value.toLowerCase();
+const branch=$("filterBranch").value;
+const month=$("filterMonth").value;
+const filterMargin=$("filterMargin").value;
+
+const filtered=records.filter(r=>{
+const text=Object.values(r).join(" ").toLowerCase();
+const c=calc(r);
+let marginMatch=true;
+
+if(filterMargin==="good")marginMatch=c.margin>=10;
+if(filterMargin==="low")marginMatch=c.margin>=0&&c.margin<10;
+if(filterMargin==="negative")marginMatch=c.margin<0;
+
+return text.includes(search)&&
+(!branch||r.branch===branch)&&
+(!month||r.salesDate.startsWith(month))&&
+marginMatch;
+});
+
+$("tableBody").innerHTML=filtered.map(r=>{
+const c=calc(r);
+const css=c.margin<0?"low":c.margin<10?"low":"good";
+return `<tr>
+<td>${escapeHTML(r.salesDate)}</td>
+<td>${escapeHTML(r.invoice)}</td>
+<td>${escapeHTML(r.customer)}</td>
+<td>${escapeHTML(r.branch)}</td>
+<td><b>${escapeHTML(r.product)}</b><br><small>${escapeHTML(r.sku)}</small></td>
+<td>${Number(r.quantity).toLocaleString("en-IN")}</td>
+<td>${money(c.revenue)}</td>
+<td>${money(c.cost)}</td>
+<td style="color:${c.profit<0?'#dc2626':'#16a34a'}"><b>${money(c.profit)}</b></td>
+<td><span class="badge ${css}">${c.margin.toFixed(2)}%</span></td>
+<td><button onclick="editRecord('${r.id}')">Edit</button>
+<button class="danger" onclick="deleteRecord('${r.id}')">Delete</button></td>
+</tr>`;
+}).join("");
+
+const revenue=records.reduce((s,r)=>s+calc(r).revenue,0);
+const cost=records.reduce((s,r)=>s+calc(r).cost,0);
+const profit=revenue-cost;
+const margin=revenue?(profit/revenue)*100:0;
+
+$("totalSales").textContent=money(revenue);
+$("totalCost").textContent=money(cost);
+$("grossProfit").textContent=money(profit);
+$("grossMargin").textContent=margin.toFixed(2)+"%";
+$("lowMarginCount").textContent=records.filter(r=>calc(r).margin<10).length;
+
+const branches=[...new Set(records.map(r=>r.branch).filter(Boolean))];
+const current=$("filterBranch").value;
+$("filterBranch").innerHTML='<option value="">All Branches</option>'+branches.map(b=>`<option value="${escapeHTML(b)}">${escapeHTML(b)}</option>`).join("");
+$("filterBranch").value=branches.includes(current)?current:"";
+
+$("branchSummary").innerHTML=branches.map(b=>{
+const group=records.filter(r=>r.branch===b);
+const rev=group.reduce((s,r)=>s+calc(r).revenue,0);
+const co=group.reduce((s,r)=>s+calc(r).cost,0);
+const gp=rev-co;
+const m=rev?gp/rev*100:0;
+return `<tr><td>${escapeHTML(b)}</td><td>${money(rev)}</td><td>${money(co)}</td><td>${money(gp)}</td><td>${m.toFixed(2)}%</td></tr>`;
+}).join("");
+}
+
+function resetForm(){
+$("salesForm").reset();
+$("editId").value="";
+$("discount").value=0;
+$("otherCosts").value=0;
+$("formTitle").textContent="Add Sales Profitability Record";
+$("saveBtn").textContent="Save Sales Record";
+$("salesDate").value=new Date().toISOString().slice(0,10);
+}
+
+function exportCSV(){
+const headers=["Date","Invoice","Customer","Branch","Product","SKU","Quantity","Selling Price","Unit Cost","Discount","Other Costs","Revenue","Total Cost","Gross Profit","Margin %","Notes"];
+
+const rows=records.map(r=>{
+const c=calc(r);
+return [r.salesDate,r.invoice,r.customer,r.branch,r.product,r.sku,r.quantity,r.sellingPrice,r.unitCost,r.discount,r.otherCosts,c.revenue,c.cost,c.profit,c.margin.toFixed(2),r.notes];
+});
+
+const csv=[headers,...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+const a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="OpenBooks_Sales_Margin_Analysis.csv";
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+function clearAll(){
+if(!confirm("Delete all sales profitability records?"))return;
+records=[];
+saveData();
+render();
+resetForm();
+}
+
+resetForm();
+render();
+</script>
+</body>
+</html>
