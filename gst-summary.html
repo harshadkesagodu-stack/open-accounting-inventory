@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks GST Summary</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;color:#1e293b}
+header{background:#0f172a;color:white;padding:22px}
+header h1{margin:0}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 8px #ddd}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+input,select,button{padding:11px;width:100%;border:1px solid #cbd5e1;border-radius:6px;margin-top:6px}
+button{background:#2563eb;color:white;border:none;cursor:pointer;font-weight:bold}
+button:hover{background:#1d4ed8}
+.delete{background:#dc2626}
+.print{background:#475569}
+.metric{font-size:25px;font-weight:bold;color:#2563eb;margin-top:10px}
+table{width:100%;border-collapse:collapse;margin-top:15px;min-width:700px}
+th,td{padding:11px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#f8fafc}
+.tablewrap{overflow-x:auto}
+small{color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks GST Summary</h1>
+<p>Sales GST • Purchase GST • Estimated Tax Payable</p>
+</header>
+
+<main>
+
+<div class="card">
+<h2>Add GST Transaction</h2>
+<div class="grid">
+<div>
+<label>Transaction Type</label>
+<select id="type">
+<option value="sale">Sales / Output GST</option>
+<option value="purchase">Purchase / Input GST</option>
+</select>
+</div>
+<div>
+<label>Date</label>
+<input type="date" id="date">
+</div>
+<div>
+<label>Invoice Number</label>
+<input id="invoice" placeholder="INV-001">
+</div>
+<div>
+<label>Party Name</label>
+<input id="party" placeholder="Customer / Supplier">
+</div>
+<div>
+<label>Taxable Amount (₹)</label>
+<input type="number" id="amount" min="0" step="0.01" placeholder="10000">
+</div>
+<div>
+<label>GST Rate</label>
+<select id="rate">
+<option value="0">0%</option>
+<option value="5">5%</option>
+<option value="12">12%</option>
+<option value="18" selected>18%</option>
+<option value="28">28%</option>
+</select>
+</div>
+<div>
+<label>GST Type</label>
+<select id="taxType">
+<option value="intra">Intra-state (CGST + SGST)</option>
+<option value="inter">Inter-state (IGST)</option>
+</select>
+</div>
+</div>
+<button onclick="addTransaction()">Add Transaction</button>
+</div>
+
+<div class="grid">
+<div class="card">
+<h3>Output GST (Sales)</h3>
+<div class="metric" id="output">₹0.00</div>
+<small>GST collected on sales</small>
+</div>
+<div class="card">
+<h3>Input GST (Purchases)</h3>
+<div class="metric" id="input">₹0.00</div>
+<small>GST on purchases entered</small>
+</div>
+<div class="card">
+<h3>Estimated GST Payable</h3>
+<div class="metric" id="payable">₹0.00</div>
+<small>Output GST minus Input GST</small>
+</div>
+</div>
+
+<div class="card">
+<h2>GST Breakdown</h2>
+<div class="grid">
+<div><b>Sales Taxable Value</b><div id="salesValue">₹0.00</div></div>
+<div><b>Purchase Taxable Value</b><div id="purchaseValue">₹0.00</div></div>
+<div><b>CGST</b><div id="cgst">₹0.00</div></div>
+<div><b>SGST</b><div id="sgst">₹0.00</div></div>
+<div><b>IGST</b><div id="igst">₹0.00</div></div>
+</div>
+</div>
+
+<div class="card">
+<h2>GST Transaction Register</h2>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th><th>Type</th><th>Invoice</th><th>Party</th>
+<th>Taxable ₹</th><th>Rate</th><th>GST ₹</th><th>Total ₹</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<button class="print" onclick="window.print()">Print GST Report</button>
+<button onclick="exportCSV()">Export CSV</button>
+</div>
+
+<div class="card">
+<h3>Important</h3>
+<p>This is a basic GST tracking tool. It does not verify GSTIN, invoice eligibility, reverse charge, HSN/SAC, e-invoices, returns or input tax credit eligibility.</p>
+<p>Input GST is treated as credit for this simple estimate. Verify eligible ITC and tax liability before filing returns.</p>
+<p>Data is stored only in this browser using localStorage.</p>
+</div>
+
+</main>
+
+<script>
+const KEY = "openbooks_gst_summary";
+
+let transactions = [];
+
+try {
+  transactions = JSON.parse(localStorage.getItem(KEY) || "[]");
+  if (!Array.isArray(transactions)) transactions = [];
+} catch(e) {
+  transactions = [];
+}
+
+document.getElementById("date").value =
+  new Date().toISOString().slice(0,10);
+
+function money(value) {
+  return "₹" + Number(value).toLocaleString("en-IN", {
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  });
+}
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(transactions));
+}
+
+function addTransaction() {
+  const amount = Number(document.getElementById("amount").value);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    alert("Enter a valid taxable amount.");
+    return;
+  }
+
+  const transaction = {
+    id: Date.now() + Math.random(),
+    type: document.getElementById("type").value,
+    date: document.getElementById("date").value,
+    invoice: document.getElementById("invoice").value.trim(),
+    party: document.getElementById("party").value.trim(),
+    amount: amount,
+    rate: Number(document.getElementById("rate").value),
+    taxType: document.getElementById("taxType").value
+  };
+
+  transaction.gst = transaction.amount * transaction.rate / 100;
+  transaction.total = transaction.amount + transaction.gst;
+
+  transactions.push(transaction);
+  save();
+  render();
+
+  document.getElementById("invoice").value = "";
+  document.getElementById("party").value = "";
+  document.getElementById("amount").value = "";
+
+  alert("Transaction added successfully.");
+}
+
+function removeTransaction(id) {
+  if (!confirm("Delete this transaction?")) return;
+
+  transactions = transactions.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+function render() {
+  let output = 0;
+  let input = 0;
+  let salesValue = 0;
+  let purchaseValue = 0;
+  let cgst = 0;
+  let sgst = 0;
+  let igst = 0;
+
+  transactions.forEach(t => {
+    if (t.type === "sale") {
+      output += t.gst;
+      salesValue += t.amount;
+    } else {
+      input += t.gst;
+      purchaseValue += t.amount;
+    }
+
+    if (t.taxType === "inter") {
+      igst += t.gst;
+    } else {
+      cgst += t.gst / 2;
+      sgst += t.gst / 2;
+    }
+  });
+
+  document.getElementById("output").textContent = money(output);
+  document.getElementById("input").textContent = money(input);
+  document.getElementById("payable").textContent = money(output - input);
+  document.getElementById("salesValue").textContent = money(salesValue);
+  document.getElementById("purchaseValue").textContent = money(purchaseValue);
+  document.getElementById("cgst").textContent = money(cgst);
+  document.getElementById("sgst").textContent = money(sgst);
+  document.getElementById("igst").textContent = money(igst);
+
+  document.getElementById("rows").innerHTML = transactions.map(t => `
+    <tr>
+      <td>${escapeHTML(t.date)}</td>
+      <td>${t.type === "sale" ? "Sales" : "Purchase"}</td>
+      <td>${escapeHTML(t.invoice)}</td>
+      <td>${escapeHTML(t.party)}</td>
+      <td>${money(t.amount)}</td>
+      <td>${t.rate}%</td>
+      <td>${money(t.gst)}</td>
+      <td>${money(t.total)}</td>
+      <td><button class="delete" onclick="removeTransaction(${t.id})">Delete</button></td>
+    </tr>
+  `).join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function exportCSV() {
+  const header = [
+    "Date","Type","Invoice","Party",
+    "Taxable Amount","GST Rate","GST Amount","Total"
+  ];
+
+  const data = transactions.map(t => [
+    t.date,
+    t.type,
+    t.invoice,
+    t.party,
+    t.amount,
+    t.rate,
+    t.gst,
+    t.total
+  ]);
+
+  const csv = [header, ...data]
+    .map(row => row.map(v =>
+      '"' + String(v).replace(/"/g, '""') + '"'
+    ).join(","))
+    .join("\n");
+
+  const blob = new Blob(["\uFEFF" + csv], {
+    type:"text/csv;charset=utf-8;"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "OpenBooks-GST-Summary.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+render();
+</script>
+
+</body>
+</html>
