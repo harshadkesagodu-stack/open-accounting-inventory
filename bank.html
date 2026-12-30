@@ -1,0 +1,338 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Bank Reconciliation</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f6fa;color:#1e293b}
+header{background:#142b4a;color:white;padding:25px 7%}
+header a{color:#b9d8ff}
+.container{max-width:1100px;margin:30px auto;padding:0 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}
+.card,.panel{background:white;padding:24px;border-radius:12px;margin-bottom:25px;box-shadow:0 3px 12px #00000008}
+.card p{color:#64748b}
+.card h2{color:#147d4b}
+label{font-weight:bold}
+input,select{width:100%;padding:12px;margin:8px 0 18px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:12px 18px;background:#176b45;color:white;border:0;border-radius:7px;cursor:pointer}
+.delete{background:#c0392b}
+.table-wrap{overflow-x:auto}
+table{width:100%;min-width:850px;border-collapse:collapse}
+th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}
+th{background:#f1f5f9}
+.bad{color:#c0392b;font-weight:bold}
+.good{color:#147d4b;font-weight:bold}
+footer{text-align:center;padding:25px;color:#64748b}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Bank Reconciliation & Cash Management</p>
+<a href="dashboard.html">← Business Dashboard</a>
+</header>
+
+<main class="container">
+
+<section class="cards">
+<div class="card">
+<p>Opening Balance</p>
+<h2 id="openingDisplay">₹0.00</h2>
+</div>
+
+<div class="card">
+<p>Total Deposits</p>
+<h2 id="deposits">₹0.00</h2>
+</div>
+
+<div class="card">
+<p>Total Withdrawals</p>
+<h2 id="withdrawals">₹0.00</h2>
+</div>
+
+<div class="card">
+<p>Closing Balance</p>
+<h2 id="closing">₹0.00</h2>
+</div>
+
+<div class="card">
+<p>Unreconciled Entries</p>
+<h2 id="unmatched">0</h2>
+</div>
+</section>
+
+<section class="panel">
+<h2>Bank Account Settings</h2>
+
+<label>Bank Name</label>
+<input id="bankName" placeholder="Example: HDFC Bank">
+
+<label>Account Nickname</label>
+<input id="accountName" placeholder="Main Business Account">
+
+<label>Opening Balance (₹)</label>
+<input type="number" id="opening" step="0.01" value="0">
+
+<button id="saveSettings">Save Account Settings</button>
+</section>
+
+<section class="panel">
+<h2>Record Bank Transaction</h2>
+
+<label>Transaction Date</label>
+<input type="date" id="date">
+
+<label>Bank Reference / UTR</label>
+<input id="reference" placeholder="UTR or bank reference">
+
+<label>Description</label>
+<input id="description" placeholder="UPI receipt, vendor payment, payout">
+
+<label>Transaction Type</label>
+<select id="type">
+<option value="IN">Deposit / Credit</option>
+<option value="OUT">Withdrawal / Debit</option>
+</select>
+
+<label>Category</label>
+<select id="category">
+<option>Sales Receipt</option>
+<option>Vendor Payment</option>
+<option>Operating Expense</option>
+<option>Salary</option>
+<option>Loan</option>
+<option>Transfer</option>
+<option>Other</option>
+</select>
+
+<label>Amount (₹)</label>
+<input type="number" id="amount" min="0.01" step="0.01">
+
+<label>Reconciliation Status</label>
+<select id="status">
+<option value="No">Unreconciled</option>
+<option value="Yes">Reconciled</option>
+</select>
+
+<button id="add">+ Save Transaction</button>
+</section>
+
+<section class="panel">
+<h2>Bank Transaction Ledger</h2>
+
+<label>Search Transaction</label>
+<input id="search" placeholder="Search description or reference">
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Reference</th>
+<th>Description</th>
+<th>Category</th>
+<th>Credit</th>
+<th>Debit</th>
+<th>Balance</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</section>
+
+</main>
+
+<footer>OpenBooks | Accounting & Finance Management</footer>
+
+<script>
+
+const $=id=>document.getElementById(id);
+
+let settings=JSON.parse(
+localStorage.getItem("openbooks_bank_settings")||"null"
+)||{
+bankName:"",
+accountName:"",
+opening:0
+};
+
+let transactions=JSON.parse(
+localStorage.getItem("openbooks_bank_transactions")||"[]"
+);
+
+$("bankName").value=settings.bankName;
+$("accountName").value=settings.accountName;
+$("opening").value=settings.opening;
+$("date").value=new Date().toISOString().slice(0,10);
+
+function money(n){
+return "₹"+Number(n).toLocaleString("en-IN",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function save(){
+localStorage.setItem("openbooks_bank_settings",JSON.stringify(settings));
+localStorage.setItem("openbooks_bank_transactions",JSON.stringify(transactions));
+}
+
+function render(){
+
+let credits=transactions.filter(t=>t.type==="IN")
+.reduce((s,t)=>s+t.amount,0);
+
+let debits=transactions.filter(t=>t.type==="OUT")
+.reduce((s,t)=>s+t.amount,0);
+
+let balance=Number(settings.opening)+credits-debits;
+
+$("openingDisplay").textContent=money(settings.opening);
+$("deposits").textContent=money(credits);
+$("withdrawals").textContent=money(debits);
+$("closing").textContent=money(balance);
+
+$("unmatched").textContent=transactions.filter(
+t=>t.status==="No"
+).length;
+
+$("records").innerHTML="";
+
+let running=Number(settings.opening);
+let ordered=transactions.slice().sort((a,b)=>{
+return a.date.localeCompare(b.date)||a.id-b.id;
+});
+
+ordered.forEach(t=>{
+running+=t.type==="IN"?t.amount:-t.amount;
+t.running=running;
+});
+
+let search=$("search").value.toLowerCase();
+
+ordered.filter(t=>
+t.description.toLowerCase().includes(search)||
+t.reference.toLowerCase().includes(search)
+).slice().reverse().forEach(t=>{
+
+let row=document.createElement("tr");
+
+[
+t.date,
+t.reference,
+t.description,
+t.category,
+t.type==="IN"?money(t.amount):"-",
+t.type==="OUT"?money(t.amount):"-",
+money(t.running),
+t.status==="Yes"?"Reconciled":"Unmatched"
+].forEach((value,index)=>{
+let td=document.createElement("td");
+td.textContent=value;
+
+if(index===7){
+td.className=t.status==="Yes"?"good":"bad";
+}
+
+row.appendChild(td);
+});
+
+let action=document.createElement("td");
+let btn=document.createElement("button");
+
+btn.textContent=t.status==="Yes"?"Unmatch":"Reconcile";
+btn.className="secondary";
+
+btn.onclick=()=>{
+t.status=t.status==="Yes"?"No":"Yes";
+save();
+render();
+};
+
+action.appendChild(btn);
+
+let del=document.createElement("button");
+del.textContent="Delete";
+del.className="delete";
+del.style.marginTop="5px";
+
+del.onclick=()=>{
+if(confirm("Delete transaction?")){
+transactions=transactions.filter(x=>x.id!==t.id);
+save();
+render();
+}
+};
+
+action.appendChild(del);
+row.appendChild(action);
+
+$("records").appendChild(row);
+
+});
+
+}
+
+$("saveSettings").onclick=()=>{
+
+settings={
+bankName:$("bankName").value,
+accountName:$("accountName").value,
+opening:Number($("opening").value)
+};
+
+save();
+render();
+
+alert("Bank account settings saved.");
+
+};
+
+$("add").onclick=()=>{
+
+let amount=Number($("amount").value);
+
+if(!amount||amount<=0){
+alert("Enter a valid amount.");
+return;
+}
+
+transactions.push({
+id:Date.now(),
+date:$("date").value,
+reference:$("reference").value,
+description:$("description").value,
+type:$("type").value,
+category:$("category").value,
+amount:amount,
+status:$("status").value
+});
+
+save();
+render();
+
+$("amount").value="";
+$("reference").value="";
+$("description").value="";
+
+alert("Bank transaction saved.");
+
+};
+
+$("search").addEventListener("input",render);
+
+render();
+
+</script>
+
+</body>
+</html>
