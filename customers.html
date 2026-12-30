@@ -1,0 +1,371 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Customer Management</title>
+
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9;color:#1e293b}
+.sidebar{width:220px;background:#172b4d;color:white;position:fixed;top:0;bottom:0;padding:25px 15px;overflow-y:auto}
+.sidebar h2{margin-bottom:5px}
+.sidebar p{color:#aab8cc;font-size:13px}
+.sidebar a{display:block;padding:12px;margin-top:8px;color:white;text-decoration:none;border-radius:6px}
+.sidebar a:hover{background:#304568}
+.main{margin-left:220px;padding:30px}
+.header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:15px}
+.header h1{margin-top:0}
+.status{background:#dcfce7;color:#166534;padding:10px 15px;border-radius:20px;font-size:13px;height:fit-content}
+.card{background:white;padding:25px;border-radius:12px;margin-top:25px;box-shadow:0 3px 12px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+.stat{background:#f8fafc;padding:20px;border-radius:8px}
+.stat h3{color:#64748b;font-size:14px}
+.stat p{font-size:25px;font-weight:bold;margin-bottom:0}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field.full{grid-column:1/-1}
+label{font-weight:bold;font-size:14px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px}
+textarea{min-height:75px}
+button{border:none;padding:11px 16px;border-radius:7px;cursor:pointer;font-size:14px;margin:6px 5px 6px 0}
+.primary{background:#3348c8;color:white}
+.secondary{background:#e2e8f0;color:#1e293b}
+.danger{background:#b91c1c;color:white}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0;font-size:14px}
+th{background:#f8fafc}
+.search{max-width:400px;margin:10px 0 20px}
+#message{margin-top:15px;font-weight:bold}
+.small{font-size:12px;color:#64748b}
+@media(max-width:750px){.sidebar{position:relative;width:100%;height:auto}.main{margin-left:0;padding:18px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<h2>📘 OpenBooks</h2>
+<p>Open Accounting & Inventory</p>
+<a href="app.html">🏠 Dashboard</a>
+<a href="settings.html">⚙️ Business Settings</a>
+<a href="sales.html">🛒 Sales</a>
+<a href="index.html">💸 Expenses</a>
+<a href="inventory.html">📦 Inventory</a>
+<a href="purchases.html">🧾 Purchases</a>
+<a href="gst.html">🇮🇳 GST Management</a>
+<a href="payroll.html">👥 Payroll</a>
+<a href="customers.html">👤 Customers</a>
+<a href="ledger.html">📒 Customer & Vendor Ledger</a>
+<a href="assets.html">🏢 Fixed Assets</a>
+<a href="journal.html">📚 General Ledger</a>
+<a href="reports.html">📊 Financial Reports</a>
+<a href="backup.html">💾 Backup & Restore</a>
+</div>
+
+<div class="main">
+
+<div class="header">
+<div>
+<h1>Customer Management</h1>
+<p>Manage customer profiles, credit limits and account balances.</p>
+</div>
+<div class="status">Customer Records</div>
+</div>
+
+<div class="grid">
+<div class="stat">
+<h3>Total Customers</h3>
+<p id="totalCustomers">0</p>
+</div>
+<div class="stat">
+<h3>Active Customers</h3>
+<p id="activeCustomers">0</p>
+</div>
+<div class="stat">
+<h3>Total Opening Receivables</h3>
+<p id="totalReceivables">₹0.00</p>
+</div>
+</div>
+
+<div class="card">
+<h2 id="formTitle">➕ Add Customer</h2>
+
+<form id="customerForm">
+<input type="hidden" id="customerId">
+
+<div class="form-grid">
+<div class="field">
+<label>Customer Name *</label>
+<input id="name" required placeholder="Customer or company name">
+</div>
+
+<div class="field">
+<label>Customer Type</label>
+<select id="type">
+<option>Individual</option>
+<option>Business</option>
+<option>Company</option>
+</select>
+</div>
+
+<div class="field">
+<label>Contact Person</label>
+<input id="contactPerson" placeholder="Contact person">
+</div>
+
+<div class="field">
+<label>Phone Number</label>
+<input id="phone" type="tel" placeholder="Phone">
+</div>
+
+<div class="field">
+<label>Email</label>
+<input id="email" type="email" placeholder="Email address">
+</div>
+
+<div class="field">
+<label>GSTIN</label>
+<input id="gstin" maxlength="15" placeholder="GST number">
+</div>
+
+<div class="field full">
+<label>Billing Address</label>
+<textarea id="address" placeholder="Full billing address"></textarea>
+</div>
+
+<div class="field">
+<label>City</label>
+<input id="city" placeholder="City">
+</div>
+
+<div class="field">
+<label>State</label>
+<input id="state" placeholder="State">
+</div>
+
+<div class="field">
+<label>Opening Balance (₹)</label>
+<input id="openingBalance" type="number" step="0.01" value="0">
+</div>
+
+<div class="field">
+<label>Credit Limit (₹)</label>
+<input id="creditLimit" type="number" step="0.01" value="0">
+</div>
+
+<div class="field">
+<label>Payment Terms</label>
+<select id="paymentTerms">
+<option>Immediate</option>
+<option>7 Days</option>
+<option>15 Days</option>
+<option>30 Days</option>
+<option>45 Days</option>
+<option>60 Days</option>
+</select>
+</div>
+
+<div class="field">
+<label>Customer Status</label>
+<select id="status">
+<option>Active</option>
+<option>Inactive</option>
+</select>
+</div>
+</div>
+
+<br>
+<button class="primary" type="submit">💾 Save Customer</button>
+<button class="secondary" type="button" onclick="resetForm()">Clear Form</button>
+</form>
+
+<div id="message"></div>
+</div>
+
+<div class="card">
+<h2>📋 Customer Directory</h2>
+<input class="search" id="search" placeholder="Search name, phone, email or GSTIN..." oninput="renderCustomers()">
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Customer</th>
+<th>Contact</th>
+<th>Phone</th>
+<th>GSTIN</th>
+<th>Opening Balance</th>
+<th>Credit Limit</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="customerTable"></tbody>
+</table>
+</div>
+<p class="small">Opening balances are stored as entered. This prototype does not automatically calculate invoices or payments.</p>
+</div>
+
+</div>
+
+<script>
+const STORAGE_KEY = "openbooks_customers";
+let customers = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+function saveData(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
+}
+
+function money(value){
+    return Number(value || 0).toLocaleString("en-IN",{
+        style:"currency",
+        currency:"INR"
+    });
+}
+
+function renderCustomers(){
+    const search = document.getElementById("search").value.toLowerCase();
+    const filtered = customers.filter(c =>
+        [c.name,c.contactPerson,c.phone,c.email,c.gstin,c.city]
+        .join(" ").toLowerCase().includes(search)
+    );
+
+    const table = document.getElementById("customerTable");
+    table.innerHTML = "";
+
+    filtered.forEach(c => {
+        const tr = document.createElement("tr");
+
+        const values = [
+            c.name,
+            c.contactPerson || "-",
+            c.phone || "-",
+            c.gstin || "-",
+            money(c.openingBalance),
+            money(c.creditLimit),
+            c.status
+        ];
+
+        values.forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+
+        const actions = document.createElement("td");
+
+        const edit = document.createElement("button");
+        edit.className = "secondary";
+        edit.textContent = "Edit";
+        edit.onclick = () => editCustomer(c.id);
+
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "Delete";
+        del.onclick = () => deleteCustomer(c.id);
+
+        actions.appendChild(edit);
+        actions.appendChild(del);
+        tr.appendChild(actions);
+
+        table.appendChild(tr);
+    });
+
+    document.getElementById("totalCustomers").textContent = customers.length;
+
+    document.getElementById("activeCustomers").textContent =
+        customers.filter(c => c.status === "Active").length;
+
+    const receivables = customers.reduce(
+        (sum,c) => sum + Number(c.openingBalance || 0),0
+    );
+
+    document.getElementById("totalReceivables").textContent = money(receivables);
+}
+
+document.getElementById("customerForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    const id = document.getElementById("customerId").value || String(Date.now());
+
+    const customer = {
+        id,
+        name:document.getElementById("name").value.trim(),
+        type:document.getElementById("type").value,
+        contactPerson:document.getElementById("contactPerson").value.trim(),
+        phone:document.getElementById("phone").value.trim(),
+        email:document.getElementById("email").value.trim(),
+        gstin:document.getElementById("gstin").value.trim().toUpperCase(),
+        address:document.getElementById("address").value.trim(),
+        city:document.getElementById("city").value.trim(),
+        state:document.getElementById("state").value.trim(),
+        openingBalance:Number(document.getElementById("openingBalance").value || 0),
+        creditLimit:Number(document.getElementById("creditLimit").value || 0),
+        paymentTerms:document.getElementById("paymentTerms").value,
+        status:document.getElementById("status").value,
+        updatedAt:new Date().toISOString()
+    };
+
+    const index = customers.findIndex(c => c.id === id);
+
+    if(index >= 0){
+        customers[index] = customer;
+    } else {
+        customers.push(customer);
+    }
+
+    saveData();
+    renderCustomers();
+    resetForm();
+
+    document.getElementById("message").textContent =
+        "Customer saved successfully.";
+});
+
+function editCustomer(id){
+    const c = customers.find(c => c.id === id);
+    if(!c) return;
+
+    document.getElementById("customerId").value = c.id;
+
+    const fields = [
+        "name","type","contactPerson","phone","email","gstin",
+        "address","city","state","openingBalance","creditLimit",
+        "paymentTerms","status"
+    ];
+
+    fields.forEach(field => {
+        document.getElementById(field).value = c[field] ?? "";
+    });
+
+    document.getElementById("formTitle").textContent = "✏️ Edit Customer";
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteCustomer(id){
+    if(!confirm("Delete this customer record?")) return;
+
+    customers = customers.filter(c => c.id !== id);
+    saveData();
+    renderCustomers();
+
+    document.getElementById("message").textContent =
+        "Customer deleted.";
+}
+
+function resetForm(){
+    document.getElementById("customerForm").reset();
+    document.getElementById("customerId").value = "";
+    document.getElementById("openingBalance").value = "0";
+    document.getElementById("creditLimit").value = "0";
+    document.getElementById("formTitle").textContent = "➕ Add Customer";
+}
+
+renderCustomers();
+</script>
+
+</body>
+</html>
