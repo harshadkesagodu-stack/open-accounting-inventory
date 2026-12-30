@@ -1,0 +1,583 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Bank Reconciliation</title>
+
+<style>
+:root{
+    --primary:#2563eb;
+    --dark:#0f172a;
+    --bg:#f1f5f9;
+    --border:#e2e8f0;
+    --green:#15803d;
+    --red:#dc2626;
+}
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:var(--bg);
+    color:#1e293b;
+}
+header{
+    background:var(--dark);
+    color:white;
+    padding:22px;
+}
+header h1{margin:0}
+header p{color:#cbd5e1}
+.container{max-width:1250px;margin:auto;padding:20px}
+.stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+    margin-bottom:20px;
+}
+.stat,.card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 5px #00000008;
+}
+.stat h3{font-size:13px;color:#64748b}
+.stat strong{font-size:24px}
+.card{margin-bottom:20px}
+h2{margin-top:0;font-size:20px}
+.grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+}
+label{
+    display:block;
+    font-size:13px;
+    font-weight:bold;
+    margin-bottom:7px;
+}
+input,select,textarea{
+    width:100%;
+    padding:11px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    font-size:14px;
+}
+.full{grid-column:1/-1}
+button{
+    border:0;
+    padding:10px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    font-weight:bold;
+    margin:3px;
+}
+.primary{background:var(--primary);color:white}
+.success{background:var(--green);color:white}
+.danger{background:#fee2e2;color:#991b1b}
+.secondary{background:#e2e8f0;color:#334155}
+.filters{
+    display:flex;
+    gap:10px;
+    margin-bottom:15px;
+}
+.filters input,.filters select{max-width:300px}
+.table-wrap{overflow-x:auto}
+table{
+    width:100%;
+    min-width:950px;
+    border-collapse:collapse;
+}
+th,td{
+    padding:12px;
+    border-bottom:1px solid var(--border);
+    text-align:left;
+    font-size:13px;
+}
+th{background:#f8fafc}
+.badge{
+    padding:5px 9px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:bold;
+}
+.Matched{background:#dcfce7;color:#166534}
+.Unmatched{background:#fef3c7;color:#92400e}
+footer{
+    text-align:center;
+    color:#64748b;
+    padding:20px;
+    font-size:12px;
+}
+@media(max-width:800px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+    .full{grid-column:auto}
+    .filters{flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🏦 OpenBooks Bank Reconciliation</h1>
+<p>Bank statement and accounting transaction matching</p>
+</header>
+
+<div class="container">
+
+<div class="stats">
+<div class="stat">
+<h3>Total Transactions</h3>
+<strong id="total">0</strong>
+</div>
+
+<div class="stat">
+<h3>Matched</h3>
+<strong id="matched">0</strong>
+</div>
+
+<div class="stat">
+<h3>Unmatched</h3>
+<strong id="unmatched">0</strong>
+</div>
+
+<div class="stat">
+<h3>Net Bank Movement</h3>
+<strong id="net">₹0.00</strong>
+</div>
+</div>
+
+<div class="card">
+<h2>Bank Account Details</h2>
+
+<div class="grid">
+<div>
+<label>Bank Name</label>
+<input id="bank" placeholder="Example: HDFC Bank">
+</div>
+
+<div>
+<label>Account Name</label>
+<input id="accountName" placeholder="Account holder">
+</div>
+
+<div>
+<label>Account Number (Last 4 Digits)</label>
+<input id="accountNumber" maxlength="4" placeholder="1234">
+</div>
+
+<div>
+<label>Statement Start Date</label>
+<input type="date" id="startDate">
+</div>
+
+<div>
+<label>Statement End Date</label>
+<input type="date" id="endDate">
+</div>
+
+<div>
+<label>Opening Bank Balance (₹)</label>
+<input type="number" id="openingBalance" step="0.01" value="0">
+</div>
+
+</div>
+</div>
+
+<div class="card">
+<h2>Add Bank Transaction</h2>
+
+<form id="transactionForm">
+
+<div class="grid">
+
+<div>
+<label>Transaction Date</label>
+<input type="date" id="date" required>
+</div>
+
+<div>
+<label>Reference Number</label>
+<input id="reference" placeholder="UTR / Cheque / Transaction ID">
+</div>
+
+<div>
+<label>Transaction Type</label>
+<select id="type">
+<option>Deposit</option>
+<option>Withdrawal</option>
+</select>
+</div>
+
+<div>
+<label>Description</label>
+<input id="description" placeholder="Transaction details" required>
+</div>
+
+<div>
+<label>Debit / Withdrawal (₹)</label>
+<input type="number" id="debit" min="0" step="0.01" value="0">
+</div>
+
+<div>
+<label>Credit / Deposit (₹)</label>
+<input type="number" id="credit" min="0" step="0.01" value="0">
+</div>
+
+<div>
+<label>Book Transaction Amount (₹)</label>
+<input type="number" id="bookAmount" step="0.01" value="0">
+</div>
+
+<div>
+<label>Matching Status</label>
+<select id="status">
+<option>Unmatched</option>
+<option>Matched</option>
+</select>
+</div>
+
+<div>
+<label>Transaction Category</label>
+<select id="category">
+<option>Sales Receipt</option>
+<option>Supplier Payment</option>
+<option>Expense</option>
+<option>Salary</option>
+<option>Bank Charges</option>
+<option>Loan</option>
+<option>Transfer</option>
+<option>Other</option>
+</select>
+</div>
+
+<div class="full">
+<label>Remarks</label>
+<textarea id="remarks" rows="3"></textarea>
+</div>
+
+<div class="full">
+<button type="submit" class="primary">Save Transaction</button>
+<button type="reset" class="secondary">Clear Form</button>
+</div>
+
+</div>
+</form>
+</div>
+
+<div class="card">
+<h2>Reconciliation Report</h2>
+
+<div class="grid">
+
+<div>
+<label>Statement Closing Balance (₹)</label>
+<input type="number" id="closingBalance" step="0.01" value="0">
+</div>
+
+<div>
+<label>Calculated Bank Balance (₹)</label>
+<input id="calculatedBalance" readonly>
+</div>
+
+<div>
+<label>Closing Difference (₹)</label>
+<input id="closingDifference" readonly>
+</div>
+
+</div>
+
+<p id="reportStatus"></p>
+
+<button class="success" onclick="exportCSV()">Export CSV</button>
+<button class="primary" onclick="printReport()">Print Report</button>
+
+</div>
+
+<div class="card">
+<h2>Transaction History</h2>
+
+<div class="filters">
+<input id="search" placeholder="Search description or reference">
+
+<select id="filterStatus">
+<option value="">All Transactions</option>
+<option>Matched</option>
+<option>Unmatched</option>
+</select>
+
+<select id="filterType">
+<option value="">All Types</option>
+<option>Deposit</option>
+<option>Withdrawal</option>
+</select>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Reference</th>
+<th>Description</th>
+<th>Debit ₹</th>
+<th>Credit ₹</th>
+<th>Book Amount ₹</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="records"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<footer>
+OpenBooks Bank Reconciliation
+<br>Standalone Module | Browser Local Storage
+</footer>
+
+<script>
+
+const KEY="openbooks_bank_reconciliation";
+
+let transactions=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+const $=id=>document.getElementById(id);
+
+function saveData(){
+    localStorage.setItem(KEY,JSON.stringify(transactions));
+}
+
+function escapeHTML(value){
+    return String(value??"").replace(/[&<>"']/g,char=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    }[char]));
+}
+
+function money(value){
+    return Number(value||0).toLocaleString("en-IN",{
+        minimumFractionDigits:2,
+        maximumFractionDigits:2
+    });
+}
+
+$("transactionForm").addEventListener("submit",function(e){
+
+    e.preventDefault();
+
+    const debit=Number($("debit").value||0);
+    const credit=Number($("credit").value||0);
+    const bookAmount=Number($("bookAmount").value||0);
+
+    if(debit<0||credit<0||!Number.isFinite(bookAmount)){
+        alert("Please enter valid amounts.");
+        return;
+    }
+
+    if(debit>0&&credit>0){
+        alert("Enter either debit or credit, not both.");
+        return;
+    }
+
+    if(debit===0&&credit===0){
+        alert("Enter a debit or credit amount.");
+        return;
+    }
+
+    const transaction={
+        id:"BANK-"+Date.now(),
+        date:$("date").value,
+        reference:$("reference").value.trim(),
+        description:$("description").value.trim(),
+        debit:debit,
+        credit:credit,
+        bookAmount:bookAmount,
+        status:$("status").value,
+        category:$("category").value,
+        remarks:$("remarks").value.trim()
+    };
+
+    transactions.unshift(transaction);
+
+    saveData();
+    render();
+
+    alert("Bank transaction saved!");
+
+    $("transactionForm").reset();
+    $("date").value=new Date().toISOString().slice(0,10);
+});
+
+function toggleMatch(id){
+
+    const t=transactions.find(t=>t.id===id);
+
+    if(!t)return;
+
+    t.status=t.status==="Matched"?"Unmatched":"Matched";
+
+    saveData();
+    render();
+}
+
+function deleteTransaction(id){
+
+    if(!confirm("Delete this transaction?"))return;
+
+    transactions=transactions.filter(t=>t.id!==id);
+
+    saveData();
+    render();
+}
+
+function render(){
+
+    const total=transactions.length;
+
+    const matched=transactions.filter(t=>t.status==="Matched").length;
+
+    const unmatched=total-matched;
+
+    const net=transactions.reduce((sum,t)=>{
+        return sum+t.credit-t.debit;
+    },0);
+
+    $("total").textContent=total;
+    $("matched").textContent=matched;
+    $("unmatched").textContent=unmatched;
+    $("net").textContent="₹"+money(net);
+
+    const opening=Number($("openingBalance").value||0);
+
+    const calculated=opening+net;
+
+    const closing=Number($("closingBalance").value||0);
+
+    $("calculatedBalance").value=money(calculated);
+
+    $("closingDifference").value=money(closing-calculated);
+
+    $("reportStatus").textContent=
+        Math.abs(closing-calculated)<0.005
+        ?"Balances match based on entered transactions."
+        :"Difference detected. Please review transactions.";
+
+    const search=$("search").value.toLowerCase();
+
+    const filterStatus=$("filterStatus").value;
+
+    const filterType=$("filterType").value;
+
+    const filtered=transactions.filter(t=>{
+
+        const matchesSearch=
+            [t.description,t.reference,t.category]
+            .some(v=>String(v).toLowerCase().includes(search));
+
+        const matchesStatus=!filterStatus||t.status===filterStatus;
+
+        const matchesType=!filterType||
+            (filterType==="Deposit"&&t.credit>0)||
+            (filterType==="Withdrawal"&&t.debit>0);
+
+        return matchesSearch&&matchesStatus&&matchesType;
+    });
+
+    $("records").innerHTML=filtered.map(t=>`
+
+    <tr>
+        <td>${escapeHTML(t.date)}</td>
+        <td>${escapeHTML(t.reference)}</td>
+        <td>${escapeHTML(t.description)}</td>
+        <td>${money(t.debit)}</td>
+        <td>${money(t.credit)}</td>
+        <td>${money(t.bookAmount)}</td>
+
+        <td>
+        <span class="badge ${t.status}">
+        ${escapeHTML(t.status)}
+        </span>
+        </td>
+
+        <td>
+        <button class="primary"
+        onclick="toggleMatch('${t.id}')">
+        Match
+        </button>
+
+        <button class="danger"
+        onclick="deleteTransaction('${t.id}')">
+        Delete
+        </button>
+        </td>
+    </tr>
+
+    `).join("");
+
+    if(filtered.length===0){
+        $("records").innerHTML=
+        '<tr><td colspan="8">No transactions found.</td></tr>';
+    }
+}
+
+function exportCSV(){
+
+    const headers=[
+        "Date","Reference","Description","Debit",
+        "Credit","Book Amount","Status","Category","Remarks"
+    ];
+
+    const rows=transactions.map(t=>[
+        t.date,t.reference,t.description,t.debit,
+        t.credit,t.bookAmount,t.status,t.category,t.remarks
+    ]);
+
+    const csv=[headers,...rows].map(row=>
+        row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"')
+        .join(",")
+    ).join("\n");
+
+    const blob=new Blob(["\uFEFF"+csv],{
+        type:"text/csv;charset=utf-8;"
+    });
+
+    const url=URL.createObjectURL(blob);
+
+    const a=document.createElement("a");
+
+    a.href=url;
+    a.download="openbooks-bank-reconciliation.csv";
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+
+function printReport(){
+
+    window.print();
+}
+
+["search","filterStatus","filterType",
+"openingBalance","closingBalance"].forEach(id=>{
+    $(id).addEventListener("input",render);
+});
+
+$("date").value=new Date().toISOString().slice(0,10);
+
+render();
+
+</script>
+
+</body>
+</html>
