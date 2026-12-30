@@ -1,0 +1,337 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenBooks | General Ledger</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#142b4a;color:white;padding:24px}
+header h1{margin:0}
+header p{color:#cbd5e1}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 10px #0000000b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:block;font-size:13px;margin-bottom:6px;color:#475569}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:11px 16px;border:0;border-radius:7px;cursor:pointer;font-weight:bold;margin:5px}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e2e8f0}
+.danger{background:#fee2e2;color:#991b1b}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:#eff6ff;padding:18px;border-radius:9px}
+.stat small{color:#64748b}
+.stat h3{margin:10px 0;color:#1d4ed8}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:11px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f1f5f9}
+.tablewrap{overflow-x:auto}
+.note{background:#fff7ed;color:#9a3412;padding:14px;border-radius:8px}
+footer{text-align:center;padding:20px;color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📚 OpenBooks General Ledger</h1>
+<p>Double-Entry Journal & Trial Balance</p>
+</header>
+
+<main>
+
+<div class="card">
+<h2>Journal Summary</h2>
+<div class="stats">
+<div class="stat"><small>Journal Vouchers</small><h3 id="voucherCount">0</h3></div>
+<div class="stat"><small>Total Debit</small><h3 id="debitTotal">₹0</h3></div>
+<div class="stat"><small>Total Credit</small><h3 id="creditTotal">₹0</h3></div>
+<div class="stat"><small>Difference</small><h3 id="difference">₹0</h3></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Create Journal Voucher</h2>
+<div class="grid">
+<div><label>Voucher Number</label><input id="voucher" placeholder="JV-001"></div>
+<div><label>Date</label><input id="date" type="date"></div>
+<div><label>Narration</label><input id="narration" placeholder="Journal transaction details"></div>
+</div>
+
+<h3>Journal Lines</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Account</th><th>Debit (₹)</th><th>Credit (₹)</th><th>Action</th></tr>
+</thead>
+<tbody id="lines"></tbody>
+</table>
+</div>
+
+<button class="secondary" onclick="addLine()">+ Add Line</button>
+<div class="stats">
+<div class="stat"><small>Entry Debit</small><h3 id="entryDebit">₹0</h3></div>
+<div class="stat"><small>Entry Credit</small><h3 id="entryCredit">₹0</h3></div>
+<div class="stat"><small>Difference</small><h3 id="entryDiff">₹0</h3></div>
+</div>
+<br>
+<button class="primary" onclick="saveVoucher()">Save Journal Voucher</button>
+<button class="secondary" onclick="clearForm()">Clear Form</button>
+</div>
+
+<div class="card">
+<h2>Journal History</h2>
+<button class="primary" onclick="exportJournal()">Export Journal CSV</button>
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Voucher</th><th>Date</th><th>Narration</th><th>Debit</th><th>Credit</th><th>Action</th></tr>
+</thead>
+<tbody id="journalTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>Trial Balance</h2>
+<button class="primary" onclick="exportTrial()">Export Trial Balance CSV</button>
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Account</th><th>Total Debit</th><th>Total Credit</th><th>Net Debit</th><th>Net Credit</th></tr>
+</thead>
+<tbody id="trialTable"></tbody>
+<tfoot>
+<tr><th>Total</th><th id="tbDebit">₹0</th><th id="tbCredit">₹0</th><th id="netDebit">₹0</th><th id="netCredit">₹0</th></tr>
+</tfoot>
+</table>
+</div>
+</div>
+
+<div class="note">
+<b>Accounting note:</b> This prototype validates that journal voucher debits equal credits.
+It does not include a chart of accounts setup, period closing, audit trail, GST integration,
+financial statement generation, or secure multi-user accounting. Use verified records and
+professional accounting review before relying on its reports.
+</div>
+
+</main>
+
+<footer>OpenBooks | Open Source Accounting & Inventory Project</footer>
+
+<script>
+let journals=JSON.parse(localStorage.getItem("openbooks_journals")||"[]");
+
+function money(n){
+ return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function addLine(account="",debit=0,credit=0){
+ const tr=document.createElement("tr");
+ tr.innerHTML=`
+ <td><input class="account" placeholder="e.g. Cash, Sales, Rent" value="${escapeHTML(account)}"></td>
+ <td><input class="debit" type="number" min="0" step="0.01" value="${debit}"></td>
+ <td><input class="credit" type="number" min="0" step="0.01" value="${credit}"></td>
+ <td><button class="danger" onclick="this.closest('tr').remove();updateTotals()">Remove</button></td>
+ `;
+ tr.querySelectorAll("input").forEach(input=>{
+  input.addEventListener("input",updateTotals);
+ });
+ document.getElementById("lines").appendChild(tr);
+ updateTotals();
+}
+
+function getLines(){
+ return [...document.querySelectorAll("#lines tr")].map(tr=>({
+  account:tr.querySelector(".account").value.trim(),
+  debit:Number(tr.querySelector(".debit").value)||0,
+  credit:Number(tr.querySelector(".credit").value)||0
+ }));
+}
+
+function updateTotals(){
+ const lines=getLines();
+ const debit=lines.reduce((s,l)=>s+l.debit,0);
+ const credit=lines.reduce((s,l)=>s+l.credit,0);
+ const diff=Math.abs(debit-credit);
+
+ document.getElementById("entryDebit").textContent=money(debit);
+ document.getElementById("entryCredit").textContent=money(credit);
+ document.getElementById("entryDiff").textContent=money(diff);
+}
+
+function saveVoucher(){
+ const voucher=document.getElementById("voucher").value.trim();
+ const date=document.getElementById("date").value;
+ const narration=document.getElementById("narration").value.trim();
+ const lines=getLines();
+
+ if(!voucher||!date||!narration){
+  alert("Enter voucher number, date and narration.");
+  return;
+ }
+
+ if(journals.some(j=>j.voucher.toLowerCase()===voucher.toLowerCase())){
+  alert("Voucher number already exists.");
+  return;
+ }
+
+ if(lines.length<2||lines.some(l=>!l.account||l.debit<0||l.credit<0||(l.debit>0&&l.credit>0))){
+  alert("Enter at least two valid journal lines. Each line must have an account and either debit or credit.");
+  return;
+ }
+
+ const debit=lines.reduce((s,l)=>s+l.debit,0);
+ const credit=lines.reduce((s,l)=>s+l.credit,0);
+
+ if(debit<=0||Math.abs(debit-credit)>0.005){
+  alert("Journal is not balanced. Total debit and credit must match.");
+  return;
+ }
+
+ journals.push({id:Date.now(),voucher,date,narration,lines,debit,credit});
+ localStorage.setItem("openbooks_journals",JSON.stringify(journals));
+ clearForm();
+ render();
+ alert("Journal voucher saved.");
+}
+
+function clearForm(){
+ document.getElementById("voucher").value="";
+ document.getElementById("narration").value="";
+ document.getElementById("lines").innerHTML="";
+ addLine();
+ addLine();
+}
+
+function deleteVoucher(id){
+ if(confirm("Delete this journal voucher?")){
+  journals=journals.filter(j=>j.id!==id);
+  localStorage.setItem("openbooks_journals",JSON.stringify(journals));
+  render();
+ }
+}
+
+function render(){
+ const tbody=document.getElementById("journalTable");
+ tbody.innerHTML="";
+
+ let debit=0,credit=0;
+
+ journals.slice().reverse().forEach(j=>{
+  debit+=j.debit;
+  credit+=j.credit;
+
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+  <td>${escapeHTML(j.voucher)}</td>
+  <td>${escapeHTML(j.date)}</td>
+  <td>${escapeHTML(j.narration)}</td>
+  <td>${money(j.debit)}</td>
+  <td>${money(j.credit)}</td>
+  <td><button class="danger" onclick="deleteVoucher(${j.id})">Delete</button></td>
+  `;
+  tbody.appendChild(tr);
+ });
+
+ document.getElementById("voucherCount").textContent=journals.length;
+ document.getElementById("debitTotal").textContent=money(debit);
+ document.getElementById("creditTotal").textContent=money(credit);
+ document.getElementById("difference").textContent=money(Math.abs(debit-credit));
+
+ renderTrialBalance();
+}
+
+function renderTrialBalance(){
+ const accounts={};
+
+ journals.forEach(j=>{
+  j.lines.forEach(l=>{
+   if(!accounts[l.account])accounts[l.account]={debit:0,credit:0};
+   accounts[l.account].debit+=l.debit;
+   accounts[l.account].credit+=l.credit;
+  });
+ });
+
+ const tbody=document.getElementById("trialTable");
+ tbody.innerHTML="";
+
+ let totalDebit=0,totalCredit=0,netDebit=0,netCredit=0;
+
+ Object.keys(accounts).sort().forEach(name=>{
+  const a=accounts[name];
+  const net=a.debit-a.credit;
+  const nd=Math.max(net,0);
+  const nc=Math.max(-net,0);
+
+  totalDebit+=a.debit;
+  totalCredit+=a.credit;
+  netDebit+=nd;
+  netCredit+=nc;
+
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+  <td>${escapeHTML(name)}</td>
+  <td>${money(a.debit)}</td>
+  <td>${money(a.credit)}</td>
+  <td>${money(nd)}</td>
+  <td>${money(nc)}</td>
+  `;
+  tbody.appendChild(tr);
+ });
+
+ document.getElementById("tbDebit").textContent=money(totalDebit);
+ document.getElementById("tbCredit").textContent=money(totalCredit);
+ document.getElementById("netDebit").textContent=money(netDebit);
+ document.getElementById("netCredit").textContent=money(netCredit);
+}
+
+function exportJournal(){
+ const rows=[["Voucher","Date","Narration","Account","Debit","Credit"]];
+ journals.forEach(j=>j.lines.forEach(l=>{
+  rows.push([j.voucher,j.date,j.narration,l.account,l.debit,l.credit]);
+ }));
+ downloadCSV(rows,"OpenBooks_Journal.csv");
+}
+
+function exportTrial(){
+ const accounts={};
+ journals.forEach(j=>j.lines.forEach(l=>{
+  if(!accounts[l.account])accounts[l.account]={debit:0,credit:0};
+  accounts[l.account].debit+=l.debit;
+  accounts[l.account].credit+=l.credit;
+ }));
+
+ const rows=[["Account","Total Debit","Total Credit","Net Debit","Net Credit"]];
+ Object.keys(accounts).sort().forEach(name=>{
+  const a=accounts[name],net=a.debit-a.credit;
+  rows.push([name,a.debit,a.credit,Math.max(net,0),Math.max(-net,0)]);
+ });
+ downloadCSV(rows,"OpenBooks_Trial_Balance.csv");
+}
+
+function downloadCSV(rows,filename){
+ const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=filename;a.click();
+ URL.revokeObjectURL(url);
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+addLine();
+addLine();
+render();
+</script>
+
+</body>
+</html>
