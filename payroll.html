@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Payroll Management</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f6fa;color:#1e293b;margin:0}
+header{background:#142b4a;color:white;padding:22px}
+header h1{margin:0}
+header p{margin:8px 0 0;color:#cbd5e1}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 10px #0000000c}
+h2{margin-top:0;color:#142b4a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:block;font-size:13px;margin-bottom:6px;color:#475569}
+input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:11px 16px;border:0;border-radius:7px;cursor:pointer;font-weight:bold;margin:5px 3px}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e2e8f0;color:#1e293b}
+.danger{background:#fee2e2;color:#991b1b}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:11px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f1f5f9}
+.tablewrap{overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:#eff6ff;padding:18px;border-radius:9px}
+.stat small{color:#64748b}
+.stat h3{margin:10px 0;color:#1d4ed8}
+footer{text-align:center;padding:20px;color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📘 OpenBooks Payroll</h1>
+<p>Employee Salary & Payroll Management</p>
+</header>
+
+<main>
+
+<div class="card">
+<h2>Payroll Summary</h2>
+<div class="stats">
+<div class="stat"><small>Employees</small><h3 id="employeeCount">0</h3></div>
+<div class="stat"><small>Total Gross Salary</small><h3 id="grossTotal">₹0</h3></div>
+<div class="stat"><small>Total Deductions</small><h3 id="deductionTotal">₹0</h3></div>
+<div class="stat"><small>Total Net Payroll</small><h3 id="netTotal">₹0</h3></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Employee Payroll Entry</h2>
+
+<div class="grid">
+<div><label>Employee Name</label><input id="name" placeholder="Employee name"></div>
+<div><label>Employee ID</label><input id="empid" placeholder="EMP001"></div>
+<div><label>Payroll Month</label><input id="month" type="month"></div>
+<div><label>Basic Salary (₹)</label><input id="basic" type="number" min="0" value="0"></div>
+<div><label>Allowances (₹)</label><input id="allowance" type="number" min="0" value="0"></div>
+<div><label>Bonus / Incentive (₹)</label><input id="bonus" type="number" min="0" value="0"></div>
+<div><label>PF / Other Deductions (₹)</label><input id="deductions" type="number" min="0" value="0"></div>
+<div><label>Advance / Loan Recovery (₹)</label><input id="advance" type="number" min="0" value="0"></div>
+</div>
+
+<br>
+<button class="primary" onclick="addPayroll()">Save Payroll</button>
+<button class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+
+<div class="card">
+<h2>Payroll Records</h2>
+<button class="primary" onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print Payroll</button>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Month</th><th>Employee</th><th>ID</th>
+<th>Gross Salary</th><th>Deductions</th>
+<th>Net Salary</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</div>
+
+</main>
+
+<footer>OpenBooks | Open Source Accounting & Inventory Project</footer>
+
+<script>
+let payroll = JSON.parse(localStorage.getItem("openbooks_payroll") || "[]");
+
+function money(value){
+ return "₹" + Number(value).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function saveData(){
+ localStorage.setItem("openbooks_payroll",JSON.stringify(payroll));
+ render();
+}
+
+function addPayroll(){
+ const name=document.getElementById("name").value.trim();
+ const empid=document.getElementById("empid").value.trim();
+ const month=document.getElementById("month").value;
+
+ const basic=Number(document.getElementById("basic").value)||0;
+ const allowance=Number(document.getElementById("allowance").value)||0;
+ const bonus=Number(document.getElementById("bonus").value)||0;
+ const deductions=Number(document.getElementById("deductions").value)||0;
+ const advance=Number(document.getElementById("advance").value)||0;
+
+ if(!name || !empid || !month){
+  alert("Please enter employee name, ID and payroll month.");
+  return;
+ }
+
+ const gross=basic+allowance+bonus;
+ const totalDeduction=deductions+advance;
+ const net=gross-totalDeduction;
+
+ if(net<0){
+  alert("Deductions cannot exceed gross salary.");
+  return;
+ }
+
+ payroll.push({
+  id:Date.now(),
+  name,empid,month,basic,allowance,bonus,
+  gross,deductions:totalDeduction,net
+ });
+
+ saveData();
+ resetForm();
+ alert("Payroll saved successfully!");
+}
+
+function deletePayroll(id){
+ if(confirm("Delete this payroll record?")){
+  payroll=payroll.filter(p=>p.id!==id);
+  saveData();
+ }
+}
+
+function resetForm(){
+ ["name","empid","basic","allowance","bonus","deductions","advance"]
+ .forEach(id=>document.getElementById(id).value="");
+}
+
+function render(){
+ const tbody=document.getElementById("records");
+ tbody.innerHTML="";
+
+ payroll.forEach(p=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${p.month}</td>
+   <td>${escapeHTML(p.name)}</td>
+   <td>${escapeHTML(p.empid)}</td>
+   <td>${money(p.gross)}</td>
+   <td>${money(p.deductions)}</td>
+   <td><b>${money(p.net)}</b></td>
+   <td><button class="danger" onclick="deletePayroll(${p.id})">Delete</button></td>
+  `;
+  tbody.appendChild(tr);
+ });
+
+ const gross=payroll.reduce((s,p)=>s+p.gross,0);
+ const ded=payroll.reduce((s,p)=>s+p.deductions,0);
+ const net=payroll.reduce((s,p)=>s+p.net,0);
+
+ document.getElementById("employeeCount").textContent=payroll.length;
+ document.getElementById("grossTotal").textContent=money(gross);
+ document.getElementById("deductionTotal").textContent=money(ded);
+ document.getElementById("netTotal").textContent=money(net);
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function exportCSV(){
+ if(!payroll.length){
+  alert("No payroll records to export.");
+  return;
+ }
+
+ const headers=["Month","Employee","Employee ID","Basic","Allowance","Bonus","Gross","Deductions","Net Salary"];
+ const rows=payroll.map(p=>[
+  p.month,p.name,p.empid,p.basic,p.allowance,p.bonus,
+  p.gross,p.deductions,p.net
+ ]);
+
+ const csv=[headers,...rows]
+ .map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","))
+ .join("\n");
+
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="OpenBooks_Payroll.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+document.getElementById("month").value=new Date().toISOString().slice(0,7);
+render();
+</script>
+
+</body>
+</html>
