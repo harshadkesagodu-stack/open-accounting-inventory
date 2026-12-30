@@ -1,0 +1,402 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Collection Follow-Up</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#0f172a;color:white;padding:22px}
+header h1{margin:0;font-size:25px}
+header p{color:#cbd5e1;margin-bottom:0}
+.container{max-width:1200px;margin:auto;padding:20px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 12px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.metric small{color:#64748b}
+.metric h2{margin:12px 0;font-size:25px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+label{display:block;font-size:13px;margin-bottom:6px}
+input,select,textarea,button{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px}
+textarea{min-height:75px;resize:vertical}
+button{background:#2563eb;color:white;border:none;cursor:pointer}
+button:hover{background:#1d4ed8}
+.actions{display:flex;gap:10px;margin-top:15px}
+.actions button{width:auto}
+.secondary{background:#475569}
+.danger{background:#dc2626}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1050px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc}
+.badge{padding:5px 9px;border-radius:20px;font-size:12px;background:#dcfce7;color:#166534}
+.overdue{background:#fee2e2;color:#991b1b}
+.warning{background:#fef3c7;color:#92400e}
+.blue{background:#dbeafe;color:#1e40af}
+.search{max-width:350px;margin-bottom:15px}
+.note{color:#64748b;font-size:13px}
+footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
+@media print{button,.formcard,.search{display:none}body{background:white}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Customer Collection Follow-Up Manager</p>
+</header>
+
+<div class="container">
+
+<div class="grid">
+<div class="card metric">
+<small>Total Outstanding</small>
+<h2 id="total">₹0</h2>
+</div>
+<div class="card metric">
+<small>Overdue Outstanding</small>
+<h2 id="overdue">₹0</h2>
+</div>
+<div class="card metric">
+<small>Promise to Pay</small>
+<h2 id="promised">₹0</h2>
+</div>
+<div class="card metric">
+<small>Pending Follow-Ups</small>
+<h2 id="pending">0</h2>
+</div>
+</div>
+
+<div class="card formcard">
+<h3>Add Collection Follow-Up</h3>
+<form id="followForm">
+<div class="formgrid">
+<div>
+<label>Customer Name</label>
+<input id="customer" required>
+</div>
+<div>
+<label>Invoice Number</label>
+<input id="invoice" required>
+</div>
+<div>
+<label>Invoice Date</label>
+<input type="date" id="invoiceDate" required>
+</div>
+<div>
+<label>Due Date</label>
+<input type="date" id="dueDate" required>
+</div>
+<div>
+<label>Invoice Amount (₹)</label>
+<input type="number" id="amount" min="0.01" step="0.01" required>
+</div>
+<div>
+<label>Received Amount (₹)</label>
+<input type="number" id="received" min="0" step="0.01" value="0" required>
+</div>
+<div>
+<label>Last Follow-Up Date</label>
+<input type="date" id="lastFollow">
+</div>
+<div>
+<label>Next Follow-Up Date</label>
+<input type="date" id="nextFollow">
+</div>
+<div>
+<label>Contact Method</label>
+<select id="method">
+<option>Phone</option>
+<option>WhatsApp</option>
+<option>Email</option>
+<option>In Person</option>
+<option>Other</option>
+</select>
+</div>
+<div>
+<label>Promise-to-Pay Date</label>
+<input type="date" id="promiseDate">
+</div>
+<div>
+<label>Promise-to-Pay Amount (₹)</label>
+<input type="number" id="promiseAmount" min="0" step="0.01" value="0">
+</div>
+<div>
+<label>Collection Status</label>
+<select id="status">
+<option>Not Contacted</option>
+<option>Follow-Up Scheduled</option>
+<option>Contacted</option>
+<option>Promise to Pay</option>
+<option>Partially Paid</option>
+<option>Disputed</option>
+<option>Escalated</option>
+<option>Paid</option>
+</select>
+</div>
+<div style="grid-column:1/-1">
+<label>Follow-Up Notes</label>
+<textarea id="notes" placeholder="Customer response, payment commitment, or next action..."></textarea>
+</div>
+</div>
+<div class="actions">
+<button type="submit">Save Follow-Up</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="card">
+<h3>Collection Follow-Up Register</h3>
+<input id="search" class="search" placeholder="Search customer or invoice...">
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Customer</th>
+<th>Invoice</th>
+<th>Due Date</th>
+<th>Outstanding</th>
+<th>Overdue Days</th>
+<th>Next Follow-Up</th>
+<th>Promise Date</th>
+<th>Promise Amount</th>
+<th>Method</th>
+<th>Status</th>
+<th>Notes</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+<div class="actions">
+<button onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print Report</button>
+<button class="danger" onclick="clearAll()">Delete All</button>
+</div>
+</div>
+
+<div class="card">
+<h3>Today's Follow-Up Queue</h3>
+<div id="queue"></div>
+</div>
+
+</div>
+
+<footer>OpenBooks Collection Follow-Up • Browser Local Storage</footer>
+
+<script>
+const KEY="openbooks_collection_followup";
+let records=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+const money=n=>"₹"+Number(n).toLocaleString("en-IN",{
+ minimumFractionDigits:2,maximumFractionDigits:2
+});
+
+function today(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function daysBetween(a,b){
+ return Math.floor((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000);
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function balance(r){
+ return Math.max(0,Number(r.amount)-Number(r.received));
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(records));
+ render();
+}
+
+function render(){
+ const now=today();
+ let total=0,overdue=0,promised=0,pending=0;
+
+ records.forEach(r=>{
+  const bal=balance(r);
+  total+=bal;
+
+  if(daysBetween(r.dueDate,now)>0)overdue+=bal;
+
+  if(r.status==="Promise to Pay"&&bal>0){
+   promised+=Math.min(bal,Number(r.promiseAmount)||0);
+  }
+
+  if(bal>0&&r.status!=="Paid")pending++;
+ });
+
+ document.getElementById("total").textContent=money(total);
+ document.getElementById("overdue").textContent=money(overdue);
+ document.getElementById("promised").textContent=money(promised);
+ document.getElementById("pending").textContent=pending;
+
+ const search=document.getElementById("search").value.toLowerCase();
+ const tbody=document.getElementById("table");
+ tbody.innerHTML="";
+
+ records.forEach((r,i)=>{
+  if(!r.customer.toLowerCase().includes(search)&&
+     !r.invoice.toLowerCase().includes(search))return;
+
+  const bal=balance(r);
+  const days=daysBetween(r.dueDate,now);
+  let css="badge";
+
+  if(days>0&&bal>0)css="badge overdue";
+  else if(r.status==="Promise to Pay")css="badge warning";
+  else if(r.status==="Disputed")css="badge blue";
+
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${escapeHTML(r.customer)}</td>
+   <td>${escapeHTML(r.invoice)}</td>
+   <td>${r.dueDate}</td>
+   <td>${money(bal)}</td>
+   <td>${bal>0&&days>0?days:0}</td>
+   <td>${r.nextFollow||"-"}</td>
+   <td>${r.promiseDate||"-"}</td>
+   <td>${money(r.promiseAmount)}</td>
+   <td>${escapeHTML(r.method)}</td>
+   <td><span class="${css}">${escapeHTML(r.status)}</span></td>
+   <td>${escapeHTML(r.notes)}</td>
+   <td>
+    <button onclick="editRecord(${i})">Edit</button>
+    <button class="danger" onclick="deleteRecord(${i})">Delete</button>
+   </td>`;
+  tbody.appendChild(tr);
+ });
+
+ const queue=document.getElementById("queue");
+ queue.innerHTML="";
+
+ const due=records.filter(r=>
+  balance(r)>0&&r.nextFollow&&r.nextFollow<=now&&r.status!=="Paid"
+ ).sort((a,b)=>a.nextFollow.localeCompare(b.nextFollow));
+
+ if(!due.length){
+  queue.textContent="No follow-ups scheduled for today or earlier.";
+ }else{
+  due.forEach(r=>{
+   const div=document.createElement("div");
+   div.style.padding="12px";
+   div.style.borderBottom="1px solid #e2e8f0";
+   div.innerHTML=`
+    <strong>${escapeHTML(r.customer)}</strong>
+    — Invoice ${escapeHTML(r.invoice)}
+    — Balance ${money(balance(r))}
+    <br>Follow-Up Date: ${r.nextFollow}
+    <br>Status: ${escapeHTML(r.status)}`;
+   queue.appendChild(div);
+  });
+ }
+}
+
+document.getElementById("followForm").addEventListener("submit",e=>{
+ e.preventDefault();
+
+ const r={
+  customer:document.getElementById("customer").value.trim(),
+  invoice:document.getElementById("invoice").value.trim(),
+  invoiceDate:document.getElementById("invoiceDate").value,
+  dueDate:document.getElementById("dueDate").value,
+  amount:Number(document.getElementById("amount").value),
+  received:Number(document.getElementById("received").value),
+  lastFollow:document.getElementById("lastFollow").value,
+  nextFollow:document.getElementById("nextFollow").value,
+  method:document.getElementById("method").value,
+  promiseDate:document.getElementById("promiseDate").value,
+  promiseAmount:Number(document.getElementById("promiseAmount").value),
+  status:document.getElementById("status").value,
+  notes:document.getElementById("notes").value.trim()
+ };
+
+ if(r.amount<=0||r.received<0||r.received>r.amount){
+  alert("Check invoice and received amounts.");
+  return;
+ }
+
+ if(r.promiseAmount<0||r.promiseAmount>balance(r)){
+  alert("Promise amount cannot exceed outstanding balance.");
+  return;
+ }
+
+ records.push(r);
+ save();
+ resetForm();
+});
+
+function editRecord(i){
+ const r=records[i];
+
+ Object.keys(r).forEach(key=>{
+  const el=document.getElementById(key);
+  if(el)el.value=r[key];
+ });
+
+ records.splice(i,1);
+ save();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteRecord(i){
+ if(confirm("Delete this follow-up record?")){
+  records.splice(i,1);
+  save();
+ }
+}
+
+function resetForm(){
+ document.getElementById("followForm").reset();
+ document.getElementById("received").value=0;
+ document.getElementById("promiseAmount").value=0;
+}
+
+function clearAll(){
+ if(confirm("Delete all collection follow-ups?")){
+  records=[];
+  save();
+ }
+}
+
+document.getElementById("search").addEventListener("input",render);
+
+function exportCSV(){
+ const rows=[[
+  "Customer","Invoice","Invoice Date","Due Date","Amount",
+  "Received","Outstanding","Next Follow-Up","Promise Date",
+  "Promise Amount","Method","Status","Notes"
+ ]];
+
+ records.forEach(r=>{
+  rows.push([
+   r.customer,r.invoice,r.invoiceDate,r.dueDate,
+   r.amount,r.received,balance(r),r.nextFollow,
+   r.promiseDate,r.promiseAmount,r.method,r.status,r.notes
+  ]);
+ });
+
+ const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="collection-followup.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+render();
+</script>
+</body>
+</html>
