@@ -1,0 +1,488 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Inventory Management</title>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#f3f6fa;
+    color:#1e293b;
+}
+
+header {
+    background:#142b4a;
+    color:white;
+    padding:25px 7%;
+}
+
+header h1 { margin:0; }
+header p { color:#b9cce4; }
+
+header a { color:#b9d8ff; }
+
+.container {
+    max-width:1100px;
+    margin:30px auto;
+    padding:0 20px;
+}
+
+.cards {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:20px;
+}
+
+.card,.panel {
+    background:white;
+    padding:24px;
+    border-radius:12px;
+    margin-bottom:25px;
+    box-shadow:0 3px 12px #00000008;
+}
+
+.card p { color:#64748b; }
+.card h2 { color:#147d4b; }
+
+label { font-weight:bold; }
+
+input,select {
+    width:100%;
+    padding:12px;
+    margin:8px 0 18px;
+    border:1px solid #cbd5e1;
+    border-radius:7px;
+}
+
+button {
+    padding:12px 18px;
+    background:#176b45;
+    color:white;
+    border:0;
+    border-radius:7px;
+    cursor:pointer;
+}
+
+button:hover { background:#105535; }
+
+.delete { background:#c0392b; }
+.secondary { background:#24466d; }
+
+.table-wrap { overflow-x:auto; }
+
+table {
+    width:100%;
+    min-width:750px;
+    border-collapse:collapse;
+}
+
+th,td {
+    text-align:left;
+    padding:13px;
+    border-bottom:1px solid #e2e8f0;
+}
+
+th { background:#f1f5f9; }
+
+.low { color:#c0392b; font-weight:bold; }
+.good { color:#147d4b; font-weight:bold; }
+
+footer {
+    text-align:center;
+    padding:25px;
+    color:#64748b;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Inventory & Stock Management</p>
+<a href="dashboard.html">← Business Dashboard</a>
+</header>
+
+<main class="container">
+
+<section class="cards">
+
+<div class="card">
+<p>Total Items</p>
+<h2 id="itemCount">0</h2>
+</div>
+
+<div class="card">
+<p>Total Stock Units</p>
+<h2 id="stockCount">0</h2>
+</div>
+
+<div class="card">
+<p>Stock Valuation</p>
+<h2 id="valuation">₹0.00</h2>
+</div>
+
+<div class="card">
+<p>Low Stock Items</p>
+<h2 id="lowCount">0</h2>
+</div>
+
+</section>
+
+<section class="panel">
+<h2>Add Inventory Item</h2>
+
+<form id="itemForm">
+
+<label>SKU / Item Code</label>
+<input id="sku" placeholder="Example: SKU001" required>
+
+<label>Item Name</label>
+<input id="name" placeholder="Example: Paper Cup" required>
+
+<label>Category</label>
+<select id="category">
+<option>Food & Beverage</option>
+<option>Packaging</option>
+<option>Electronics</option>
+<option>Raw Materials</option>
+<option>Finished Goods</option>
+<option>General</option>
+</select>
+
+<label>Branch</label>
+<select id="branch">
+<option>Main Branch</option>
+<option>Branch 2</option>
+<option>Branch 3</option>
+</select>
+
+<label>Unit</label>
+<select id="unit">
+<option>Piece</option>
+<option>Kg</option>
+<option>Gram</option>
+<option>Liter</option>
+<option>Box</option>
+<option>Packet</option>
+</select>
+
+<label>Opening Stock</label>
+<input type="number" id="opening" min="0" value="0" required>
+
+<label>Purchase Cost Per Unit (₹)</label>
+<input type="number" id="cost" min="0" step="0.01" value="0" required>
+
+<label>Selling Price Per Unit (₹)</label>
+<input type="number" id="price" min="0" step="0.01" value="0" required>
+
+<label>Low Stock Alert Level</label>
+<input type="number" id="minimum" min="0" value="5" required>
+
+<button type="submit">+ Add Item</button>
+
+</form>
+</section>
+
+<section class="panel">
+<h2>Stock Movement</h2>
+
+<label>Select Item</label>
+<select id="movementItem"></select>
+
+<label>Movement Type</label>
+<select id="movementType">
+<option value="IN">Stock Received / Purchase</option>
+<option value="OUT">Stock Issued / Sale</option>
+</select>
+
+<label>Quantity</label>
+<input type="number" id="quantity" min="0.01" step="0.01" required>
+
+<label>Reference / Notes</label>
+<input id="reference" placeholder="Invoice number or reason">
+
+<button id="moveButton" type="button">Save Stock Movement</button>
+</section>
+
+<section class="panel">
+<h2>Inventory List</h2>
+
+<label>Search Item</label>
+<input id="search" placeholder="Search SKU or item name">
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>SKU</th>
+<th>Item</th>
+<th>Branch</th>
+<th>Category</th>
+<th>Stock</th>
+<th>Unit</th>
+<th>Cost</th>
+<th>Value</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h2>Recent Stock Movements</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>SKU</th>
+<th>Item</th>
+<th>Type</th>
+<th>Quantity</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+</section>
+
+</main>
+
+<footer>
+OpenBooks | Open Source Accounting Project
+</footer>
+
+<script>
+
+let items = JSON.parse(
+localStorage.getItem("openbooks_inventory") || "[]"
+);
+
+let movements = JSON.parse(
+localStorage.getItem("openbooks_stock_movements") || "[]"
+);
+
+const $ = id => document.getElementById(id);
+
+function money(n) {
+return "₹" + Number(n).toLocaleString("en-IN", {
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function save() {
+localStorage.setItem("openbooks_inventory",JSON.stringify(items));
+localStorage.setItem("openbooks_stock_movements",JSON.stringify(movements));
+}
+
+function render() {
+
+$("itemCount").textContent = items.length;
+
+$("stockCount").textContent = items.reduce(
+(s,i)=>s+i.stock,0
+);
+
+$("valuation").textContent = money(items.reduce(
+(s,i)=>s+i.stock*i.cost,0
+));
+
+$("lowCount").textContent = items.filter(
+i=>i.stock<=i.minimum
+).length;
+
+$("movementItem").innerHTML = "";
+
+items.forEach(i=>{
+let option = document.createElement("option");
+option.value = i.id;
+option.textContent = i.sku+" - "+i.name+" ("+i.stock+" "+i.unit+")";
+$("movementItem").appendChild(option);
+});
+
+$("records").innerHTML = "";
+
+let search = $("search").value.toLowerCase();
+
+items.filter(i=>
+i.name.toLowerCase().includes(search) ||
+i.sku.toLowerCase().includes(search)
+).forEach(i=>{
+
+let row = document.createElement("tr");
+
+[
+i.sku,
+i.name,
+i.branch,
+i.category,
+i.stock,
+i.unit,
+money(i.cost),
+money(i.stock*i.cost)
+].forEach(value=>{
+let td = document.createElement("td");
+td.textContent = value;
+row.appendChild(td);
+});
+
+let status = document.createElement("td");
+
+status.textContent = i.stock<=i.minimum
+? "LOW STOCK"
+: "In Stock";
+
+status.className = i.stock<=i.minimum
+? "low"
+: "good";
+
+row.appendChild(status);
+
+let action = document.createElement("td");
+let btn = document.createElement("button");
+
+btn.textContent="Delete";
+btn.className="delete";
+
+btn.onclick=()=>{
+if(confirm("Delete item?")){
+items=items.filter(x=>x.id!==i.id);
+save();
+render();
+}
+};
+
+action.appendChild(btn);
+row.appendChild(action);
+
+$("records").appendChild(row);
+
+});
+
+$("history").innerHTML="";
+
+movements.slice().reverse().slice(0,30).forEach(m=>{
+
+let row=document.createElement("tr");
+
+[m.date,m.sku,m.name,m.type,m.quantity,m.reference]
+.forEach(value=>{
+let td=document.createElement("td");
+td.textContent=value;
+row.appendChild(td);
+});
+
+$("history").appendChild(row);
+
+});
+
+}
+
+$("itemForm").addEventListener("submit",e=>{
+
+e.preventDefault();
+
+let sku=$("sku").value.trim();
+
+if(items.some(i=>i.sku.toLowerCase()===sku.toLowerCase())){
+alert("This SKU already exists.");
+return;
+}
+
+let item={
+id:Date.now(),
+sku:sku,
+name:$("name").value.trim(),
+category:$("category").value,
+branch:$("branch").value,
+unit:$("unit").value,
+stock:Number($("opening").value),
+cost:Number($("cost").value),
+price:Number($("price").value),
+minimum:Number($("minimum").value)
+};
+
+items.push(item);
+
+if(item.stock>0){
+movements.push({
+date:new Date().toISOString().slice(0,10),
+sku:item.sku,
+name:item.name,
+type:"OPENING",
+quantity:item.stock,
+reference:"Opening stock"
+});
+}
+
+save();
+render();
+e.target.reset();
+
+});
+
+$("moveButton").addEventListener("click",()=>{
+
+let item=items.find(i=>i.id===Number($("movementItem").value));
+
+let qty=Number($("quantity").value);
+
+if(!item){
+alert("Please add an inventory item first.");
+return;
+}
+
+if(!qty || qty<=0){
+alert("Enter a valid quantity.");
+return;
+}
+
+let type=$("movementType").value;
+
+if(type==="OUT" && qty>item.stock){
+alert("Insufficient stock. Available: "+item.stock);
+return;
+}
+
+item.stock += type==="IN" ? qty : -qty;
+
+movements.push({
+date:new Date().toISOString().slice(0,10),
+sku:item.sku,
+name:item.name,
+type:type,
+quantity:qty,
+reference:$("reference").value
+});
+
+save();
+render();
+
+$("quantity").value="";
+$("reference").value="";
+
+alert("Stock movement saved.");
+
+});
+
+$("search").addEventListener("input",render);
+
+render();
+
+</script>
+
+</body>
+</html>
