@@ -1,0 +1,500 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Leave & Attendance</title>
+<style>
+:root{--primary:#2563eb;--dark:#172554;--bg:#f1f5f9;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--green:#15803d;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+header{background:var(--dark);color:white;padding:22px}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#cbd5e1}
+.container{max-width:1200px;margin:25px auto;padding:0 15px}
+.panel{background:white;border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+label{display:block;font-size:12px;font-weight:bold;color:var(--muted);margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;background:white}
+textarea{min-height:75px}
+button{border:0;border-radius:7px;padding:11px 15px;background:var(--primary);color:white;font-weight:bold;cursor:pointer}
+.secondary{background:#475569}
+.danger{background:#dc2626}
+.light{background:#e2e8f0;color:#1e293b}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin-bottom:20px}
+.metric{background:white;border:1px solid var(--border);padding:18px;border-radius:10px}
+.metric small{color:var(--muted)}
+.metric h2{font-size:26px;margin:10px 0 0;color:var(--primary)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:750px}
+th,td{padding:12px;border-bottom:1px solid var(--border);font-size:13px;text-align:left}
+th{background:#f8fafc;color:#475569}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.Pending{background:#fef3c7;color:#92400e}
+.Approved{background:#dcfce7;color:#166534}
+.Rejected{background:#fee2e2;color:#991b1b}
+.note{font-size:12px;color:var(--muted)}
+@media(max-width:600px){header h1{font-size:21px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Employee Leave & Attendance Management</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="metric"><small>Total Employees</small><h2 id="mEmployees">0</h2></div>
+<div class="metric"><small>Present Today</small><h2 id="mPresent">0</h2></div>
+<div class="metric"><small>On Leave Today</small><h2 id="mLeave">0</h2></div>
+<div class="metric"><small>Pending Applications</small><h2 id="mPending">0</h2></div>
+</div>
+
+<div class="panel">
+<h2>Employee Attendance Entry</h2>
+<div class="grid">
+<div><label>Employee ID</label><input id="empId" placeholder="EMP001"></div>
+<div><label>Employee Name</label><input id="empName" placeholder="Employee name"></div>
+<div><label>Department</label><input id="department" placeholder="Accounts"></div>
+<div><label>Attendance Date</label><input id="attDate" type="date"></div>
+<div><label>Attendance Status</label>
+<select id="attStatus">
+<option>Present</option>
+<option>Absent</option>
+<option>Half Day</option>
+<option>Work From Home</option>
+<option>Weekly Off</option>
+<option>Holiday</option>
+<option>On Leave</option>
+</select></div>
+<div><label>Check In</label><input id="checkIn" type="time"></div>
+<div><label>Check Out</label><input id="checkOut" type="time"></div>
+<div><label>Remarks</label><input id="attRemarks" placeholder="Optional"></div>
+</div>
+<div class="actions">
+<button onclick="saveAttendance()">Save Attendance</button>
+<button class="light" onclick="clearAttendance()">Clear Form</button>
+</div>
+</div>
+
+<div class="panel">
+<h2>Leave Application</h2>
+<div class="grid">
+<div><label>Employee ID</label><input id="leaveId" placeholder="EMP001"></div>
+<div><label>Employee Name</label><input id="leaveName" placeholder="Employee name"></div>
+<div><label>Department</label><input id="leaveDept" placeholder="Accounts"></div>
+<div><label>Leave Type</label>
+<select id="leaveType">
+<option>Annual Leave</option>
+<option>Sick Leave</option>
+<option>Casual Leave</option>
+<option>Unpaid Leave</option>
+<option>Compensatory Off</option>
+<option>Other</option>
+</select></div>
+<div><label>From Date</label><input id="leaveFrom" type="date"></div>
+<div><label>To Date</label><input id="leaveTo" type="date"></div>
+<div><label>Leave Days</label><input id="leaveDays" type="number" min="0.5" step="0.5" placeholder="Auto calculated"></div>
+<div><label>Leave Balance</label><input id="leaveBalance" type="number" min="0" value="12"></div>
+<div><label>Approval Status</label>
+<select id="leaveStatus"><option>Pending</option><option>Approved</option><option>Rejected</option></select></div>
+</div>
+<div style="margin-top:15px"><label>Reason</label><textarea id="leaveReason" placeholder="Reason for leave"></textarea></div>
+<div class="actions">
+<button onclick="saveLeave()">Save Leave Application</button>
+<button class="light" onclick="clearLeave()">Clear Form</button>
+</div>
+</div>
+
+<div class="panel">
+<h2>Monthly Attendance Summary</h2>
+<div class="grid">
+<div><label>Employee ID</label><input id="summaryId" placeholder="Employee ID (optional)"></div>
+<div><label>Month</label><input id="summaryMonth" type="month"></div>
+</div>
+<div class="actions"><button onclick="showSummary()">Generate Summary</button></div>
+<div id="summary" style="margin-top:20px"></div>
+</div>
+
+<div class="panel">
+<h2>Attendance Records</h2>
+<div class="grid">
+<div><label>Search Employee / ID</label><input id="attSearch" oninput="renderAttendance()" placeholder="Search..."></div>
+<div><label>Filter Month</label><input id="attFilterMonth" type="month" oninput="renderAttendance()"></div>
+</div>
+<div class="table-wrap" style="margin-top:15px">
+<table>
+<thead><tr><th>Date</th><th>Employee ID</th><th>Name</th><th>Department</th><th>Status</th><th>Check In</th><th>Check Out</th><th>Remarks</th><th>Action</th></tr></thead>
+<tbody id="attTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<h2>Leave Applications</h2>
+<div class="grid">
+<div><label>Search Employee</label><input id="leaveSearch" oninput="renderLeaves()" placeholder="Search..."></div>
+<div><label>Filter Status</label>
+<select id="leaveFilter" onchange="renderLeaves()"><option value="">All</option><option>Pending</option><option>Approved</option><option>Rejected</option></select></div>
+</div>
+<div class="table-wrap" style="margin-top:15px">
+<table>
+<thead><tr><th>Employee</th><th>Department</th><th>Leave Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th><th>Reason</th><th>Action</th></tr></thead>
+<tbody id="leaveTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<h2>Data Management</h2>
+<p class="note">Records are stored in this browser only. Export regularly to keep a backup.</p>
+<div class="actions">
+<button onclick="exportCSV('attendance')">Export Attendance CSV</button>
+<button onclick="exportCSV('leave')">Export Leave CSV</button>
+<button class="secondary" onclick="backup()">Download JSON Backup</button>
+<button class="light" onclick="document.getElementById('restoreFile').click()">Restore Backup</button>
+<input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreBackup(event)">
+<button class="danger" onclick="clearAll()">Delete All Records</button>
+</div>
+</div>
+
+</div>
+
+<script>
+const ATT_KEY="openbooks_attendance";
+const LEAVE_KEY="openbooks_leave";
+let attendance=JSON.parse(localStorage.getItem(ATT_KEY)||"[]");
+let leaves=JSON.parse(localStorage.getItem(LEAVE_KEY)||"[]");
+let editAttendanceId=null;
+let editLeaveId=null;
+
+const today=new Date().toISOString().slice(0,10);
+document.getElementById("attDate").value=today;
+document.getElementById("summaryMonth").value=today.slice(0,7);
+document.getElementById("attFilterMonth").value=today.slice(0,7);
+
+function persist(){
+localStorage.setItem(ATT_KEY,JSON.stringify(attendance));
+localStorage.setItem(LEAVE_KEY,JSON.stringify(leaves));
+}
+
+function id(){
+return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+
+function esc(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function saveAttendance(){
+const empId=document.getElementById("empId").value.trim();
+const empName=document.getElementById("empName").value.trim();
+const date=document.getElementById("attDate").value;
+
+if(!empId||!empName||!date){
+alert("Enter employee ID, name and date.");
+return;
+}
+
+const record={
+id:editAttendanceId||id(),
+empId,empName,
+department:document.getElementById("department").value,
+date,
+status:document.getElementById("attStatus").value,
+checkIn:document.getElementById("checkIn").value,
+checkOut:document.getElementById("checkOut").value,
+remarks:document.getElementById("attRemarks").value
+};
+
+const index=attendance.findIndex(r=>r.id===record.id);
+if(index>=0)attendance[index]=record;
+else attendance.push(record);
+
+editAttendanceId=null;
+persist();
+clearAttendance();
+renderAll();
+alert("Attendance saved.");
+}
+
+function clearAttendance(){
+["empId","empName","department","checkIn","checkOut","attRemarks"].forEach(k=>document.getElementById(k).value="");
+document.getElementById("attDate").value=today;
+document.getElementById("attStatus").value="Present";
+editAttendanceId=null;
+}
+
+function editAttendance(recordId){
+const r=attendance.find(r=>r.id===recordId);
+if(!r)return;
+editAttendanceId=r.id;
+document.getElementById("empId").value=r.empId;
+document.getElementById("empName").value=r.empName;
+document.getElementById("department").value=r.department;
+document.getElementById("attDate").value=r.date;
+document.getElementById("attStatus").value=r.status;
+document.getElementById("checkIn").value=r.checkIn;
+document.getElementById("checkOut").value=r.checkOut;
+document.getElementById("attRemarks").value=r.remarks;
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteAttendance(recordId){
+if(!confirm("Delete this attendance record?"))return;
+attendance=attendance.filter(r=>r.id!==recordId);
+persist();
+renderAll();
+}
+
+function calculateDays(){
+const from=document.getElementById("leaveFrom").value;
+const to=document.getElementById("leaveTo").value;
+if(!from||!to)return;
+const a=new Date(from+"T00:00:00");
+const b=new Date(to+"T00:00:00");
+if(b<a){alert("To Date cannot be before From Date.");return;}
+const days=Math.round((b-a)/86400000)+1;
+document.getElementById("leaveDays").value=days;
+}
+
+document.getElementById("leaveFrom").addEventListener("change",calculateDays);
+document.getElementById("leaveTo").addEventListener("change",calculateDays);
+
+function saveLeave(){
+const empId=document.getElementById("leaveId").value.trim();
+const empName=document.getElementById("leaveName").value.trim();
+const from=document.getElementById("leaveFrom").value;
+const to=document.getElementById("leaveTo").value;
+let days=Number(document.getElementById("leaveDays").value);
+
+if(!empId||!empName||!from||!to){
+alert("Enter employee details and leave dates.");
+return;
+}
+if(new Date(to)<new Date(from)){
+alert("Invalid leave date range.");
+return;
+}
+if(!days)days=Math.round((new Date(to)-new Date(from))/86400000)+1;
+
+const record={
+id:editLeaveId||id(),
+empId,empName,
+department:document.getElementById("leaveDept").value,
+type:document.getElementById("leaveType").value,
+from,to,days,
+balance:Number(document.getElementById("leaveBalance").value)||0,
+status:document.getElementById("leaveStatus").value,
+reason:document.getElementById("leaveReason").value
+};
+
+const index=leaves.findIndex(r=>r.id===record.id);
+if(index>=0)leaves[index]=record;
+else leaves.push(record);
+
+editLeaveId=null;
+persist();
+clearLeave();
+renderAll();
+alert("Leave application saved.");
+}
+
+function clearLeave(){
+["leaveId","leaveName","leaveDept","leaveFrom","leaveTo","leaveDays","leaveReason"].forEach(k=>document.getElementById(k).value="");
+document.getElementById("leaveBalance").value=12;
+document.getElementById("leaveType").value="Annual Leave";
+document.getElementById("leaveStatus").value="Pending";
+editLeaveId=null;
+}
+
+function editLeave(recordId){
+const r=leaves.find(r=>r.id===recordId);
+if(!r)return;
+editLeaveId=r.id;
+document.getElementById("leaveId").value=r.empId;
+document.getElementById("leaveName").value=r.empName;
+document.getElementById("leaveDept").value=r.department;
+document.getElementById("leaveType").value=r.type;
+document.getElementById("leaveFrom").value=r.from;
+document.getElementById("leaveTo").value=r.to;
+document.getElementById("leaveDays").value=r.days;
+document.getElementById("leaveBalance").value=r.balance;
+document.getElementById("leaveStatus").value=r.status;
+document.getElementById("leaveReason").value=r.reason;
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function updateLeaveStatus(recordId,status){
+const r=leaves.find(r=>r.id===recordId);
+if(!r)return;
+r.status=status;
+persist();
+renderAll();
+}
+
+function deleteLeave(recordId){
+if(!confirm("Delete this leave application?"))return;
+leaves=leaves.filter(r=>r.id!==recordId);
+persist();
+renderAll();
+}
+
+function renderAttendance(){
+const search=document.getElementById("attSearch").value.toLowerCase();
+const month=document.getElementById("attFilterMonth").value;
+
+const rows=attendance.filter(r=>
+(!search||(r.empName+" "+r.empId).toLowerCase().includes(search))&&
+(!month||r.date.startsWith(month))
+).sort((a,b)=>b.date.localeCompare(a.date));
+
+document.getElementById("attTable").innerHTML=rows.map(r=>`
+<tr>
+<td>${esc(r.date)}</td>
+<td>${esc(r.empId)}</td>
+<td>${esc(r.empName)}</td>
+<td>${esc(r.department)}</td>
+<td>${esc(r.status)}</td>
+<td>${esc(r.checkIn)}</td>
+<td>${esc(r.checkOut)}</td>
+<td>${esc(r.remarks)}</td>
+<td><button class="light" onclick="editAttendance('${r.id}')">Edit</button>
+<button class="danger" onclick="deleteAttendance('${r.id}')">Delete</button></td>
+</tr>`).join("")||'<tr><td colspan="9">No records found.</td></tr>';
+}
+
+function renderLeaves(){
+const search=document.getElementById("leaveSearch").value.toLowerCase();
+const status=document.getElementById("leaveFilter").value;
+
+const rows=leaves.filter(r=>
+(!search||(r.empName+" "+r.empId).toLowerCase().includes(search))&&
+(!status||r.status===status)
+).sort((a,b)=>b.from.localeCompare(a.from));
+
+document.getElementById("leaveTable").innerHTML=rows.map(r=>`
+<tr>
+<td>${esc(r.empName)}<br><small>${esc(r.empId)}</small></td>
+<td>${esc(r.department)}</td>
+<td>${esc(r.type)}</td>
+<td>${esc(r.from)}</td>
+<td>${esc(r.to)}</td>
+<td>${esc(r.days)}</td>
+<td><span class="badge ${esc(r.status)}">${esc(r.status)}</span></td>
+<td>${esc(r.reason)}</td>
+<td>
+<button onclick="updateLeaveStatus('${r.id}','Approved')">Approve</button>
+<button class="secondary" onclick="updateLeaveStatus('${r.id}','Rejected')">Reject</button>
+<button class="light" onclick="editLeave('${r.id}')">Edit</button>
+<button class="danger" onclick="deleteLeave('${r.id}')">Delete</button>
+</td>
+</tr>`).join("")||'<tr><td colspan="9">No applications found.</td></tr>';
+}
+
+function showSummary(){
+const month=document.getElementById("summaryMonth").value;
+const empId=document.getElementById("summaryId").value.trim();
+
+if(!month){alert("Select a month.");return;}
+
+const rows=attendance.filter(r=>r.date.startsWith(month)&&(!empId||r.empId===empId));
+const present=rows.filter(r=>r.status==="Present").length;
+const absent=rows.filter(r=>r.status==="Absent").length;
+const half=rows.filter(r=>r.status==="Half Day").length;
+const wfh=rows.filter(r=>r.status==="Work From Home").length;
+const leave=rows.filter(r=>r.status==="On Leave").length;
+const off=rows.filter(r=>r.status==="Weekly Off"||r.status==="Holiday").length;
+
+document.getElementById("summary").innerHTML=`
+<div class="cards">
+<div class="metric"><small>Present</small><h2>${present}</h2></div>
+<div class="metric"><small>Absent</small><h2>${absent}</h2></div>
+<div class="metric"><small>Half Day</small><h2>${half}</h2></div>
+<div class="metric"><small>Work From Home</small><h2>${wfh}</h2></div>
+<div class="metric"><small>On Leave</small><h2>${leave}</h2></div>
+<div class="metric"><small>Off / Holiday</small><h2>${off}</h2></div>
+</div>
+<p>Month: ${esc(month)} | Employee: ${esc(empId||"All Employees")} | Total Records: ${rows.length}</p>
+`;
+}
+
+function renderMetrics(){
+const presentToday=attendance.filter(r=>r.date===today&&(r.status==="Present"||r.status==="Work From Home")).length;
+const leaveToday=leaves.filter(r=>r.status==="Approved"&&r.from<=today&&r.to>=today).length;
+const employees=new Set(attendance.map(r=>r.empId)).size;
+document.getElementById("mEmployees").textContent=employees;
+document.getElementById("mPresent").textContent=presentToday;
+document.getElementById("mLeave").textContent=leaveToday;
+document.getElementById("mPending").textContent=leaves.filter(r=>r.status==="Pending").length;
+}
+
+function renderAll(){
+renderAttendance();
+renderLeaves();
+renderMetrics();
+}
+
+function exportCSV(type){
+const data=type==="attendance"?attendance:leaves;
+if(!data.length){alert("No records to export.");return;}
+
+const keys=Object.keys(data[0]);
+const csv=[keys.join(","),...data.map(row=>keys.map(k=>'"'+String(row[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="openbooks-"+type+".csv";
+a.click();
+URL.revokeObjectURL(url);
+}
+
+function backup(){
+const blob=new Blob([JSON.stringify({attendance,leaves},null,2)],{type:"application/json"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="openbooks-attendance-backup.json";
+a.click();
+URL.revokeObjectURL(url);
+}
+
+function restoreBackup(event){
+const file=event.target.files[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=function(){
+try{
+const data=JSON.parse(reader.result);
+if(!Array.isArray(data.attendance)||!Array.isArray(data.leaves))throw new Error();
+attendance=data.attendance;
+leaves=data.leaves;
+persist();
+renderAll();
+alert("Backup restored successfully.");
+}catch(e){alert("Invalid backup file.");}
+};
+reader.readAsText(file);
+event.target.value="";
+}
+
+function clearAll(){
+if(!confirm("Delete ALL attendance and leave records permanently?"))return;
+attendance=[];
+leaves=[];
+persist();
+renderAll();
+}
+
+renderAll();
+</script>
+
+</body>
+</html>
