@@ -1,0 +1,403 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Employee Expense Reimbursement</title>
+<style>
+:root{
+--primary:#2563eb;--dark:#0f172a;--bg:#f1f5f9;
+--card:#fff;--text:#1e293b;--muted:#64748b;
+--green:#16a34a;--red:#dc2626;--border:#e2e8f0;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--dark);color:white;padding:22px 25px}
+header h1{margin:0;font-size:24px}
+header p{margin:6px 0 0;color:#cbd5e1;font-size:13px}
+.container{max-width:1250px;margin:25px auto;padding:0 18px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:20px}
+.metric,.panel{background:var(--card);padding:20px;border-radius:12px;box-shadow:0 2px 8px #00000008}
+.metric span{font-size:13px;color:var(--muted)}
+.metric h2{margin:12px 0 0;font-size:25px}
+.panel{margin-bottom:20px}
+.panel h3{margin-top:0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--border);border-radius:7px;font-size:14px;background:white}
+textarea{min-height:42px;resize:vertical}
+button{padding:10px 15px;border:0;border-radius:7px;background:var(--primary);color:white;cursor:pointer;font-weight:600}
+button:hover{opacity:.9}
+.btn-secondary{background:#475569}
+.btn-danger{background:var(--red)}
+.btn-green{background:var(--green)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.filters input,.filters select{max-width:250px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:950px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f8fafc;color:var(--muted)}
+.status{padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.Pending{background:#fef3c7;color:#92400e}
+.Approved{background:#dbeafe;color:#1d4ed8}
+.Rejected{background:#fee2e2;color:#991b1b}
+.Paid{background:#dcfce7;color:#166534}
+small{color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+@media(max-width:600px){header{padding:18px}.container{padding:0 10px}.metric h2{font-size:21px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Employee Expense Reimbursement Register</p>
+</header>
+
+<div class="container">
+
+<div class="metrics">
+<div class="metric"><span>Total Claims</span><h2 id="totalClaims">₹0.00</h2></div>
+<div class="metric"><span>Pending Approval</span><h2 id="pendingAmount">₹0.00</h2></div>
+<div class="metric"><span>Approved / Unpaid</span><h2 id="approvedAmount">₹0.00</h2></div>
+<div class="metric"><span>Total Reimbursed</span><h2 id="paidAmount">₹0.00</h2></div>
+</div>
+
+<div class="panel">
+<h3 id="formTitle">Submit Expense Claim</h3>
+
+<form id="expenseForm">
+<input type="hidden" id="editId">
+
+<div>
+<label>Claim Date *</label>
+<input type="date" id="claimDate" required>
+</div>
+
+<div>
+<label>Employee Name *</label>
+<input id="employee" placeholder="Employee full name" required>
+</div>
+
+<div>
+<label>Employee ID</label>
+<input id="employeeId" placeholder="EMP001">
+</div>
+
+<div>
+<label>Department</label>
+<input id="department" placeholder="Accounts / Operations">
+</div>
+
+<div>
+<label>Expense Category *</label>
+<select id="category" required>
+<option value="">Select Category</option>
+<option>Travel</option>
+<option>Food & Meals</option>
+<option>Fuel</option>
+<option>Accommodation</option>
+<option>Office Supplies</option>
+<option>Mobile & Internet</option>
+<option>Client Meeting</option>
+<option>Medical</option>
+<option>Other</option>
+</select>
+</div>
+
+<div>
+<label>Expense Description *</label>
+<input id="description" placeholder="Purpose of expense" required>
+</div>
+
+<div>
+<label>Bill / Receipt Number</label>
+<input id="receiptNo" placeholder="Receipt reference">
+</div>
+
+<div>
+<label>Expense Amount (₹) *</label>
+<input type="number" id="amount" min="0.01" step="0.01" required>
+</div>
+
+<div>
+<label>Approval Status</label>
+<select id="status">
+<option>Pending</option>
+<option>Approved</option>
+<option>Rejected</option>
+<option>Paid</option>
+</select>
+</div>
+
+<div>
+<label>Approver Name</label>
+<input id="approver" placeholder="Manager name">
+</div>
+
+<div>
+<label>Approval / Payment Date</label>
+<input type="date" id="approvalDate">
+</div>
+
+<div>
+<label>Payment Method</label>
+<select id="paymentMethod">
+<option value="">Not paid yet</option>
+<option>Bank Transfer</option>
+<option>UPI</option>
+<option>Cash</option>
+<option>Other</option>
+</select>
+</div>
+
+<div>
+<label>Notes</label>
+<input id="notes" placeholder="Additional remarks">
+</div>
+
+<div style="align-self:end">
+<button type="submit" id="saveBtn">Save Expense Claim</button>
+</div>
+</form>
+
+<div class="actions">
+<button class="btn-secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</div>
+
+<div class="panel">
+<h3>Expense Reimbursement Register</h3>
+
+<div class="filters">
+<input id="search" placeholder="Search employee, claim, category..." oninput="render()">
+<select id="filterStatus" onchange="render()">
+<option value="">All Statuses</option>
+<option>Pending</option>
+<option>Approved</option>
+<option>Rejected</option>
+<option>Paid</option>
+</select>
+<input type="month" id="filterMonth" onchange="render()">
+</div>
+
+<div class="actions" style="margin-bottom:15px">
+<button onclick="exportCSV()" class="btn-green">Export CSV</button>
+<button onclick="window.print()" class="btn-secondary">Print Register</button>
+<button onclick="clearAll()" class="btn-danger">Delete All Records</button>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Claim ID</th>
+<th>Date</th>
+<th>Employee</th>
+<th>Department</th>
+<th>Category</th>
+<th>Description</th>
+<th>Amount</th>
+<th>Status</th>
+<th>Approver</th>
+<th>Payment Date</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<footer>OpenBooks Employee Expense Reimbursement | Browser-based Accounting Tool</footer>
+
+<script>
+const STORAGE_KEY="openbooks_employee_expense_reimbursement";
+let records=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+
+const $=id=>document.getElementById(id);
+
+function money(value){
+return "₹"+Number(value||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function saveData(){
+localStorage.setItem(STORAGE_KEY,JSON.stringify(records));
+}
+
+function resetForm(){
+$("expenseForm").reset();
+$("editId").value="";
+$("claimDate").value=new Date().toISOString().slice(0,10);
+$("formTitle").textContent="Submit Expense Claim";
+$("saveBtn").textContent="Save Expense Claim";
+}
+
+$("expenseForm").addEventListener("submit",function(e){
+e.preventDefault();
+
+const amount=Number($("amount").value);
+
+if(amount<=0){
+alert("Enter a valid expense amount.");
+return;
+}
+
+const data={
+id:$("editId").value||("EXP-"+Date.now()),
+claimDate:$("claimDate").value,
+employee:$("employee").value.trim(),
+employeeId:$("employeeId").value.trim(),
+department:$("department").value.trim(),
+category:$("category").value,
+description:$("description").value.trim(),
+receiptNo:$("receiptNo").value.trim(),
+amount:amount,
+status:$("status").value,
+approver:$("approver").value.trim(),
+approvalDate:$("approvalDate").value,
+paymentMethod:$("paymentMethod").value,
+notes:$("notes").value.trim()
+};
+
+if(data.status==="Paid"&&!data.approvalDate){
+data.approvalDate=new Date().toISOString().slice(0,10);
+}
+
+const index=records.findIndex(r=>r.id===data.id);
+
+if(index>=0){
+records[index]=data;
+}else{
+records.unshift(data);
+}
+
+saveData();
+resetForm();
+render();
+});
+
+function editRecord(id){
+const r=records.find(x=>x.id===id);
+if(!r)return;
+
+$("editId").value=r.id;
+$("claimDate").value=r.claimDate;
+$("employee").value=r.employee;
+$("employeeId").value=r.employeeId;
+$("department").value=r.department;
+$("category").value=r.category;
+$("description").value=r.description;
+$("receiptNo").value=r.receiptNo;
+$("amount").value=r.amount;
+$("status").value=r.status;
+$("approver").value=r.approver;
+$("approvalDate").value=r.approvalDate;
+$("paymentMethod").value=r.paymentMethod;
+$("notes").value=r.notes;
+
+$("formTitle").textContent="Edit Expense Claim";
+$("saveBtn").textContent="Update Claim";
+
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteRecord(id){
+if(!confirm("Delete this expense claim?"))return;
+records=records.filter(r=>r.id!==id);
+saveData();
+render();
+}
+
+function render(){
+const search=$("search").value.toLowerCase();
+const status=$("filterStatus").value;
+const month=$("filterMonth").value;
+
+const filtered=records.filter(r=>{
+const text=Object.values(r).join(" ").toLowerCase();
+return text.includes(search)&&
+(!status||r.status===status)&&
+(!month||r.claimDate.startsWith(month));
+});
+
+$("tableBody").innerHTML=filtered.map(r=>`
+<tr>
+<td>${escapeHTML(r.id)}</td>
+<td>${escapeHTML(r.claimDate)}</td>
+<td>${escapeHTML(r.employee)}<br><small>${escapeHTML(r.employeeId)}</small></td>
+<td>${escapeHTML(r.department)}</td>
+<td>${escapeHTML(r.category)}</td>
+<td>${escapeHTML(r.description)}<br><small>Receipt: ${escapeHTML(r.receiptNo)}</small></td>
+<td><b>${money(r.amount)}</b></td>
+<td><span class="status ${r.status}">${r.status}</span></td>
+<td>${escapeHTML(r.approver)}</td>
+<td>${escapeHTML(r.approvalDate)}</td>
+<td>
+<button onclick="editRecord('${r.id}')">Edit</button>
+<button class="btn-danger" onclick="deleteRecord('${r.id}')">Delete</button>
+</td>
+</tr>
+`).join("");
+
+const sum=arr=>arr.reduce((s,r)=>s+Number(r.amount||0),0);
+
+$("totalClaims").textContent=money(sum(records));
+$("pendingAmount").textContent=money(sum(records.filter(r=>r.status==="Pending")));
+$("approvedAmount").textContent=money(sum(records.filter(r=>r.status==="Approved")));
+$("paidAmount").textContent=money(sum(records.filter(r=>r.status==="Paid")));
+}
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+}
+
+function exportCSV(){
+const headers=[
+"Claim ID","Claim Date","Employee","Employee ID","Department",
+"Category","Description","Receipt No","Amount","Status",
+"Approver","Approval Date","Payment Method","Notes"
+];
+
+const rows=records.map(r=>[
+r.id,r.claimDate,r.employee,r.employeeId,r.department,
+r.category,r.description,r.receiptNo,r.amount,r.status,
+r.approver,r.approvalDate,r.paymentMethod,r.notes
+]);
+
+const csv=[headers,...rows].map(row=>
+row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")
+).join("\n");
+
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+const link=document.createElement("a");
+link.href=URL.createObjectURL(blob);
+link.download="OpenBooks_Expense_Reimbursement.csv";
+link.click();
+URL.revokeObjectURL(link.href);
+}
+
+function clearAll(){
+if(!confirm("Permanently delete all expense claims from this browser?"))return;
+records=[];
+saveData();
+render();
+resetForm();
+}
+
+resetForm();
+render();
+</script>
+
+</body>
+</html>
