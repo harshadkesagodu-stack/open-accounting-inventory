@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Petty Cash Reconciliation</title>
+<style>
+:root{--primary:#2563eb;--dark:#0f172a;--bg:#f1f5f9;--border:#e2e8f0;--muted:#64748b;--green:#15803d;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--dark)}
+header{background:var(--dark);color:white;padding:22px}
+header h1{margin:0;font-size:24px}
+header p{margin:7px 0 0;color:#cbd5e1;font-size:13px}
+.container{max-width:1250px;margin:auto;padding:22px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:20px}
+.metric,.card{background:white;border:1px solid var(--border);border-radius:12px;padding:18px}
+.metric small{color:var(--muted)}
+.metric h2{margin:10px 0 0;font-size:23px}
+.card{margin-bottom:20px}
+.card h3{margin:0 0 17px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:7px;font-size:14px;background:white}
+button{padding:10px 14px;border:0;border-radius:7px;background:var(--primary);color:white;font-weight:600;cursor:pointer}
+.secondary{background:#475569}.danger{background:#dc2626}.success{background:#15803d}
+.actions,.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.toolbar{margin-bottom:15px}
+.toolbar input,.toolbar select{max-width:250px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:950px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f8fafc;color:#475569}
+.badge{display:inline-block;padding:5px 8px;border-radius:20px;font-size:11px;font-weight:bold}
+.good{background:#dcfce7;color:#166534}
+.warn{background:#fee2e2;color:#b91c1c}
+.neutral{background:#e2e8f0;color:#475569}
+.note{background:#eff6ff;padding:12px;border-radius:8px;color:#1e40af;font-size:13px;margin-bottom:15px}
+.muted{color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:550px){.container{padding:12px}.metrics,.grid{grid-template-columns:1fr}.metric h2{font-size:20px}}
+@media print{header,.form-card,.toolbar,.actions,.no-print,footer{display:none!important}body{background:white}.container{padding:0}.card,.metric{border:0}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks | Petty Cash Reconciliation</h1>
+<p>Cash fund tracking • Expense vouchers • Cash balance verification</p>
+</header>
+
+<div class="container">
+
+<div class="metrics">
+<div class="metric"><small>Total Cash Received</small><h2 id="cashReceived">₹0.00</h2></div>
+<div class="metric"><small>Total Cash Expenses</small><h2 id="cashExpenses">₹0.00</h2></div>
+<div class="metric"><small>Expected Closing Cash</small><h2 id="expectedCash">₹0.00</h2></div>
+<div class="metric"><small>Cash Shortage / Excess</small><h2 id="difference">₹0.00</h2></div>
+</div>
+
+<div class="card form-card">
+<h3 id="formTitle">Add Petty Cash Transaction</h3>
+<div class="note">Record each cash receipt or payment against the petty cash fund. Reconciliation compares expected cash with the physical cash counted at closing.</div>
+
+<form id="cashForm">
+<input type="hidden" id="recordId">
+
+<div class="grid">
+<div><label>Transaction Date</label><input type="date" id="date" required></div>
+<div><label>Voucher / Reference No.</label><input id="voucher" placeholder="PC-001" required></div>
+<div><label>Cash Fund / Branch</label><input id="fund" placeholder="Main Office Petty Cash" required></div>
+<div><label>Transaction Type</label>
+<select id="type"><option value="in">Cash Received</option><option value="out">Cash Expense</option></select>
+</div>
+<div><label>Category</label>
+<select id="category">
+<option>Opening Fund</option><option>Cash Replenishment</option><option>Office Supplies</option><option>Travel</option><option>Transport</option><option>Food & Refreshments</option><option>Repairs & Maintenance</option><option>Postage & Courier</option><option>Miscellaneous</option><option>Other</option>
+</select>
+</div>
+<div><label>Amount (₹)</label><input type="number" id="amount" min="0.01" step="any" required></div>
+<div><label>Paid To / Received From</label><input id="party" placeholder="Name"></div>
+<div><label>Approved By</label><input id="approvedBy" placeholder="Manager"></div>
+<div><label>Payment Method</label><select id="method"><option>Cash</option><option>Cash Replenishment</option></select></div>
+<div><label>Receipt / Invoice Available?</label><select id="receipt"><option>Yes</option><option>No</option><option>Not Applicable</option></select></div>
+<div><label>Notes</label><input id="notes" placeholder="Transaction details"></div>
+</div>
+
+<div class="actions">
+<button type="submit" id="saveBtn">Save Transaction</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="card">
+<h3>Cash Reconciliation</h3>
+
+<div class="grid">
+<div><label>Reconciliation Date</label><input type="date" id="reconDate"></div>
+<div><label>Cash Fund / Branch</label><input id="reconFund" placeholder="Fund name"></div>
+<div><label>Opening Cash Balance (₹)</label><input type="number" id="opening" value="0" min="0" step="any"></div>
+<div><label>Physical Cash Counted (₹)</label><input type="number" id="physical" value="0" min="0" step="any"></div>
+</div>
+
+<div class="actions">
+<button onclick="calculateReconciliation()">Calculate Reconciliation</button>
+<button class="success" onclick="saveReconciliation()">Save Reconciliation</button>
+<button class="secondary" onclick="window.print()">Print</button>
+</div>
+
+<div class="note" id="reconResult" style="margin-top:15px">
+Enter opening balance and actual cash counted to reconcile the petty cash fund.
+</div>
+</div>
+
+<div class="card">
+<h3>Petty Cash Transaction Register</h3>
+<div class="toolbar no-print">
+<input id="search" placeholder="Search voucher, fund, category..." oninput="render()">
+<select id="typeFilter" onchange="render()"><option value="">All Transactions</option><option value="in">Cash Received</option><option value="out">Cash Expense</option></select>
+<button class="success" onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print Report</button>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th><th>Voucher</th><th>Fund</th><th>Type</th><th>Category</th><th>Paid To / From</th><th>Amount</th><th>Approval</th><th>Receipt</th><th class="no-print">Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>Saved Reconciliation History</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Date</th><th>Fund</th><th>Opening</th><th>Receipts</th><th>Expenses</th><th>Expected Closing</th><th>Actual Cash</th><th>Difference</th><th>Status</th><th class="no-print">Action</th></tr>
+</thead>
+<tbody id="historyBody"></tbody>
+</table>
+</div>
+</div>
+
+<footer>OpenBooks Petty Cash Reconciliation • Browser-based accounting utility</footer>
+</div>
+
+<script>
+const STORAGE_KEY="openbooks_petty_cash_transactions";
+const RECON_KEY="openbooks_petty_cash_reconciliations";
+
+let records=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+let reconciliations=JSON.parse(localStorage.getItem(RECON_KEY)||"[]");
+
+function money(n){
+return "₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function escapeHTML(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function saveData(){
+localStorage.setItem(STORAGE_KEY,JSON.stringify(records));
+}
+function saveReconData(){
+localStorage.setItem(RECON_KEY,JSON.stringify(reconciliations));
+}
+function totals(fund,date){
+let data=records.filter(r=>(!fund||r.fund===fund)&&(!date||r.date<=date));
+let received=data.filter(r=>r.type==="in").reduce((s,r)=>s+Number(r.amount),0);
+let expenses=data.filter(r=>r.type==="out").reduce((s,r)=>s+Number(r.amount),0);
+return {received,expenses};
+}
+function render(){
+const search=document.getElementById("search").value.toLowerCase();
+const filter=document.getElementById("typeFilter").value;
+
+const filtered=records.filter(r=>
+[r.voucher,r.fund,r.category,r.party,r.notes].join(" ").toLowerCase().includes(search)&&
+(!filter||r.type===filter)
+);
+
+document.getElementById("tableBody").innerHTML=filtered.map(r=>`
+<tr>
+<td>${escapeHTML(r.date)}</td>
+<td>${escapeHTML(r.voucher)}</td>
+<td>${escapeHTML(r.fund)}</td>
+<td><span class="badge ${r.type==="in"?"good":"warn"}">${r.type==="in"?"Cash Received":"Cash Expense"}</span></td>
+<td>${escapeHTML(r.category)}</td>
+<td>${escapeHTML(r.party)}</td>
+<td>${money(r.amount)}</td>
+<td>${escapeHTML(r.approvedBy)}</td>
+<td>${escapeHTML(r.receipt)}</td>
+<td class="no-print">
+<button class="secondary" onclick="editRecord('${r.id}')">Edit</button>
+<button class="danger" onclick="deleteRecord('${r.id}')">Delete</button>
+</td>
+</tr>`).join("");
+
+if(!filtered.length){
+document.getElementById("tableBody").innerHTML='<tr><td colspan="10" class="muted">No petty cash transactions found.</td></tr>';
+}
+
+const received=records.filter(r=>r.type==="in").reduce((s,r)=>s+Number(r.amount),0);
+const expenses=records.filter(r=>r.type==="out").reduce((s,r)=>s+Number(r.amount),0);
+const opening=Number(document.getElementById("opening").value||0);
+const expected=opening+received-expenses;
+const physical=Number(document.getElementById("physical").value||0);
+
+document.getElementById("cashReceived").textContent=money(received);
+document.getElementById("cashExpenses").textContent=money(expenses);
+document.getElementById("expectedCash").textContent=money(expected);
+document.getElementById("difference").textContent=money(physical-expected);
+
+renderHistory();
+}
+function calculateReconciliation(){
+const fund=document.getElementById("reconFund").value.trim();
+const date=document.getElementById("reconDate").value;
+const opening=Number(document.getElementById("opening").value||0);
+const physical=Number(document.getElementById("physical").value||0);
+const t=totals(fund,date);
+const expected=opening+t.received-t.expenses;
+const diff=physical-expected;
+const status=Math.abs(diff)<0.005?"Balanced":diff<0?"Cash Shortage":"Cash Excess";
+
+document.getElementById("reconResult").innerHTML=
+`<strong>Expected Closing Cash:</strong> ${money(expected)}<br>
+<strong>Actual Cash Counted:</strong> ${money(physical)}<br>
+<strong>Difference:</strong> ${money(diff)}<br>
+<strong>Status:</strong> ${escapeHTML(status)}`;
+render();
+}
+function saveReconciliation(){
+const fund=document.getElementById("reconFund").value.trim();
+const date=document.getElementById("reconDate").value;
+if(!fund||!date){alert("Please enter reconciliation date and fund name.");return;}
+const opening=Number(document.getElementById("opening").value||0);
+const physical=Number(document.getElementById("physical").value||0);
+const t=totals(fund,date);
+const expected=opening+t.received-t.expenses;
+const diff=physical-expected;
+const status=Math.abs(diff)<0.005?"Balanced":diff<0?"Cash Shortage":"Cash Excess";
+
+reconciliations.push({
+id:crypto.randomUUID(),date,fund,opening,received:t.received,
+expenses:t.expenses,expected,physical,diff,status
+});
+saveReconData();
+renderHistory();
+alert("Reconciliation saved.");
+}
+function renderHistory(){
+document.getElementById("historyBody").innerHTML=reconciliations.map(r=>`
+<tr>
+<td>${escapeHTML(r.date)}</td><td>${escapeHTML(r.fund)}</td>
+<td>${money(r.opening)}</td><td>${money(r.received)}</td>
+<td>${money(r.expenses)}</td><td>${money(r.expected)}</td>
+<td>${money(r.physical)}</td><td>${money(r.diff)}</td>
+<td><span class="badge ${r.status==="Balanced"?"good":"warn"}">${escapeHTML(r.status)}</span></td>
+<td class="no-print"><button class="danger" onclick="deleteRecon('${r.id}')">Delete</button></td>
+</tr>`).join("");
+if(!reconciliations.length){
+document.getElementById("historyBody").innerHTML='<tr><td colspan="10" class="muted">No reconciliation history yet.</td></tr>';
+}
+}
+document.getElementById("cashForm").addEventListener("submit",e=>{
+e.preventDefault();
+const id=document.getElementById("recordId").value||crypto.randomUUID();
+const r={
+id,
+date:document.getElementById("date").value,
+voucher:document.getElementById("voucher").value.trim(),
+fund:document.getElementById("fund").value.trim(),
+type:document.getElementById("type").value,
+category:document.getElementById("category").value,
+amount:Number(document.getElementById("amount").value),
+party:document.getElementById("party").value.trim(),
+approvedBy:document.getElementById("approvedBy").value.trim(),
+method:document.getElementById("method").value,
+receipt:document.getElementById("receipt").value,
+notes:document.getElementById("notes").value.trim()
+};
+const index=records.findIndex(x=>x.id===id);
+if(index>=0)records[index]=r;
+else records.push(r);
+saveData();
+resetForm();
+render();
+});
+function editRecord(id){
+const r=records.find(x=>x.id===id);
+if(!r)return;
+Object.keys(r).forEach(k=>{
+const el=document.getElementById(k);
+if(el)el.value=r[k];
+});
+document.getElementById("formTitle").textContent="Edit Petty Cash Transaction";
+document.getElementById("saveBtn").textContent="Update Transaction";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+function deleteRecord(id){
+if(!confirm("Delete this petty cash transaction?"))return;
+records=records.filter(r=>r.id!==id);
+saveData();
+render();
+}
+function deleteRecon(id){
+if(!confirm("Delete this reconciliation history record?"))return;
+reconciliations=reconciliations.filter(r=>r.id!==id);
+saveReconData();
+renderHistory();
+}
+function resetForm(){
+document.getElementById("cashForm").reset();
+document.getElementById("recordId").value="";
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+document.getElementById("formTitle").textContent="Add Petty Cash Transaction";
+document.getElementById("saveBtn").textContent="Save Transaction";
+}
+function exportCSV(){
+const headers=["Date","Voucher","Fund","Type","Category","Amount","Paid To / From","Approved By","Method","Receipt","Notes"];
+const rows=records.map(r=>[r.date,r.voucher,r.fund,r.type,r.category,r.amount,r.party,r.approvedBy,r.method,r.receipt,r.notes]);
+const csv=[headers,...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;a.download="openbooks-petty-cash.csv";a.click();
+URL.revokeObjectURL(url);
+}
+document.getElementById("opening").addEventListener("input",render);
+document.getElementById("physical").addEventListener("input",render);
+document.getElementById("reconDate").value=new Date().toISOString().slice(0,10);
+resetForm();
+render();
+</script>
+</body>
+</html>
