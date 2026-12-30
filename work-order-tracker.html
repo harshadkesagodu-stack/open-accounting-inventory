@@ -1,0 +1,244 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Work Order Tracker</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#172033;--muted:#718096;--primary:#2563eb;--border:#e3e9f2;--green:#15803d;--orange:#c2410c;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+header{background:#111c35;color:white;padding:24px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{margin:0;font-size:25px}header p{margin:6px 0 0;color:#b8c7e4;font-size:13px}
+.container{max-width:1300px;margin:auto;padding:25px 4%}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.metric,.panel{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:20px}
+.metric small{color:var(--muted)}.metric h2{margin:12px 0 0;font-size:27px}
+.panel{margin-bottom:20px}
+.panel h3{margin:0 0 18px}
+.formgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+label{font-size:12px;font-weight:bold;color:#526078;display:block;margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d7deea;border-radius:7px;background:white;font-size:14px}
+textarea{resize:vertical}
+button{border:0;border-radius:7px;padding:11px 16px;cursor:pointer;font-weight:bold;background:var(--primary);color:white}
+button.secondary{background:#e8eef9;color:#23385e}
+button.danger{background:#fee2e2;color:#991b1b}
+button.green{background:#15803d}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.toolbar input{max-width:300px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:950px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f7f9fc;color:#64748b}
+.status{padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.Pending{background:#fff7ed;color:#c2410c}
+.In-Progress{background:#dbeafe;color:#1d4ed8}
+.Completed{background:#dcfce7;color:#15803d}
+.Cancelled{background:#fee2e2;color:#b91c1c}
+.progress{height:7px;background:#e5e7eb;border-radius:10px;overflow:hidden;margin-top:6px}
+.progress div{height:100%;background:#2563eb}
+footer{text-align:center;padding:25px;color:#8490a5;font-size:12px}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:500px){.metrics,.formgrid{grid-template-columns:1fr}header{padding:20px}}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>OpenBooks | Work Order Tracker</h1>
+<p>Production planning • Work assignment • Completion tracking</p>
+</div>
+<button class="secondary" onclick="exportCSV()">Export CSV</button>
+</header>
+
+<div class="container">
+<div class="metrics">
+<div class="metric"><small>Total Work Orders</small><h2 id="total">0</h2></div>
+<div class="metric"><small>Pending</small><h2 id="pending">0</h2></div>
+<div class="metric"><small>In Progress</small><h2 id="active">0</h2></div>
+<div class="metric"><small>Completed</small><h2 id="completed">0</h2></div>
+</div>
+
+<div class="panel">
+<h3 id="formTitle">Create Work Order</h3>
+<form id="workForm">
+<input type="hidden" id="editId">
+<div class="formgrid">
+<div><label>Work Order Number *</label><input id="wo" required placeholder="WO-1001"></div>
+<div><label>Product / Job Name *</label><input id="product" required placeholder="Product or job"></div>
+<div><label>Department</label><input id="department" placeholder="Production"></div>
+<div><label>Assigned Worker</label><input id="worker" placeholder="Employee name"></div>
+<div><label>Planned Quantity *</label><input type="number" id="planned" min="1" required></div>
+<div><label>Completed Quantity</label><input type="number" id="done" min="0" value="0" required></div>
+<div><label>Start Date *</label><input type="date" id="start" required></div>
+<div><label>Due Date *</label><input type="date" id="due" required></div>
+<div><label>Status</label>
+<select id="status">
+<option>Pending</option>
+<option>In Progress</option>
+<option>Completed</option>
+<option>Cancelled</option>
+</select></div>
+<div><label>Priority</label>
+<select id="priority"><option>Normal</option><option>High</option><option>Urgent</option><option>Low</option></select></div>
+<div style="grid-column:span 2"><label>Notes</label><input id="notes" placeholder="Instructions or remarks"></div>
+</div>
+<div class="actions">
+<button type="submit" id="saveBtn">Save Work Order</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="panel">
+<h3>Work Order Register</h3>
+<div class="toolbar">
+<input id="search" placeholder="Search work order, product, worker..." oninput="render()">
+<select id="filter" onchange="render()" style="max-width:200px">
+<option value="">All Statuses</option>
+<option>Pending</option>
+<option>In Progress</option>
+<option>Completed</option>
+<option>Cancelled</option>
+</select>
+<button class="secondary" onclick="exportCSV()">Download CSV</button>
+<button class="secondary" onclick="window.print()">Print</button>
+</div>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>WO Number</th><th>Product / Job</th><th>Department</th><th>Worker</th>
+<th>Quantity</th><th>Progress</th><th>Due Date</th><th>Priority</th><th>Status</th><th>Actions</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+</div>
+<footer>OpenBooks Work Order Tracker • Browser-based module</footer>
+
+<script>
+const KEY="openbooks_work_orders";
+let records=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+const el=id=>document.getElementById(id);
+const save=()=>localStorage.setItem(KEY,JSON.stringify(records));
+
+function render(){
+const q=el("search").value.toLowerCase();
+const filter=el("filter").value;
+el("total").textContent=records.length;
+el("pending").textContent=records.filter(x=>x.status==="Pending").length;
+el("active").textContent=records.filter(x=>x.status==="In Progress").length;
+el("completed").textContent=records.filter(x=>x.status==="Completed").length;
+
+const list=records.filter(x=>
+(!filter||x.status===filter)&&
+Object.values(x).join(" ").toLowerCase().includes(q)
+);
+
+el("rows").innerHTML=list.map(x=>{
+let pct=x.planned>0?Math.min(100,Math.round(x.done/x.planned*100)):0;
+return `<tr>
+<td><b>${esc(x.wo)}</b></td>
+<td>${esc(x.product)}</td>
+<td>${esc(x.department)}</td>
+<td>${esc(x.worker)}</td>
+<td>${x.done} / ${x.planned}</td>
+<td>${pct}%<div class="progress"><div style="width:${pct}%"></div></div></td>
+<td>${esc(x.due)}</td>
+<td>${esc(x.priority)}</td>
+<td><span class="status ${x.status.replace(" ","-")}">${esc(x.status)}</span></td>
+<td>
+<button class="secondary" onclick="editRecord('${x.id}')">Edit</button>
+<button class="danger" onclick="deleteRecord('${x.id}')">Delete</button>
+</td></tr>`;
+}).join("")||'<tr><td colspan="10">No work orders found. Create your first work order above.</td></tr>';
+}
+
+function esc(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+el("workForm").addEventListener("submit",e=>{
+e.preventDefault();
+const planned=Number(el("planned").value);
+const done=Number(el("done").value);
+if(done>planned){alert("Completed quantity cannot exceed planned quantity.");return;}
+
+let record={
+id:el("editId").value||Date.now().toString(),
+wo:el("wo").value.trim(),
+product:el("product").value.trim(),
+department:el("department").value.trim(),
+worker:el("worker").value.trim(),
+planned,done,
+start:el("start").value,
+due:el("due").value,
+status:el("status").value,
+priority:el("priority").value,
+notes:el("notes").value.trim()
+};
+
+if(records.some(x=>x.wo===record.wo&&x.id!==record.id)){
+alert("This Work Order Number already exists.");return;
+}
+
+if(record.done===record.planned&&record.planned>0&&record.status!=="Cancelled"){
+record.status="Completed";
+}
+
+const index=records.findIndex(x=>x.id===record.id);
+if(index>=0)records[index]=record;
+else records.unshift(record);
+
+save();render();resetForm();
+});
+
+function editRecord(id){
+const x=records.find(x=>x.id===id);
+if(!x)return;
+Object.keys(x).forEach(k=>{if(el(k))el(k).value=x[k]});
+el("editId").value=x.id;
+el("formTitle").textContent="Edit Work Order";
+el("saveBtn").textContent="Update Work Order";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteRecord(id){
+if(confirm("Delete this work order?")){
+records=records.filter(x=>x.id!==id);
+save();render();
+}
+}
+
+function resetForm(){
+el("workForm").reset();
+el("editId").value="";
+el("done").value=0;
+el("formTitle").textContent="Create Work Order";
+el("saveBtn").textContent="Save Work Order";
+}
+
+function exportCSV(){
+if(!records.length){alert("No records to export.");return;}
+const headers=["WO Number","Product","Department","Worker","Planned","Completed","Start Date","Due Date","Status","Priority","Notes"];
+const keys=["wo","product","department","worker","planned","done","start","due","status","priority","notes"];
+const csv=[headers,...records.map(x=>keys.map(k=>x[k]??""))]
+.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+const a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="OpenBooks_Work_Orders.csv";
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+render();
+</script>
+</body>
+</html>
