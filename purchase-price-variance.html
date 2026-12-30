@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Purchase Price Variance</title>
+<style>
+:root {
+  --primary:#2563eb;--bg:#f1f5f9;--card:#fff;
+  --text:#0f172a;--muted:#64748b;--border:#e2e8f0;
+  --green:#15803d;--red:#dc2626;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:#0f172a;color:white;padding:22px 25px}
+header h1{margin:0;font-size:23px}
+header p{margin:6px 0 0;color:#cbd5e1;font-size:13px}
+.container{max-width:1250px;margin:auto;padding:22px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:20px}
+.metric,.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+.metric small{color:var(--muted)}
+.metric h2{margin:10px 0 0;font-size:24px}
+.card{margin-bottom:20px}
+.card h3{margin:0 0 17px;font-size:17px}
+.form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:7px;background:white;font-size:14px}
+button{padding:10px 15px;border:0;border-radius:7px;background:var(--primary);color:white;cursor:pointer;font-weight:600}
+button.secondary{background:#475569}
+button.danger{background:#dc2626}
+button.success{background:#15803d}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.toolbar input,.toolbar select{max-width:260px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:950px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f8fafc;color:#475569}
+.badge{padding:5px 8px;border-radius:20px;font-size:11px;font-weight:bold}
+.increase{background:#fee2e2;color:#b91c1c}
+.saving{background:#dcfce7;color:#166534}
+.neutral{background:#e2e8f0;color:#475569}
+.muted{color:var(--muted)}
+footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:550px){.container{padding:12px}.metrics,.form-grid{grid-template-columns:1fr}.metric h2{font-size:21px}}
+@media print{header,.form-card,.toolbar,.actions,.no-print,footer{display:none!important}body{background:white}.container{max-width:100%;padding:0}.card,.metric{border:0}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>OpenBooks | Purchase Price Variance</h1>
+  <p>Supplier pricing comparison, purchase cost variance and savings analysis</p>
+</header>
+
+<div class="container">
+
+<div class="metrics">
+  <div class="metric">
+    <small>Total Purchase Records</small>
+    <h2 id="totalRecords">0</h2>
+  </div>
+  <div class="metric">
+    <small>Total Expected Cost</small>
+    <h2 id="expectedTotal">₹0.00</h2>
+  </div>
+  <div class="metric">
+    <small>Total Actual Cost</small>
+    <h2 id="actualTotal">₹0.00</h2>
+  </div>
+  <div class="metric">
+    <small>Net Price Variance</small>
+    <h2 id="varianceTotal">₹0.00</h2>
+  </div>
+</div>
+
+<div class="card form-card">
+<h3 id="formTitle">Add Purchase Price Comparison</h3>
+
+<form id="priceForm">
+<input type="hidden" id="recordId">
+
+<div class="form-grid">
+  <div>
+    <label>Purchase Date</label>
+    <input type="date" id="date" required>
+  </div>
+  <div>
+    <label>Purchase / Invoice Number</label>
+    <input id="invoice" placeholder="INV-1001" required>
+  </div>
+  <div>
+    <label>Supplier Name</label>
+    <input id="supplier" placeholder="Supplier name" required>
+  </div>
+  <div>
+    <label>Item / Product</label>
+    <input id="item" placeholder="Product name" required>
+  </div>
+  <div>
+    <label>Item Code / SKU</label>
+    <input id="sku" placeholder="SKU-001">
+  </div>
+  <div>
+    <label>Quantity Purchased</label>
+    <input type="number" id="qty" min="0.001" step="any" required>
+  </div>
+  <div>
+    <label>Expected Unit Price (₹)</label>
+    <input type="number" id="expectedPrice" min="0" step="any" required>
+  </div>
+  <div>
+    <label>Actual Unit Price (₹)</label>
+    <input type="number" id="actualPrice" min="0" step="any" required>
+  </div>
+  <div>
+    <label>Tax % (optional)</label>
+    <input type="number" id="tax" min="0" step="any" value="0">
+  </div>
+  <div>
+    <label>Reason for Variance</label>
+    <select id="reason">
+      <option>Not specified</option>
+      <option>Supplier price increase</option>
+      <option>Discount received</option>
+      <option>Negotiated rate</option>
+      <option>Market price change</option>
+      <option>Purchase error</option>
+      <option>Other</option>
+    </select>
+  </div>
+  <div>
+    <label>Approval Status</label>
+    <select id="approval">
+      <option>Pending Review</option>
+      <option>Approved</option>
+      <option>Rejected</option>
+    </select>
+  </div>
+  <div>
+    <label>Notes</label>
+    <input id="notes" placeholder="Additional details">
+  </div>
+</div>
+
+<div class="actions">
+  <button type="submit" id="saveBtn">Save Comparison</button>
+  <button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="card">
+<h3>Purchase Price Variance Register</h3>
+
+<div class="toolbar no-print">
+  <input id="search" placeholder="Search supplier, item, invoice..." oninput="render()">
+  <select id="filter" onchange="render()">
+    <option value="">All Variances</option>
+    <option value="increase">Price Increase</option>
+    <option value="saving">Cost Savings</option>
+    <option value="neutral">No Variance</option>
+  </select>
+  <select id="approvalFilter" onchange="render()">
+    <option value="">All Approval Status</option>
+    <option>Pending Review</option>
+    <option>Approved</option>
+    <option>Rejected</option>
+  </select>
+  <button class="success" onclick="exportCSV()">Export CSV</button>
+  <button class="secondary" onclick="window.print()">Print</button>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Invoice</th>
+<th>Supplier</th>
+<th>Item</th>
+<th>Qty</th>
+<th>Expected Price</th>
+<th>Actual Price</th>
+<th>Variance</th>
+<th>Variance %</th>
+<th>Reason</th>
+<th>Status</th>
+<th class="no-print">Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+
+<footer>OpenBooks Purchase Price Variance • Browser-based accounting utility</footer>
+</div>
+
+<script>
+const STORAGE_KEY = "openbooks_purchase_price_variance";
+let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+function money(value){
+  return "₹" + Number(value || 0).toLocaleString("en-IN",{
+    minimumFractionDigits:2,maximumFractionDigits:2
+  });
+}
+
+function variance(r){
+  return (Number(r.actualPrice)-Number(r.expectedPrice))*Number(r.qty);
+}
+
+function variancePercent(r){
+  if(Number(r.expectedPrice)===0)return 0;
+  return ((Number(r.actualPrice)-Number(r.expectedPrice))/Number(r.expectedPrice))*100;
+}
+
+function saveData(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(records));
+}
+
+function render(){
+  const search=document.getElementById("search").value.toLowerCase();
+  const filter=document.getElementById("filter").value;
+  const approvalFilter=document.getElementById("approvalFilter").value;
+
+  let filtered=records.filter(r=>{
+    const text=[r.supplier,r.item,r.invoice,r.sku].join(" ").toLowerCase();
+    const v=variance(r);
+    const type=v>0?"increase":v<0?"saving":"neutral";
+    return text.includes(search) &&
+      (!filter || type===filter) &&
+      (!approvalFilter || r.approval===approvalFilter);
+  });
+
+  const expectedTotal=records.reduce((s,r)=>s+Number(r.expectedPrice)*Number(r.qty),0);
+  const actualTotal=records.reduce((s,r)=>s+Number(r.actualPrice)*Number(r.qty),0);
+  const totalVariance=actualTotal-expectedTotal;
+
+  document.getElementById("totalRecords").textContent=records.length;
+  document.getElementById("expectedTotal").textContent=money(expectedTotal);
+  document.getElementById("actualTotal").textContent=money(actualTotal);
+  document.getElementById("varianceTotal").textContent=money(totalVariance);
+  document.getElementById("varianceTotal").style.color=totalVariance>0?"#dc2626":totalVariance<0?"#15803d":"#0f172a";
+
+  document.getElementById("tableBody").innerHTML=filtered.map(r=>{
+    const v=variance(r);
+    const p=variancePercent(r);
+    const type=v>0?"increase":v<0?"saving":"neutral";
+    const label=v>0?"Price Increase":v<0?"Cost Saving":"No Variance";
+
+    return `<tr>
+      <td>${escapeHTML(r.date)}</td>
+      <td>${escapeHTML(r.invoice)}</td>
+      <td>${escapeHTML(r.supplier)}</td>
+      <td>${escapeHTML(r.item)}<br><small class="muted">${escapeHTML(r.sku||"")}</small></td>
+      <td>${Number(r.qty).toLocaleString("en-IN")}</td>
+      <td>${money(r.expectedPrice)}</td>
+      <td>${money(r.actualPrice)}</td>
+      <td><span class="badge ${type}">${money(v)}</span></td>
+      <td>${p.toFixed(2)}%</td>
+      <td>${escapeHTML(r.reason)}</td>
+      <td>${escapeHTML(r.approval)}</td>
+      <td class="no-print">
+        <button class="secondary" onclick="editRecord('${r.id}')">Edit</button>
+        <button class="danger" onclick="deleteRecord('${r.id}')">Delete</button>
+      </td>
+    </tr>`;
+  }).join("");
+
+  if(filtered.length===0){
+    document.getElementById("tableBody").innerHTML=
+      '<tr><td colspan="12" class="muted">No purchase price records found.</td></tr>';
+  }
+}
+
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[char]));
+}
+
+document.getElementById("priceForm").addEventListener("submit",function(e){
+  e.preventDefault();
+
+  const id=document.getElementById("recordId").value || crypto.randomUUID();
+
+  const r={
+    id,
+    date:document.getElementById("date").value,
+    invoice:document.getElementById("invoice").value.trim(),
+    supplier:document.getElementById("supplier").value.trim(),
+    item:document.getElementById("item").value.trim(),
+    sku:document.getElementById("sku").value.trim(),
+    qty:Number(document.getElementById("qty").value),
+    expectedPrice:Number(document.getElementById("expectedPrice").value),
+    actualPrice:Number(document.getElementById("actualPrice").value),
+    tax:Number(document.getElementById("tax").value||0),
+    reason:document.getElementById("reason").value,
+    approval:document.getElementById("approval").value,
+    notes:document.getElementById("notes").value.trim()
+  };
+
+  const index=records.findIndex(x=>x.id===id);
+  if(index>=0)records[index]=r;
+  else records.push(r);
+
+  saveData();
+  resetForm();
+  render();
+});
+
+function editRecord(id){
+  const r=records.find(x=>x.id===id);
+  if(!r)return;
+
+  Object.keys(r).forEach(key=>{
+    const el=document.getElementById(key);
+    if(el)el.value=r[key];
+  });
+
+  document.getElementById("formTitle").textContent="Edit Purchase Price Comparison";
+  document.getElementById("saveBtn").textContent="Update Comparison";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteRecord(id){
+  if(!confirm("Delete this purchase price comparison?"))return;
+  records=records.filter(r=>r.id!==id);
+  saveData();
+  render();
+}
+
+function resetForm(){
+  document.getElementById("priceForm").reset();
+  document.getElementById("recordId").value="";
+  document.getElementById("date").value=new Date().toISOString().slice(0,10);
+  document.getElementById("tax").value=0;
+  document.getElementById("formTitle").textContent="Add Purchase Price Comparison";
+  document.getElementById("saveBtn").textContent="Save Comparison";
+}
+
+function exportCSV(){
+  const headers=["Date","Invoice","Supplier","Item","SKU","Quantity","Expected Unit Price","Actual Unit Price","Variance","Variance %","Reason","Approval","Notes"];
+  const rows=records.map(r=>[
+    r.date,r.invoice,r.supplier,r.item,r.sku,r.qty,r.expectedPrice,r.actualPrice,
+    variance(r),variancePercent(r).toFixed(2),r.reason,r.approval,r.notes
+  ]);
+
+  const csv=[headers,...rows].map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="openbooks-purchase-price-variance.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+resetForm();
+render();
+</script>
+</body>
+</html>
