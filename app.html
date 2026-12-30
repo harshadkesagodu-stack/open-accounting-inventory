@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenBooks | Accounting ERP</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:235px;background:#142b4a;color:white;padding:25px 16px;overflow:auto}
+.brand{font-size:24px;font-weight:bold;margin-bottom:5px}
+.subbrand{color:#94a3b8;font-size:12px;margin-bottom:30px}
+.nav a{display:block;padding:12px 14px;margin:5px 0;color:#cbd5e1;text-decoration:none;border-radius:7px}
+.nav a:hover{background:#254467;color:white}
+.main{margin-left:235px;padding:25px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
+.top h1{margin:0}
+.tag{background:#dcfce7;color:#166534;padding:8px 12px;border-radius:20px;font-size:12px}
+.welcome{background:linear-gradient(120deg,#1d4ed8,#142b4a);color:white;padding:28px;border-radius:14px;margin:25px 0}
+.welcome h2{margin-top:0}
+.welcome p{color:#dbeafe}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.stat{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px #00000008}
+.stat small{color:#64748b}
+.stat h2{color:#1d4ed8;margin:12px 0 0}
+.section-title{margin:30px 0 15px}
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.module{background:white;padding:20px;border-radius:12px;text-decoration:none;color:#1e293b;border:1px solid #e2e8f0;transition:.15s}
+.module:hover{transform:translateY(-3px);box-shadow:0 6px 18px #00000012;border-color:#93c5fd}
+.icon{font-size:28px}
+.module h3{margin:12px 0 8px}
+.module p{font-size:13px;color:#64748b;line-height:1.5}
+.open{color:#2563eb;font-size:13px;font-weight:bold}
+.notice{margin-top:25px;background:#fff7ed;color:#9a3412;padding:16px;border-radius:10px;font-size:13px;line-height:1.5}
+footer{padding:30px 0;color:#64748b;font-size:12px}
+@media(max-width:750px){
+.sidebar{position:relative;width:100%;height:auto}
+.nav{display:grid;grid-template-columns:repeat(2,1fr)}
+.main{margin-left:0;padding:15px}
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+<div class="brand">📘 OpenBooks</div>
+<div class="subbrand">Open Accounting & Inventory</div>
+
+<nav class="nav">
+<a href="app.html">🏠 Dashboard</a>
+<a href="dashboard.html">📊 Business Overview</a>
+<a href="sales.html">🛒 Sales</a>
+<a href="index.html">💸 Expenses</a>
+<a href="inventory.html">📦 Inventory</a>
+<a href="purchases.html">🧾 Purchases</a>
+<a href="gst.html">🇮🇳 GST Management</a>
+<a href="payroll.html">👥 Payroll</a>
+<a href="ledger.html">📒 Customer & Vendor Ledger</a>
+<a href="assets.html">🏢 Fixed Assets</a>
+<a href="journal.html">📚 General Ledger</a>
+<a href="reports.html">📈 Financial Reports</a>
+<a href="README.md">ℹ️ About OpenBooks</a>
+</nav>
+</aside>
+
+<div class="main">
+
+<div class="top">
+<div>
+<h1>Business Dashboard</h1>
+<p style="color:#64748b">Accounting, Finance & Inventory Management</p>
+</div>
+<span class="tag">Open Source Project</span>
+</div>
+
+<div class="welcome">
+<h2>Welcome to OpenBooks</h2>
+<p>Your simple accounting and business management workspace.</p>
+<p>Manage business records, expenses, sales, stock and financial reports from one place.</p>
+</div>
+
+<div class="stats">
+<div class="stat">
+<small>Sales Management</small>
+<h2>🛒</h2>
+<p>Track daily sales and transactions.</p>
+</div>
+<div class="stat">
+<small>Expense Control</small>
+<h2>💸</h2>
+<p>Record business expenses.</p>
+</div>
+<div class="stat">
+<small>Inventory Control</small>
+<h2>📦</h2>
+<p>Manage products and stock movements.</p>
+</div>
+<div class="stat">
+<small>Financial Reports</small>
+<h2>📊</h2>
+<p>Review business performance.</p>
+</div>
+</div>
+
+<h2 class="section-title">Accounting & Finance</h2>
+<div class="modules">
+
+<a class="module" href="sales.html">
+<div class="icon">🛒</div><h3>Sales Management</h3>
+<p>Record sales and manage revenue transactions.</p>
+<span class="open">Open Module →</span>
+</a>
+
+<a class="module" href="index.html">
+<div class="icon">💸</div><h3>Expense Management</h3>
+<p>Track operating expenses and business spending.</p>
+<span class="open">Open Module →</span>
+</a>
+
+<a class="module" href="gst.html">
+<div class="icon">🇮🇳</div><h3>GST Management</h3>
+<p>Record taxable sales, purchases and GST amounts.</p>
+<span class="open">Open Module →</span>
+</a>
+
+<a class="module" href="journal.html">
+<div class="icon">📚</div><h3>General Ledger</h3>
+<p>Enter double-entry journals and view trial balance.</p>
+<span class="open">Open Module →</span>
+</a>
+
+<a class="module" href="ledger.html">
+<div class="icon">📒</div><h3>Customer & Vendor Ledger</h3>
+<p>Track account balances and transactions.</p>
+<span class="open">Open Module →</span>
+</a>
+
+<a class="module" href="payroll.html">
+<div class="icon">👥</div><h3>Payroll Management</h3>
+<p>Calculate employee gross pay, deductions and net salary.</p>
+<span class="open">Open Module →</span>
+</a>
+
+<a class="module" href="assets.html">
+<div class="icon">🏢</div><h3>Fixed Assets</h3>
+<p>Manage asset register and straight-line depreciation.</p>
+<span class="open">Open Module →</span>
+</a>
+
+<a class="module" href="reports.html">
+<div class="icon">📈</div><h3>Financial Reports</h3>
+<p>View sales, expenses and estimated profit or loss.</p>
+<span class="open">Open Module →</span>
+</a>
+
+</div>
+
+<h2 class="section-title">Inventory & Operations</h2>
+<div class="modules">
+
+<a class="module" href="inventory.html">
+<div class="icon">📦</div><h3>Inventory Management</h3>
+<p>Manage products, stock quantities and movements.</p>
+<span class="open">Open Module →</span>
+</a>
+
+<a class="module" href="purchases.html">
+<div class="icon">🧾</div><h3>Purchase Management</h3>
+<p>Record vendor purchases and purchase invoices.</p>
+<span class="open">Open Module →</span>
+</a>
+
+<a class="module" href="dashboard.html">
+<div class="icon">📊</div><h3>Business Overview</h3>
+<p>View basic sales and expense summary.</p>
+<span class="open">Open Module →</span>
+</a>
+
+</div>
+
+<div class="notice">
+<b>Prototype Notice:</b> OpenBooks is an evolving open-source project. These modules are
+independent browser-based prototypes using local storage. They are not yet connected
+to a centralized database, authentication system or fully integrated accounting engine.
+Do not use them as the sole recordkeeping system for a real business.
+</div>
+
+<footer>
+OpenBooks | Open Source Accounting & Inventory Project<br>
+Built for learning, collaboration and future development.
+</footer>
+
+</div>
+</body>
+</html>
