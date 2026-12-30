@@ -1,0 +1,523 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenBooks | Invoice Generator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#14243a;color:white;padding:22px}
+header h2{margin:0}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card,form{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 8px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+label{font-size:13px;font-weight:bold}
+input,select,textarea{width:100%;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:11px 16px;border:0;border-radius:7px;background:#1769d2;color:white;cursor:pointer;margin:5px}
+.delete{background:#dc2626}
+.secondary{background:#64748b}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#eaf0f7}
+.right{text-align:right}
+.totalbox{margin-top:20px;margin-left:auto;max-width:350px}
+.totalbox div{display:flex;justify-content:space-between;padding:8px}
+.invoice-preview{background:white;padding:35px;border:1px solid #ddd;margin-top:20px}
+.invoice-preview h1{color:#1769d2}
+.invoice-head{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.small{font-size:12px;color:#64748b}
+@media print{
+body{background:white}
+header,form,.register,.no-print{display:none!important}
+main{margin:0;padding:0;max-width:none}
+.invoice-preview{border:0;margin:0;padding:10px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🧾 OpenBooks | Invoice Generator</h2>
+<p>Create, preview and print sales invoices</p>
+</header>
+
+<main>
+
+<form id="invoiceForm">
+<h3>Business Information</h3>
+<div class="grid">
+<div>
+<label>Business Name</label>
+<input id="business" required placeholder="Your Business Name">
+</div>
+<div>
+<label>Business GSTIN</label>
+<input id="businessGST" placeholder="Your GST Number">
+</div>
+<div>
+<label>Business Address</label>
+<input id="businessAddress" placeholder="Business Address">
+</div>
+<div>
+<label>Phone / Email</label>
+<input id="businessContact" placeholder="Contact Details">
+</div>
+</div>
+
+<h3>Invoice Details</h3>
+<div class="grid">
+<div>
+<label>Invoice Number</label>
+<input id="invoiceNo" required>
+</div>
+<div>
+<label>Invoice Date</label>
+<input id="invoiceDate" type="date" required>
+</div>
+<div>
+<label>Due Date</label>
+<input id="dueDate" type="date">
+</div>
+<div>
+<label>Place of Supply / State</label>
+<input id="place" placeholder="Karnataka">
+</div>
+</div>
+
+<h3>Customer Information</h3>
+<div class="grid">
+<div>
+<label>Customer Name</label>
+<input id="customer" required>
+</div>
+<div>
+<label>Customer GSTIN</label>
+<input id="customerGST">
+</div>
+<div>
+<label>Customer Address</label>
+<input id="customerAddress">
+</div>
+<div>
+<label>Customer Phone</label>
+<input id="customerPhone">
+</div>
+</div>
+
+<h3>Invoice Items</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Item Description</th>
+<th>Qty</th>
+<th>Rate ₹</th>
+<th>Discount %</th>
+<th>GST %</th>
+<th>Taxable ₹</th>
+<th>Total ₹</th>
+<th class="no-print">Remove</th>
+</tr>
+</thead>
+<tbody id="items"></tbody>
+</table>
+</div>
+
+<button type="button" onclick="addItem()">+ Add Item</button>
+
+<div class="grid">
+<div>
+<label>Invoice Type</label>
+<select id="taxType">
+<option value="intra">Intra-State (CGST + SGST)</option>
+<option value="inter">Inter-State (IGST)</option>
+</select>
+</div>
+<div>
+<label>Additional Charges ₹</label>
+<input type="number" id="charges" min="0" step="0.01" value="0">
+</div>
+<div>
+<label>Round Off ₹ (+/-)</label>
+<input type="number" id="roundOff" step="0.01" value="0">
+</div>
+</div>
+
+<div>
+<label>Terms / Remarks</label>
+<textarea id="remarks" rows="3"></textarea>
+</div>
+
+<button type="button" onclick="previewInvoice()">Preview Invoice</button>
+<button type="button" onclick="saveInvoice()">Save Invoice</button>
+<button type="button" onclick="printInvoice()">Print / Save PDF</button>
+<button type="button" class="secondary" onclick="newInvoice()">New Invoice</button>
+</form>
+
+<div id="preview" class="invoice-preview" style="display:none"></div>
+
+<div class="card register">
+<h3>Saved Invoice Register</h3>
+<input id="search" placeholder="Search invoice or customer">
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Invoice</th>
+<th>Date</th>
+<th>Customer</th>
+<th>Taxable</th>
+<th>GST</th>
+<th>Total</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="register"></tbody>
+</table>
+</div>
+</div>
+
+</main>
+
+<script>
+const KEY="openbooks_invoices";
+
+function load(){
+try{
+const d=JSON.parse(localStorage.getItem(KEY));
+return Array.isArray(d)?d:[];
+}catch(e){return []}
+}
+
+let invoices=load();
+let currentId=null;
+
+function money(n){
+return "₹"+Number(n).toLocaleString("en-IN",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function today(){
+return new Date().toISOString().slice(0,10);
+}
+
+function addItem(item={}){
+const tr=document.createElement("tr");
+
+const desc=document.createElement("td");
+const d=document.createElement("input");
+d.value=item.description||"";
+d.placeholder="Item / Service";
+d.className="desc";
+desc.appendChild(d);
+
+const qty=document.createElement("td");
+const q=document.createElement("input");
+q.type="number";q.min="0.01";q.step="0.01";
+q.value=item.qty??1;q.className="qty";
+qty.appendChild(q);
+
+const rate=document.createElement("td");
+const r=document.createElement("input");
+r.type="number";r.min="0";r.step="0.01";
+r.value=item.rate??0;r.className="rate";
+rate.appendChild(r);
+
+const disc=document.createElement("td");
+const dis=document.createElement("input");
+dis.type="number";dis.min="0";dis.max="100";dis.step="0.01";
+dis.value=item.discount??0;dis.className="discount";
+disc.appendChild(dis);
+
+const gst=document.createElement("td");
+const g=document.createElement("select");
+[0,5,12,18,28].forEach(v=>{
+let op=document.createElement("option");
+op.value=v;op.textContent=v+"%";
+if(Number(item.gst??18)===v)op.selected=true;
+g.appendChild(op);
+});
+g.className="gst";
+gst.appendChild(g);
+
+const taxable=document.createElement("td");
+taxable.className="taxable right";
+
+const total=document.createElement("td");
+total.className="lineTotal right";
+
+const action=document.createElement("td");
+action.className="no-print";
+const btn=document.createElement("button");
+btn.textContent="×";
+btn.className="delete";
+btn.onclick=()=>{tr.remove();calculate();};
+action.appendChild(btn);
+
+tr.append(desc,qty,rate,disc,gst,taxable,total,action);
+
+[d,q,r,dis,g].forEach(el=>el.addEventListener("input",calculate));
+
+document.getElementById("items").appendChild(tr);
+calculate();
+}
+
+function calculate(){
+let taxable=0,tax=0;
+
+document.querySelectorAll("#items tr").forEach(tr=>{
+const qty=Number(tr.querySelector(".qty").value)||0;
+const rate=Number(tr.querySelector(".rate").value)||0;
+const discount=Number(tr.querySelector(".discount").value)||0;
+const gst=Number(tr.querySelector(".gst").value)||0;
+
+const base=qty*rate;
+const discounted=base*(1-discount/100);
+const taxAmount=discounted*gst/100;
+const lineTotal=discounted+taxAmount;
+
+tr.querySelector(".taxable").textContent=money(discounted);
+tr.querySelector(".lineTotal").textContent=money(lineTotal);
+
+taxable+=discounted;
+tax+=taxAmount;
+});
+
+const charges=Number(document.getElementById("charges").value)||0;
+const round=Number(document.getElementById("roundOff").value)||0;
+const total=taxable+tax+charges+round;
+
+return {taxable,tax,charges,round,total};
+}
+
+document.getElementById("charges").addEventListener("input",calculate);
+document.getElementById("roundOff").addEventListener("input",calculate);
+
+function collect(){
+const c=calculate();
+const lines=[];
+
+document.querySelectorAll("#items tr").forEach(tr=>{
+lines.push({
+description:tr.querySelector(".desc").value,
+qty:Number(tr.querySelector(".qty").value)||0,
+rate:Number(tr.querySelector(".rate").value)||0,
+discount:Number(tr.querySelector(".discount").value)||0,
+gst:Number(tr.querySelector(".gst").value)||0
+});
+});
+
+return {
+id:currentId||Date.now().toString(),
+business:document.getElementById("business").value,
+businessGST:document.getElementById("businessGST").value,
+businessAddress:document.getElementById("businessAddress").value,
+businessContact:document.getElementById("businessContact").value,
+invoiceNo:document.getElementById("invoiceNo").value,
+invoiceDate:document.getElementById("invoiceDate").value,
+dueDate:document.getElementById("dueDate").value,
+place:document.getElementById("place").value,
+customer:document.getElementById("customer").value,
+customerGST:document.getElementById("customerGST").value,
+customerAddress:document.getElementById("customerAddress").value,
+customerPhone:document.getElementById("customerPhone").value,
+taxType:document.getElementById("taxType").value,
+charges:c.charges,
+roundOff:c.round,
+taxable:c.taxable,
+tax:c.tax,
+total:c.total,
+remarks:document.getElementById("remarks").value,
+lines:lines
+};
+}
+
+function previewInvoice(){
+const x=collect();
+const split=x.taxType==="intra";
+const cgst=split?x.tax/2:0;
+const sgst=split?x.tax/2:0;
+const igst=split?0:x.tax;
+
+let rows="";
+x.lines.forEach(l=>{
+const base=l.qty*l.rate*(1-l.discount/100);
+const lineTax=base*l.gst/100;
+rows+=`<tr>
+<td>${escapeHTML(l.description)}</td>
+<td>${l.qty}</td>
+<td>${money(l.rate)}</td>
+<td>${l.discount}%</td>
+<td>${l.gst}%</td>
+<td>${money(base)}</td>
+<td>${money(base+lineTax)}</td>
+</tr>`;
+});
+
+const p=document.getElementById("preview");
+p.style.display="block";
+
+p.innerHTML=`
+<div class="invoice-head">
+<div>
+<h1>${escapeHTML(x.business||"Business Name")}</h1>
+<p>${escapeHTML(x.businessAddress)}</p>
+<p>${escapeHTML(x.businessContact)}</p>
+<p>GSTIN: ${escapeHTML(x.businessGST)}</p>
+</div>
+<div>
+<h2>TAX INVOICE</h2>
+<p>Invoice No: ${escapeHTML(x.invoiceNo)}</p>
+<p>Date: ${escapeHTML(x.invoiceDate)}</p>
+<p>Due Date: ${escapeHTML(x.dueDate)}</p>
+</div>
+</div>
+<hr>
+<h3>Bill To</h3>
+<p>${escapeHTML(x.customer)}</p>
+<p>${escapeHTML(x.customerAddress)}</p>
+<p>Phone: ${escapeHTML(x.customerPhone)}</p>
+<p>GSTIN: ${escapeHTML(x.customerGST)}</p>
+<p>Place of Supply: ${escapeHTML(x.place)}</p>
+<table>
+<thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Disc</th><th>GST</th><th>Taxable</th><th>Total</th></tr></thead>
+<tbody>${rows}</tbody>
+</table>
+<div class="totalbox">
+<div><span>Taxable Value</span><b>${money(x.taxable)}</b></div>
+<div><span>CGST</span><b>${money(cgst)}</b></div>
+<div><span>SGST</span><b>${money(sgst)}</b></div>
+<div><span>IGST</span><b>${money(igst)}</b></div>
+<div><span>Additional Charges</span><b>${money(x.charges)}</b></div>
+<div><span>Round Off</span><b>${money(x.roundOff)}</b></div>
+<hr>
+<div><strong>Grand Total</strong><strong>${money(x.total)}</strong></div>
+</div>
+<p>Remarks: ${escapeHTML(x.remarks)}</p>
+<br><br>
+<p>Authorized Signatory ____________________</p>
+<p class="small">Generated using OpenBooks Invoice Generator</p>
+`;
+}
+
+function escapeHTML(s){
+return String(s??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function saveInvoice(){
+const x=collect();
+
+if(!x.business.trim()||!x.customer.trim()||!x.invoiceNo.trim()){
+alert("Please enter business name, customer and invoice number.");
+return;
+}
+
+if(!x.lines.length){
+alert("Please add at least one invoice item.");
+return;
+}
+
+if(x.lines.some(l=>!l.description.trim()||l.qty<=0||l.rate<0||l.discount<0||l.discount>100)){
+alert("Please check item descriptions, quantity, rates and discount values.");
+return;
+}
+
+const duplicate=invoices.some(i=>i.invoiceNo.toLowerCase()===x.invoiceNo.toLowerCase()&&i.id!==x.id);
+if(duplicate){
+alert("Invoice number already exists.");
+return;
+}
+
+const index=invoices.findIndex(i=>i.id===x.id);
+if(index>=0)invoices[index]=x;
+else invoices.push(x);
+
+currentId=x.id;
+localStorage.setItem(KEY,JSON.stringify(invoices));
+renderRegister();
+alert("Invoice saved successfully!");
+}
+
+function printInvoice(){
+previewInvoice();
+window.print();
+}
+
+function newInvoice(){
+currentId=null;
+document.getElementById("invoiceForm").reset();
+document.getElementById("items").innerHTML="";
+document.getElementById("invoiceDate").value=today();
+document.getElementById("invoiceNo").value="INV-"+Date.now().toString().slice(-6);
+document.getElementById("preview").style.display="none";
+addItem();
+}
+
+function renderRegister(){
+const tbody=document.getElementById("register");
+tbody.innerHTML="";
+const search=document.getElementById("search").value.toLowerCase();
+
+invoices.slice().reverse().forEach(x=>{
+if(!(x.invoiceNo+" "+x.customer).toLowerCase().includes(search))return;
+
+const tr=document.createElement("tr");
+[x.invoiceNo,x.invoiceDate,x.customer,money(x.taxable),money(x.tax),money(x.total)].forEach(v=>{
+const td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+
+const td=document.createElement("td");
+const edit=document.createElement("button");
+edit.textContent="Load";
+edit.onclick=()=>loadInvoice(x.id);
+td.appendChild(edit);
+
+const del=document.createElement("button");
+del.textContent="Delete";
+del.className="delete";
+del.onclick=()=>{
+if(confirm("Delete this invoice?")){
+invoices=invoices.filter(i=>i.id!==x.id);
+localStorage.setItem(KEY,JSON.stringify(invoices));
+renderRegister();
+}
+};
+td.appendChild(del);
+tr.appendChild(td);
+tbody.appendChild(tr);
+});
+}
+
+function loadInvoice(id){
+const x=invoices.find(i=>i.id===id);
+if(!x)return;
+currentId=x.id;
+
+["business","businessGST","businessAddress","businessContact","invoiceNo","invoiceDate","dueDate","place","customer","customerGST","customerAddress","customerPhone","taxType","charges","roundOff","remarks"].forEach(k=>{
+document.getElementById(k).value=x[k]??"";
+});
+
+document.getElementById("items").innerHTML="";
+x.lines.forEach(addItem);
+calculate();
+previewInvoice();
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+document.getElementById("search").addEventListener("input",renderRegister);
+
+newInvoice();
+renderRegister();
+</script>
+
+</body>
+</html>
