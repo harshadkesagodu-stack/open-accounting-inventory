@@ -1,0 +1,283 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Fixed Assets</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#142b4a;color:white;padding:24px}
+header h1{margin:0}
+header p{color:#cbd5e1}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 10px #0000000b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:block;font-size:13px;margin-bottom:6px;color:#475569}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:11px 16px;border:0;border-radius:7px;cursor:pointer;font-weight:bold;margin:5px}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e2e8f0}
+.danger{background:#fee2e2;color:#991b1b}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:#eff6ff;padding:18px;border-radius:9px}
+.stat small{color:#64748b}
+.stat h3{margin:10px 0;color:#1d4ed8}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:11px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f1f5f9}
+.note{background:#fff7ed;color:#9a3412;padding:14px;border-radius:8px}
+footer{text-align:center;padding:20px;color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🏢 OpenBooks Fixed Assets</h1>
+<p>Asset Register & Straight-Line Depreciation</p>
+</header>
+
+<main>
+
+<div class="card">
+<h2>Asset Summary</h2>
+<div class="stats">
+<div class="stat"><small>Total Assets</small><h3 id="assetCount">0</h3></div>
+<div class="stat"><small>Total Acquisition Cost</small><h3 id="totalCost">₹0</h3></div>
+<div class="stat"><small>Accumulated Depreciation</small><h3 id="totalDep">₹0</h3></div>
+<div class="stat"><small>Current Book Value</small><h3 id="bookValue">₹0</h3></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Add Fixed Asset</h2>
+<div class="grid">
+<div><label>Asset ID</label><input id="assetId" placeholder="FA001"></div>
+<div><label>Asset Name</label><input id="assetName" placeholder="Laptop, Furniture, Vehicle"></div>
+<div><label>Category</label>
+<select id="category">
+<option>Computer & IT</option>
+<option>Furniture</option>
+<option>Vehicle</option>
+<option>Machinery</option>
+<option>Building</option>
+<option>Equipment</option>
+<option>Other</option>
+</select>
+</div>
+<div><label>Purchase Date</label><input id="purchaseDate" type="date"></div>
+<div><label>Acquisition Cost (₹)</label><input id="cost" type="number" min="0" value="0"></div>
+<div><label>Salvage Value (₹)</label><input id="salvage" type="number" min="0" value="0"></div>
+<div><label>Useful Life (Years)</label><input id="life" type="number" min="1" value="5"></div>
+<div><label>Depreciation Method</label>
+<select id="method">
+<option value="SLM">Straight Line (SLM)</option>
+</select>
+</div>
+</div>
+<br>
+<button class="primary" onclick="addAsset()">Save Asset</button>
+<button class="secondary" onclick="clearForm()">Clear Form</button>
+</div>
+
+<div class="card">
+<h2>Fixed Asset Register</h2>
+<button class="primary" onclick="exportCSV()">Export CSV</button>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Asset ID</th><th>Name</th><th>Category</th><th>Purchase Date</th>
+<th>Cost</th><th>Annual Dep.</th><th>Accumulated Dep.</th>
+<th>Book Value</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="assetTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="note">
+<b>Depreciation note:</b> This prototype calculates straight-line depreciation using full
+months elapsed from the purchase date. It caps depreciation at the depreciable amount
+(cost minus salvage value). It does not automatically apply tax depreciation rules,
+IFRS/Ind AS policies, component accounting, disposals, impairment, or partial-month
+conventions. Verify accounting treatment before using these figures in financial reports.
+</div>
+
+</main>
+
+<footer>OpenBooks | Open Source Accounting & Inventory Project</footer>
+
+<script>
+let assets=JSON.parse(localStorage.getItem("openbooks_assets")||"[]");
+
+function money(n){
+ return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function depreciation(asset){
+ const cost=Number(asset.cost)||0;
+ const salvage=Number(asset.salvage)||0;
+ const life=Number(asset.life)||1;
+ const depreciable=Math.max(0,cost-salvage);
+ const annual=depreciable/life;
+ const monthly=annual/12;
+
+ const purchase=new Date(asset.purchaseDate+"T00:00:00");
+ const today=new Date();
+ let months=(today.getFullYear()-purchase.getFullYear())*12+
+ (today.getMonth()-purchase.getMonth());
+
+ if(today.getDate()<purchase.getDate())months--;
+
+ months=Math.max(0,months);
+ const maxMonths=life*12;
+ const elapsed=Math.min(months,maxMonths);
+
+ const accumulated=Math.min(depreciable,monthly*elapsed);
+ const bookValue=Math.max(salvage,cost-accumulated);
+
+ return {annual,accumulated,bookValue};
+}
+
+function addAsset(){
+ const assetId=document.getElementById("assetId").value.trim();
+ const name=document.getElementById("assetName").value.trim();
+ const category=document.getElementById("category").value;
+ const purchaseDate=document.getElementById("purchaseDate").value;
+ const cost=Number(document.getElementById("cost").value)||0;
+ const salvage=Number(document.getElementById("salvage").value)||0;
+ const life=Number(document.getElementById("life").value)||0;
+
+ if(!assetId||!name||!purchaseDate){
+  alert("Please enter Asset ID, name and purchase date.");
+  return;
+ }
+
+ if(assets.some(a=>a.assetId.toLowerCase()===assetId.toLowerCase())){
+  alert("This Asset ID already exists.");
+  return;
+ }
+
+ if(cost<=0||life<=0||salvage<0||salvage>cost){
+  alert("Enter valid cost, useful life and salvage value.");
+  return;
+ }
+
+ if(new Date(purchaseDate)>new Date()){
+  alert("Purchase date cannot be in the future.");
+  return;
+ }
+
+ assets.push({
+  id:Date.now(),assetId,name,category,purchaseDate,cost,salvage,life,method:"SLM"
+ });
+
+ saveData();
+ clearForm();
+ alert("Asset saved successfully.");
+}
+
+function saveData(){
+ localStorage.setItem("openbooks_assets",JSON.stringify(assets));
+ render();
+}
+
+function clearForm(){
+ ["assetId","assetName","cost","salvage"].forEach(id=>{
+  document.getElementById(id).value="";
+ });
+ document.getElementById("life").value="5";
+}
+
+function deleteAsset(id){
+ if(confirm("Delete this asset record?")){
+  assets=assets.filter(a=>a.id!==id);
+  saveData();
+ }
+}
+
+function render(){
+ const tbody=document.getElementById("assetTable");
+ tbody.innerHTML="";
+
+ let costTotal=0;
+ let depTotal=0;
+ let bookTotal=0;
+
+ assets.forEach(a=>{
+  const d=depreciation(a);
+  costTotal+=Number(a.cost);
+  depTotal+=d.accumulated;
+  bookTotal+=d.bookValue;
+
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${escapeHTML(a.assetId)}</td>
+   <td>${escapeHTML(a.name)}</td>
+   <td>${escapeHTML(a.category)}</td>
+   <td>${escapeHTML(a.purchaseDate)}</td>
+   <td>${money(a.cost)}</td>
+   <td>${money(d.annual)}</td>
+   <td>${money(d.accumulated)}</td>
+   <td><b>${money(d.bookValue)}</b></td>
+   <td><button class="danger" onclick="deleteAsset(${a.id})">Delete</button></td>
+  `;
+  tbody.appendChild(tr);
+ });
+
+ document.getElementById("assetCount").textContent=assets.length;
+ document.getElementById("totalCost").textContent=money(costTotal);
+ document.getElementById("totalDep").textContent=money(depTotal);
+ document.getElementById("bookValue").textContent=money(bookTotal);
+}
+
+function exportCSV(){
+ if(!assets.length){
+  alert("No assets to export.");
+  return;
+ }
+
+ const rows=[[
+  "Asset ID","Asset Name","Category","Purchase Date",
+  "Cost","Salvage Value","Useful Life","Annual Depreciation",
+  "Accumulated Depreciation","Book Value"
+ ]];
+
+ assets.forEach(a=>{
+  const d=depreciation(a);
+  rows.push([
+   a.assetId,a.name,a.category,a.purchaseDate,a.cost,a.salvage,
+   a.life,d.annual,d.accumulated,d.bookValue
+  ]);
+ });
+
+ const csv=rows.map(row=>
+  row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")
+ ).join("\n");
+
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;
+ link.download="OpenBooks_Fixed_Assets.csv";
+ link.click();
+ URL.revokeObjectURL(url);
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+document.getElementById("purchaseDate").value=new Date().toISOString().slice(0,10);
+render();
+</script>
+
+</body>
+</html>
