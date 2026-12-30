@@ -1,0 +1,385 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Customer Credit Limits</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#0f172a;color:white;padding:22px}
+header h1{margin:0;font-size:25px}
+header p{color:#cbd5e1;margin-bottom:0}
+.container{max-width:1200px;margin:auto;padding:20px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 12px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.metric small{color:#64748b}
+.metric h2{margin:12px 0;font-size:25px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+label{display:block;font-size:13px;margin-bottom:6px}
+input,select,button{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px}
+button{background:#2563eb;color:white;border:none;cursor:pointer}
+button:hover{background:#1d4ed8}
+.actions{display:flex;gap:10px;margin-top:15px}
+.actions button{width:auto}
+.secondary{background:#475569}
+.danger{background:#dc2626}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc}
+.badge{padding:5px 9px;border-radius:20px;font-size:12px;background:#dcfce7;color:#166534}
+.warning{background:#fef3c7;color:#92400e}
+.blocked{background:#fee2e2;color:#991b1b}
+.search{max-width:350px;margin-bottom:15px}
+.note{color:#64748b;font-size:13px}
+.bar{height:9px;background:#e2e8f0;border-radius:10px;overflow:hidden;margin-top:7px}
+.fill{height:100%;background:#2563eb}
+footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
+@media print{button,.formcard,.search{display:none}body{background:white}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Customer Credit Limit Manager</p>
+</header>
+
+<div class="container">
+
+<div class="grid">
+<div class="card metric">
+<small>Total Credit Limits</small>
+<h2 id="totalLimit">₹0</h2>
+</div>
+<div class="card metric">
+<small>Total Outstanding</small>
+<h2 id="totalOutstanding">₹0</h2>
+</div>
+<div class="card metric">
+<small>Available Credit</small>
+<h2 id="available">₹0</h2>
+</div>
+<div class="card metric">
+<small>Over-Limit Customers</small>
+<h2 id="overLimit">0</h2>
+</div>
+</div>
+
+<div class="card formcard">
+<h3>Add / Update Customer Credit</h3>
+<form id="customerForm">
+<div class="formgrid">
+<div>
+<label>Customer Name</label>
+<input id="customer" required>
+</div>
+<div>
+<label>Customer Code</label>
+<input id="code">
+</div>
+<div>
+<label>Approved Credit Limit (₹)</label>
+<input type="number" id="limit" min="0" step="0.01" required>
+</div>
+<div>
+<label>Current Outstanding (₹)</label>
+<input type="number" id="outstanding" min="0" step="0.01" value="0" required>
+</div>
+<div>
+<label>Credit Warning Threshold (%)</label>
+<input type="number" id="threshold" min="1" max="100" value="80" required>
+</div>
+<div>
+<label>Credit Status</label>
+<select id="creditStatus">
+<option>Active</option>
+<option>On Hold</option>
+<option>Blocked</option>
+</select>
+</div>
+<div>
+<label>Review Date</label>
+<input type="date" id="reviewDate">
+</div>
+<div>
+<label>Payment Terms (Days)</label>
+<input type="number" id="terms" min="0" value="30">
+</div>
+</div>
+<div class="actions">
+<button type="submit">Save Customer</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="card">
+<h3>Customer Credit Control Register</h3>
+<input id="search" class="search" placeholder="Search customer or code...">
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Customer</th>
+<th>Code</th>
+<th>Credit Limit</th>
+<th>Outstanding</th>
+<th>Available Credit</th>
+<th>Utilization</th>
+<th>Credit Status</th>
+<th>Review Date</th>
+<th>Terms</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+<div class="actions">
+<button onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print Report</button>
+<button class="danger" onclick="clearAll()">Delete All</button>
+</div>
+</div>
+
+<div class="card">
+<h3>Credit Alerts</h3>
+<div id="alerts"></div>
+</div>
+
+</div>
+
+<footer>OpenBooks Customer Credit Limits • Browser Local Storage</footer>
+
+<script>
+const KEY="openbooks_customer_credit_limits";
+let customers=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+const money=n=>"₹"+Number(n).toLocaleString("en-IN",{
+ minimumFractionDigits:2,maximumFractionDigits:2
+});
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function utilization(c){
+ if(Number(c.limit)<=0)return c.outstanding>0?100:0;
+ return Number(c.outstanding)/Number(c.limit)*100;
+}
+
+function available(c){
+ return Number(c.limit)-Number(c.outstanding);
+}
+
+function status(c){
+ const u=utilization(c);
+
+ if(c.creditStatus==="Blocked"||c.creditStatus==="On Hold")
+  return {text:c.creditStatus,css:"badge blocked"};
+
+ if(available(c)<0)
+  return {text:"Over Limit",css:"badge blocked"};
+
+ if(u>=100)
+  return {text:"Limit Reached",css:"badge blocked"};
+
+ if(u>=Number(c.threshold))
+  return {text:"Warning",css:"badge warning"};
+
+ return {text:"Normal",css:"badge"};
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(customers));
+ render();
+}
+
+function render(){
+ let totalLimit=0,totalOutstanding=0,totalAvailable=0,overLimit=0;
+
+ customers.forEach(c=>{
+  totalLimit+=Number(c.limit);
+  totalOutstanding+=Number(c.outstanding);
+  totalAvailable+=Math.max(0,available(c));
+
+  if(available(c)<0)overLimit++;
+ });
+
+ document.getElementById("totalLimit").textContent=money(totalLimit);
+ document.getElementById("totalOutstanding").textContent=money(totalOutstanding);
+ document.getElementById("available").textContent=money(totalAvailable);
+ document.getElementById("overLimit").textContent=overLimit;
+
+ const query=document.getElementById("search").value.toLowerCase();
+ const tbody=document.getElementById("table");
+ tbody.innerHTML="";
+
+ customers.forEach((c,i)=>{
+  if(!c.customer.toLowerCase().includes(query)&&
+     !c.code.toLowerCase().includes(query))return;
+
+  const u=utilization(c);
+  const s=status(c);
+  const fill=Math.min(100,Math.max(0,u));
+
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${escapeHTML(c.customer)}</td>
+   <td>${escapeHTML(c.code)}</td>
+   <td>${money(c.limit)}</td>
+   <td>${money(c.outstanding)}</td>
+   <td>${money(available(c))}</td>
+   <td>
+    ${u.toFixed(1)}%
+    <div class="bar"><div class="fill" style="width:${fill}%"></div></div>
+   </td>
+   <td><span class="${s.css}">${s.text}</span></td>
+   <td>${c.reviewDate||"-"}</td>
+   <td>${c.terms} Days</td>
+   <td>
+    <button onclick="editCustomer(${i})">Edit</button>
+    <button class="danger" onclick="deleteCustomer(${i})">Delete</button>
+   </td>`;
+  tbody.appendChild(tr);
+ });
+
+ const alerts=document.getElementById("alerts");
+ alerts.innerHTML="";
+
+ const flagged=customers.filter(c=>
+  available(c)<0||utilization(c)>=Number(c.threshold)||
+  c.creditStatus==="Blocked"||c.creditStatus==="On Hold"
+ );
+
+ if(!flagged.length){
+  alerts.textContent="No credit limit alerts.";
+ }else{
+  flagged.forEach(c=>{
+   const s=status(c);
+   const div=document.createElement("div");
+   div.style.padding="12px";
+   div.style.borderBottom="1px solid #e2e8f0";
+   div.innerHTML=`
+    <strong>${escapeHTML(c.customer)}</strong>
+    <span class="${s.css}">${s.text}</span>
+    <br>Limit: ${money(c.limit)}
+    <br>Outstanding: ${money(c.outstanding)}
+    <br>Available: ${money(available(c))}
+    <br>Utilization: ${utilization(c).toFixed(1)}%`;
+   alerts.appendChild(div);
+  });
+ }
+}
+
+document.getElementById("customerForm").addEventListener("submit",e=>{
+ e.preventDefault();
+
+ const c={
+  customer:document.getElementById("customer").value.trim(),
+  code:document.getElementById("code").value.trim(),
+  limit:Number(document.getElementById("limit").value),
+  outstanding:Number(document.getElementById("outstanding").value),
+  threshold:Number(document.getElementById("threshold").value),
+  creditStatus:document.getElementById("creditStatus").value,
+  reviewDate:document.getElementById("reviewDate").value,
+  terms:Number(document.getElementById("terms").value)
+ };
+
+ if(c.limit<0||c.outstanding<0||c.threshold<=0||c.threshold>100){
+  alert("Please check credit limit, outstanding and threshold.");
+  return;
+ }
+
+ const existing=customers.findIndex(x=>
+  x.customer.toLowerCase()===c.customer.toLowerCase()
+ );
+
+ if(existing>=0){
+  if(confirm("Customer already exists. Update the existing record?")){
+   customers[existing]=c;
+  }else{
+   return;
+  }
+ }else{
+  customers.push(c);
+ }
+
+ save();
+ resetForm();
+});
+
+function editCustomer(i){
+ const c=customers[i];
+
+ document.getElementById("customer").value=c.customer;
+ document.getElementById("code").value=c.code;
+ document.getElementById("limit").value=c.limit;
+ document.getElementById("outstanding").value=c.outstanding;
+ document.getElementById("threshold").value=c.threshold;
+ document.getElementById("creditStatus").value=c.creditStatus;
+ document.getElementById("reviewDate").value=c.reviewDate;
+ document.getElementById("terms").value=c.terms;
+
+ customers.splice(i,1);
+ save();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteCustomer(i){
+ if(confirm("Delete this customer credit record?")){
+  customers.splice(i,1);
+  save();
+ }
+}
+
+function resetForm(){
+ document.getElementById("customerForm").reset();
+ document.getElementById("outstanding").value=0;
+ document.getElementById("threshold").value=80;
+ document.getElementById("terms").value=30;
+}
+
+function clearAll(){
+ if(confirm("Delete all customer credit records?")){
+  customers=[];
+  save();
+ }
+}
+
+document.getElementById("search").addEventListener("input",render);
+
+function exportCSV(){
+ const rows=[[
+  "Customer","Code","Credit Limit","Outstanding",
+  "Available Credit","Utilization %","Credit Status",
+  "Review Date","Payment Terms"
+ ]];
+
+ customers.forEach(c=>{
+  rows.push([
+   c.customer,c.code,c.limit,c.outstanding,
+   available(c),utilization(c).toFixed(1),status(c).text,
+   c.reviewDate,c.terms
+  ]);
+ });
+
+ const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="customer-credit-limits.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+render();
+</script>
+</body>
+</html>
