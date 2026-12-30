@@ -1,0 +1,506 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Stock Adjustment</title>
+
+<style>
+:root {
+    --primary:#2563eb;
+    --dark:#0f172a;
+    --bg:#f1f5f9;
+    --border:#e2e8f0;
+    --green:#15803d;
+    --red:#dc2626;
+}
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:var(--bg);
+    color:#1e293b;
+}
+header{
+    background:var(--dark);
+    color:white;
+    padding:22px;
+}
+header h1{margin:0}
+header p{color:#cbd5e1;margin-bottom:0}
+.container{max-width:1200px;margin:auto;padding:20px}
+.stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+    margin-bottom:20px;
+}
+.stat,.card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 5px #00000008;
+}
+.stat h3{
+    color:#64748b;
+    font-size:13px;
+    margin-top:0;
+}
+.stat strong{font-size:26px}
+.card{margin-bottom:20px}
+h2{margin-top:0;font-size:20px}
+.grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+}
+label{
+    display:block;
+    font-size:13px;
+    font-weight:bold;
+    margin-bottom:7px;
+}
+input,select,textarea{
+    width:100%;
+    padding:11px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    font-size:14px;
+}
+.full{grid-column:1/-1}
+button{
+    border:0;
+    border-radius:6px;
+    padding:10px 14px;
+    cursor:pointer;
+    font-weight:bold;
+    margin:3px;
+}
+.primary{background:var(--primary);color:white}
+.success{background:var(--green);color:white}
+.danger{background:#fee2e2;color:#991b1b}
+.secondary{background:#e2e8f0;color:#334155}
+.table-wrap{overflow-x:auto}
+table{
+    width:100%;
+    min-width:850px;
+    border-collapse:collapse;
+}
+th,td{
+    padding:12px;
+    border-bottom:1px solid var(--border);
+    text-align:left;
+    font-size:13px;
+}
+th{background:#f8fafc}
+.filters{
+    display:flex;
+    gap:10px;
+    margin-bottom:15px;
+}
+.filters input,.filters select{max-width:300px}
+.badge{
+    padding:5px 9px;
+    border-radius:15px;
+    font-size:11px;
+    font-weight:bold;
+}
+.Increase{background:#dcfce7;color:#166534}
+.Decrease{background:#fee2e2;color:#991b1b}
+footer{
+    text-align:center;
+    color:#64748b;
+    padding:20px;
+    font-size:12px;
+}
+@media(max-width:750px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+    .full{grid-column:auto}
+    .filters{flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>📊 OpenBooks Stock Adjustment</h1>
+<p>Inventory correction and stock reconciliation management</p>
+</header>
+
+<div class="container">
+
+<div class="stats">
+<div class="stat">
+<h3>Total Adjustments</h3>
+<strong id="total">0</strong>
+</div>
+<div class="stat">
+<h3>Stock Increases</h3>
+<strong id="increases">0</strong>
+</div>
+<div class="stat">
+<h3>Stock Decreases</h3>
+<strong id="decreases">0</strong>
+</div>
+<div class="stat">
+<h3>Net Adjustment</h3>
+<strong id="net">0</strong>
+</div>
+</div>
+
+<div class="card">
+<h2>Create Stock Adjustment</h2>
+
+<form id="adjustmentForm">
+<div class="grid">
+
+<div>
+<label>Adjustment Date</label>
+<input type="date" id="date" required>
+</div>
+
+<div>
+<label>Adjustment Reference</label>
+<input id="reference" readonly>
+</div>
+
+<div>
+<label>Branch / Warehouse</label>
+<input id="branch" placeholder="Branch name" required>
+</div>
+
+<div>
+<label>Product Name</label>
+<input id="product" placeholder="Product name" required>
+</div>
+
+<div>
+<label>SKU / Barcode</label>
+<input id="sku" placeholder="SKU or barcode">
+</div>
+
+<div>
+<label>Unit</label>
+<select id="unit">
+<option>PCS</option>
+<option>KG</option>
+<option>GRAM</option>
+<option>LITRE</option>
+<option>BOX</option>
+<option>PACK</option>
+<option>DOZEN</option>
+</select>
+</div>
+
+<div>
+<label>System Quantity</label>
+<input type="number" id="systemQty" min="0" step="any" required>
+</div>
+
+<div>
+<label>Physical Quantity</label>
+<input type="number" id="physicalQty" min="0" step="any" required>
+</div>
+
+<div>
+<label>Adjustment Type</label>
+<select id="type">
+<option>Increase</option>
+<option>Decrease</option>
+</select>
+</div>
+
+<div>
+<label>Reason</label>
+<select id="reason">
+<option>Physical Stock Difference</option>
+<option>Damaged Goods</option>
+<option>Expired Products</option>
+<option>Wastage</option>
+<option>Missing Stock</option>
+<option>Opening Stock Correction</option>
+<option>Data Entry Error</option>
+<option>Other</option>
+</select>
+</div>
+
+<div>
+<label>Adjustment Quantity</label>
+<input id="difference" readonly>
+</div>
+
+<div>
+<label>Unit Cost (₹)</label>
+<input type="number" id="cost" min="0" step="any" value="0">
+</div>
+
+<div>
+<label>Adjustment Value (₹)</label>
+<input id="value" readonly>
+</div>
+
+<div class="full">
+<label>Remarks</label>
+<textarea id="remarks" rows="3"
+placeholder="Explain the stock adjustment"></textarea>
+</div>
+
+<div class="full">
+<button type="submit" class="primary">Save Adjustment</button>
+<button type="reset" class="secondary">Clear Form</button>
+</div>
+
+</div>
+</form>
+</div>
+
+<div class="card">
+<h2>Adjustment History</h2>
+
+<div class="filters">
+<input id="search" placeholder="Search product, SKU, branch or reference">
+<select id="filterType">
+<option value="">All Types</option>
+<option>Increase</option>
+<option>Decrease</option>
+</select>
+<button class="success" onclick="exportCSV()">Export CSV</button>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Date</th>
+<th>Branch</th>
+<th>Product</th>
+<th>SKU</th>
+<th>System Qty</th>
+<th>Physical Qty</th>
+<th>Difference</th>
+<th>Type</th>
+<th>Value ₹</th>
+<th>Reason</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<footer>
+OpenBooks Stock Adjustment | Standalone HTML Module
+<br>Data stored locally in this browser
+</footer>
+
+<script>
+
+const KEY = "openbooks_stock_adjustments";
+
+let records = JSON.parse(localStorage.getItem(KEY) || "[]");
+
+const $ = id => document.getElementById(id);
+
+function saveData(){
+    localStorage.setItem(KEY, JSON.stringify(records));
+}
+
+function newReference(){
+    return "SA-" + Date.now().toString().slice(-8);
+}
+
+function setDefaults(){
+    $("date").value = new Date().toISOString().slice(0,10);
+    $("reference").value = newReference();
+    calculate();
+}
+
+function calculate(){
+
+    const system = Number($("systemQty").value || 0);
+    const physical = Number($("physicalQty").value || 0);
+    const cost = Number($("cost").value || 0);
+
+    const diff = physical - system;
+
+    $("difference").value = Math.abs(diff).toFixed(3);
+    $("type").value = diff >= 0 ? "Increase" : "Decrease";
+    $("value").value = (Math.abs(diff) * cost).toFixed(2);
+}
+
+["systemQty","physicalQty","cost"].forEach(id=>{
+    $(id).addEventListener("input",calculate);
+});
+
+$("adjustmentForm").addEventListener("submit",function(e){
+
+    e.preventDefault();
+
+    const system = Number($("systemQty").value);
+    const physical = Number($("physicalQty").value);
+    const cost = Number($("cost").value || 0);
+
+    if(system < 0 || physical < 0 || cost < 0){
+        alert("Please enter valid quantities and cost.");
+        return;
+    }
+
+    if(system === physical){
+        alert("No stock difference exists. Adjustment not required.");
+        return;
+    }
+
+    const record = {
+        id:$("reference").value,
+        date:$("date").value,
+        branch:$("branch").value.trim(),
+        product:$("product").value.trim(),
+        sku:$("sku").value.trim(),
+        unit:$("unit").value,
+        systemQty:system,
+        physicalQty:physical,
+        difference:Math.abs(physical-system),
+        type:physical > system ? "Increase" : "Decrease",
+        reason:$("reason").value,
+        cost:cost,
+        value:Math.abs(physical-system)*cost,
+        remarks:$("remarks").value.trim()
+    };
+
+    records.unshift(record);
+
+    saveData();
+    render();
+
+    alert("Stock adjustment saved successfully!");
+
+    $("adjustmentForm").reset();
+    setDefaults();
+});
+
+function deleteRecord(id){
+
+    if(!confirm("Delete this adjustment record?")) return;
+
+    records = records.filter(r=>r.id !== id);
+
+    saveData();
+    render();
+}
+
+function escapeHTML(value){
+
+    return String(value ?? "").replace(/[&<>"']/g,char=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    }[char]));
+}
+
+function render(){
+
+    $("total").textContent = records.length;
+
+    $("increases").textContent =
+        records.filter(r=>r.type==="Increase").length;
+
+    $("decreases").textContent =
+        records.filter(r=>r.type==="Decrease").length;
+
+    const net = records.reduce((sum,r)=>{
+        return sum + (r.type==="Increase" ? r.difference : -r.difference);
+    },0);
+
+    $("net").textContent = net.toFixed(3);
+
+    const search = $("search").value.toLowerCase();
+    const filter = $("filterType").value;
+
+    const filtered = records.filter(r=>{
+
+        const match = [
+            r.id,r.product,r.sku,r.branch,r.reason
+        ].some(v=>String(v).toLowerCase().includes(search));
+
+        return match && (!filter || r.type===filter);
+    });
+
+    $("records").innerHTML = filtered.map(r=>`
+    <tr>
+        <td>${escapeHTML(r.id)}</td>
+        <td>${escapeHTML(r.date)}</td>
+        <td>${escapeHTML(r.branch)}</td>
+        <td>${escapeHTML(r.product)}</td>
+        <td>${escapeHTML(r.sku)}</td>
+        <td>${r.systemQty}</td>
+        <td>${r.physicalQty}</td>
+        <td>${r.difference} ${escapeHTML(r.unit)}</td>
+        <td><span class="badge ${r.type}">
+            ${escapeHTML(r.type)}
+        </span></td>
+        <td>${r.value.toFixed(2)}</td>
+        <td>${escapeHTML(r.reason)}</td>
+        <td>
+            <button class="danger"
+            onclick="deleteRecord('${r.id}')">Delete</button>
+        </td>
+    </tr>
+    `).join("");
+
+    if(filtered.length===0){
+        $("records").innerHTML =
+        '<tr><td colspan="12">No adjustment records found.</td></tr>';
+    }
+}
+
+function exportCSV(){
+
+    const headers=[
+        "Reference","Date","Branch","Product","SKU",
+        "System Qty","Physical Qty","Difference",
+        "Type","Unit","Cost","Value","Reason","Remarks"
+    ];
+
+    const rows=records.map(r=>[
+        r.id,r.date,r.branch,r.product,r.sku,
+        r.systemQty,r.physicalQty,r.difference,
+        r.type,r.unit,r.cost,r.value,r.reason,r.remarks
+    ]);
+
+    const csv=[headers,...rows].map(row=>
+        row.map(v=>'"'+String(v ?? "").replace(/"/g,'""')+'"').join(",")
+    ).join("\n");
+
+    const blob=new Blob(["\uFEFF"+csv],{
+        type:"text/csv;charset=utf-8;"
+    });
+
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+
+    a.href=url;
+    a.download="openbooks-stock-adjustments.csv";
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+
+$("search").addEventListener("input",render);
+$("filterType").addEventListener("change",render);
+
+setDefaults();
+render();
+
+</script>
+
+</body>
+</html>
