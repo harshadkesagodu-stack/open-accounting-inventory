@@ -1,0 +1,335 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenBooks | Supplier Returns & Debit Notes</title>
+<style>
+:root{--bg:#f4f7fb;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Segoe UI,Arial,sans-serif}
+header{background:#111d35;color:white;padding:22px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:23px;margin:0}
+header p{font-size:13px;color:#b9c6dc;margin:6px 0 0}
+main{max-width:1250px;margin:24px auto;padding:0 18px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 3px 12px #15213a08}
+.metric span{font-size:12px;color:var(--muted)}
+.metric strong{display:block;font-size:25px;margin-top:8px}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:18px}
+.panel h2{font-size:17px;margin:0 0 14px}
+label{display:block;font-size:12px;font-weight:600;color:#475569;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:14px;background:white}
+button{border:0;border-radius:8px;padding:10px 13px;font-weight:600;cursor:pointer;background:var(--blue);color:white}
+button.secondary{background:#e8eef8;color:#1e3a8a}
+button.danger{background:#fee2e2;color:#991b1b}
+.actions,.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.toolbar{margin:0 0 12px}
+.toolbar input{max-width:280px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;color:#64748b}
+.table-wrap{overflow-x:auto}
+.badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700;background:#e0f2fe;color:#075985}
+.badge.green{background:#dcfce7;color:#166534}
+.badge.amber{background:#fef3c7;color:#92400e}
+.badge.red{background:#fee2e2;color:#991b1b}
+.small{font-size:12px;color:var(--muted)}
+.empty{text-align:center;padding:28px;color:var(--muted)}
+.totals{background:#f8fafc;padding:12px;border-radius:8px;margin-top:12px;font-size:13px;line-height:1.8}
+footer{text-align:center;color:#7b8798;font-size:12px;padding:25px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:450px){.metrics{grid-template-columns:1fr 1fr}.metric strong{font-size:20px}}
+@media print{header button,.layout>section:first-child,.toolbar,.actions,td:last-child,th:last-child,footer{display:none!important}body{background:white}.panel,.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>OpenBooks · Supplier Returns</h1>
+<p>Goods return register, supplier debit notes and return value tracking</p>
+</div>
+<div class="actions">
+<button class="secondary" onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print</button>
+</div>
+</header>
+
+<main>
+<section class="metrics">
+<div class="card metric"><span>Return Records</span><strong id="mCount">0</strong></div>
+<div class="card metric"><span>Total Return Value</span><strong id="mTotal">₹0</strong></div>
+<div class="card metric"><span>Pending Credit / Adjustment</span><strong id="mPending">₹0</strong></div>
+<div class="card metric"><span>Debit Notes Raised</span><strong id="mNotes">0</strong></div>
+</section>
+
+<div class="layout">
+<section class="panel">
+<h2 id="formTitle">Add Supplier Return</h2>
+
+<form id="frm">
+<input type="hidden" id="id">
+
+<label>Return Date *</label>
+<input type="date" id="date" required>
+
+<label>Supplier Name *</label>
+<input id="supplier" required placeholder="Vendor name">
+
+<label>Supplier Invoice No.</label>
+<input id="invoice" placeholder="Purchase invoice reference">
+
+<label>Debit Note No.</label>
+<input id="debit" placeholder="DN-0001">
+
+<label>Item / Description *</label>
+<input id="item" required placeholder="Item returned">
+
+<label>Return Quantity *</label>
+<input type="number" id="qty" min="0.001" step="0.001" value="1" required>
+
+<label>Unit Price (₹) *</label>
+<input type="number" id="price" min="0" step="0.01" value="0" required>
+
+<label>GST Rate (%)</label>
+<select id="gst">
+<option value="0">0%</option>
+<option value="5">5%</option>
+<option value="12">12%</option>
+<option value="18" selected>18%</option>
+<option value="28">28%</option>
+</select>
+
+<label>Reason for Return *</label>
+<select id="reason" required>
+<option>Damaged goods</option>
+<option>Expired goods</option>
+<option>Wrong item supplied</option>
+<option>Quality issue</option>
+<option>Excess quantity</option>
+<option>Price / invoice mismatch</option>
+<option>Other</option>
+</select>
+
+<label>Return / Adjustment Status</label>
+<select id="status">
+<option>Pending Supplier Approval</option>
+<option>Returned to Supplier</option>
+<option>Debit Note Issued</option>
+<option>Credit Received / Adjusted</option>
+<option>Rejected by Supplier</option>
+</select>
+
+<label>Remarks</label>
+<textarea id="remarks" rows="3" placeholder="Return details, transport reference, follow-up..."></textarea>
+
+<div class="totals">
+Taxable Return: <b id="taxable">₹0.00</b><br>
+GST Amount: <b id="taxamt">₹0.00</b><br>
+Return Total: <b id="grand">₹0.00</b>
+</div>
+
+<div class="actions">
+<button type="submit">Save Return</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear</button>
+</div>
+
+<p class="small">This is a tracking register, not a statutory accounting or GST filing document. Verify tax treatment with your accountant.</p>
+</form>
+</section>
+
+<section class="panel">
+<h2>Supplier Return Register</h2>
+<div class="toolbar">
+<input id="search" placeholder="Search supplier, invoice, item..." oninput="render()">
+<select id="filter" onchange="render()">
+<option value="all">All statuses</option>
+<option>Pending Supplier Approval</option>
+<option>Returned to Supplier</option>
+<option>Debit Note Issued</option>
+<option>Credit Received / Adjusted</option>
+<option>Rejected by Supplier</option>
+</select>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date / Debit Note</th>
+<th>Supplier / Invoice</th>
+<th>Item & Reason</th>
+<th>Qty</th>
+<th>Return Total</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+
+<div id="empty" class="empty" style="display:none">No supplier returns recorded yet.</div>
+<p class="small">Saved in this browser only. This standalone page does not automatically sync with Purchase, Supplier or GST modules.</p>
+</section>
+</div>
+</main>
+
+<footer>OpenBooks · Supplier Returns & Debit Notes · Local browser storage</footer>
+
+<script>
+const KEY='openbooks_supplier_returns';
+let data=JSON.parse(localStorage.getItem(KEY)||'[]');
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function calc(r){
+let taxable=Number(r.qty)*Number(r.price);
+let tax=taxable*Number(r.gst)/100;
+return {taxable,tax,total:taxable+tax};
+}
+
+function live(){
+let r={qty:$('qty').value,price:$('price').value,gst:$('gst').value};
+let c=calc(r);
+$('taxable').textContent=money(c.taxable);
+$('taxamt').textContent=money(c.tax);
+$('grand').textContent=money(c.total);
+}
+
+['qty','price','gst'].forEach(x=>$(x).addEventListener('input',live));
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(data));
+render();
+}
+
+function resetForm(){
+$('frm').reset();
+$('id').value='';
+$('date').value=new Date().toISOString().slice(0,10);
+$('qty').value=1;
+$('price').value=0;
+$('gst').value=18;
+$('formTitle').textContent='Add Supplier Return';
+live();
+}
+
+$('frm').addEventListener('submit',e=>{
+e.preventDefault();
+
+let r={
+id:$('id').value||String(Date.now()),
+date:$('date').value,
+supplier:$('supplier').value.trim(),
+invoice:$('invoice').value.trim(),
+debit:$('debit').value.trim(),
+item:$('item').value.trim(),
+qty:+$('qty').value,
+price:+$('price').value,
+gst:+$('gst').value,
+reason:$('reason').value,
+status:$('status').value,
+remarks:$('remarks').value.trim()
+};
+
+r.amount=calc(r).total;
+
+let i=data.findIndex(x=>x.id===r.id);
+if(i>=0)data[i]=r;
+else data.push(r);
+
+save();
+resetForm();
+});
+
+function edit(id){
+let r=data.find(x=>x.id===id);
+if(!r)return;
+
+Object.keys(r).forEach(k=>{
+if($(k))$(k).value=r[k];
+});
+
+$('id').value=r.id;
+$('formTitle').textContent='Edit Supplier Return';
+live();
+window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function del(id){
+if(confirm('Delete this supplier return record?')){
+data=data.filter(x=>x.id!==id);
+save();
+}
+}
+
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+}
+
+function statusClass(s){
+return s.includes('Credit Received')?'green':
+s.includes('Rejected')?'red':
+s.includes('Pending')?'amber':'';
+}
+
+function render(){
+let q=$('search').value.toLowerCase();
+let f=$('filter').value;
+
+let list=data
+.filter(r=>(r.supplier+' '+r.invoice+' '+r.item+' '+r.debit).toLowerCase().includes(q))
+.filter(r=>f==='all'||r.status===f)
+.sort((a,b)=>b.date.localeCompare(a.date));
+
+$('rows').innerHTML=list.map(r=>`
+<tr>
+<td>${esc(r.date)}<br><span class="small">${esc(r.debit||'No debit note')}</span></td>
+<td><b>${esc(r.supplier)}</b><br><span class="small">${esc(r.invoice||'No invoice ref')}</span></td>
+<td>${esc(r.item)}<br><span class="small">${esc(r.reason)}</span></td>
+<td>${r.qty}</td>
+<td>${money(r.amount)}</td>
+<td><span class="badge ${statusClass(r.status)}">${esc(r.status)}</span></td>
+<td><button class="secondary" onclick="edit('${r.id}')">Edit</button> <button class="danger" onclick="del('${r.id}')">Delete</button></td>
+</tr>`).join('');
+
+$('empty').style.display=list.length?'none':'block';
+$('mCount').textContent=data.length;
+$('mTotal').textContent=money(data.reduce((a,r)=>a+r.amount,0));
+
+$('mPending').textContent=money(
+data.filter(r=>!r.status.includes('Credit Received')&&!r.status.includes('Rejected'))
+.reduce((a,r)=>a+r.amount,0)
+);
+
+$('mNotes').textContent=data.filter(r=>r.debit).length;
+}
+
+function exportCSV(){
+let cols=['date','supplier','invoice','debit','item','qty','price','gst','reason','status','amount','remarks'];
+
+let csv=[
+cols.join(','),
+...data.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))
+].join('\n');
+
+let a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+a.download='openbooks-supplier-returns.csv';
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+resetForm();
+render();
+</script>
+</body>
+</html>
