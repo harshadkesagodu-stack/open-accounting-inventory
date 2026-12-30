@@ -1,0 +1,356 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Payroll Management</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#172033;--muted:#718096;--primary:#2563eb;--border:#e3e9f2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+header{background:#111c35;color:white;padding:24px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#b8c7e4;font-size:13px}
+.container{max-width:1350px;margin:auto;padding:25px 4%}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.metric,.panel{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:20px}
+.metric small{color:var(--muted)}
+.metric h2{margin:12px 0 0;font-size:25px}
+.panel{margin-bottom:20px}
+.panel h3{margin:0 0 18px}
+.formgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+label{font-size:12px;font-weight:bold;color:#526078;display:block;margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d7deea;border-radius:7px;background:white;font-size:14px}
+textarea{resize:vertical}
+button{border:0;border-radius:7px;padding:11px 16px;cursor:pointer;font-weight:bold;background:var(--primary);color:white}
+.secondary{background:#e8eef9;color:#23385e}
+.danger{background:#fee2e2;color:#991b1b}
+.green{background:#15803d}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.toolbar input{max-width:300px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1200px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f7f9fc;color:#64748b}
+.status{padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.Paid{background:#dcfce7;color:#15803d}
+.Pending{background:#fff7ed;color:#c2410c}
+.Cancelled{background:#fee2e2;color:#b91c1c}
+.note{font-size:12px;color:#64748b;background:#eff6ff;padding:12px;border-radius:8px;margin-bottom:16px}
+footer{text-align:center;padding:25px;color:#8490a5;font-size:12px}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:500px){.metrics,.formgrid{grid-template-columns:1fr}header{padding:20px}}
+@media print{header button,.toolbar,.actions,td button{display:none!important}body{background:white}.container{max-width:none;padding:10px}.panel,.metric{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header>
+<div>
+<h1>OpenBooks | Payroll Management</h1>
+<p>Employee salaries • Payroll processing • Payment tracking</p>
+</div>
+<button class="secondary" onclick="exportCSV()">Export Payroll CSV</button>
+</header>
+
+<div class="container">
+
+<div class="metrics">
+<div class="metric"><small>Employees in Register</small><h2 id="totalEmployees">0</h2></div>
+<div class="metric"><small>Total Gross Payroll</small><h2 id="grossTotal">₹0.00</h2></div>
+<div class="metric"><small>Total Net Payroll</small><h2 id="netTotal">₹0.00</h2></div>
+<div class="metric"><small>Salary Pending</small><h2 id="pendingTotal">₹0.00</h2></div>
+</div>
+
+<div class="panel">
+<h3 id="formTitle">Add Employee Payroll</h3>
+
+<div class="note">
+Enter monthly salary components. Gross Salary = Basic + Allowances + Overtime + Bonus.
+Net Salary = Gross Salary − Total Deductions. Statutory deductions must be entered according to applicable rules.
+</div>
+
+<form id="payrollForm">
+<input type="hidden" id="editId">
+
+<div class="formgrid">
+<div><label>Payroll Month *</label><input type="month" id="month" required></div>
+<div><label>Employee ID *</label><input id="employeeId" required placeholder="EMP-1001"></div>
+<div><label>Employee Name *</label><input id="employeeName" required placeholder="Full name"></div>
+<div><label>Department</label><input id="department" placeholder="Accounts / Sales"></div>
+
+<div><label>Designation</label><input id="designation" placeholder="Job title"></div>
+<div><label>Basic Salary (₹) *</label><input type="number" id="basic" min="0" step="0.01" value="0" required></div>
+<div><label>HRA / House Allowance (₹)</label><input type="number" id="hra" min="0" step="0.01" value="0"></div>
+<div><label>Other Allowances (₹)</label><input type="number" id="allowances" min="0" step="0.01" value="0"></div>
+
+<div><label>Overtime Pay (₹)</label><input type="number" id="overtime" min="0" step="0.01" value="0"></div>
+<div><label>Bonus / Incentive (₹)</label><input type="number" id="bonus" min="0" step="0.01" value="0"></div>
+<div><label>PF Deduction (₹)</label><input type="number" id="pf" min="0" step="0.01" value="0"></div>
+<div><label>ESI Deduction (₹)</label><input type="number" id="esi" min="0" step="0.01" value="0"></div>
+
+<div><label>TDS Deduction (₹)</label><input type="number" id="tds" min="0" step="0.01" value="0"></div>
+<div><label>Loan / Advance Recovery (₹)</label><input type="number" id="recovery" min="0" step="0.01" value="0"></div>
+<div><label>Other Deductions (₹)</label><input type="number" id="otherDeduction" min="0" step="0.01" value="0"></div>
+<div><label>Salary Payment Status</label>
+<select id="status">
+<option>Pending</option>
+<option>Paid</option>
+<option>Cancelled</option>
+</select></div>
+
+<div><label>Payment Date</label><input type="date" id="paymentDate"></div>
+<div><label>Payment Mode</label>
+<select id="paymentMode">
+<option>Bank Transfer</option>
+<option>Cash</option>
+<option>UPI</option>
+<option>Cheque</option>
+<option>Other</option>
+</select></div>
+<div><label>Transaction Reference</label><input id="reference" placeholder="UTR / Payment reference"></div>
+<div><label>Remarks</label><input id="remarks" placeholder="Notes"></div>
+</div>
+
+<div class="actions">
+<button type="submit" id="saveBtn">Save Payroll Record</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="panel">
+<h3>Monthly Payroll Register</h3>
+
+<div class="toolbar">
+<input id="search" placeholder="Search employee, ID, department..." oninput="render()">
+<input type="month" id="filterMonth" onchange="render()" style="max-width:180px">
+<select id="filterStatus" onchange="render()" style="max-width:180px">
+<option value="">All Payment Statuses</option>
+<option>Paid</option>
+<option>Pending</option>
+<option>Cancelled</option>
+</select>
+<button class="secondary" onclick="exportCSV()">Download CSV</button>
+<button class="secondary" onclick="window.print()">Print</button>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Month</th><th>Employee ID</th><th>Employee Name</th><th>Department</th>
+<th>Basic</th><th>Gross</th><th>Deductions</th><th>Net Salary</th>
+<th>Status</th><th>Payment Date</th><th>Actions</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<h3>Payroll Summary by Month</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Month</th><th>Employees</th><th>Gross Payroll</th><th>Deductions</th><th>Net Payroll</th><th>Paid Amount</th><th>Pending Amount</th></tr>
+</thead>
+<tbody id="summaryRows"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<footer>OpenBooks Payroll Management • Browser-based module</footer>
+
+<script>
+const KEY="openbooks_payroll";
+let records=JSON.parse(localStorage.getItem(KEY)||"[]");
+const el=id=>document.getElementById(id);
+const save=()=>localStorage.setItem(KEY,JSON.stringify(records));
+
+function money(v){
+return "₹"+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function esc(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function calc(x){
+const gross=Number(x.basic)+Number(x.hra)+Number(x.allowances)+Number(x.overtime)+Number(x.bonus);
+const deductions=Number(x.pf)+Number(x.esi)+Number(x.tds)+Number(x.recovery)+Number(x.otherDeduction);
+const net=gross-deductions;
+return {gross,deductions,net};
+}
+
+function render(){
+const q=el("search").value.toLowerCase();
+const month=el("filterMonth").value;
+const status=el("filterStatus").value;
+
+el("totalEmployees").textContent=new Set(records.filter(x=>x.status!=="Cancelled").map(x=>x.employeeId)).size;
+
+const grossTotal=records.filter(x=>x.status!=="Cancelled").reduce((s,x)=>s+calc(x).gross,0);
+const netTotal=records.filter(x=>x.status!=="Cancelled").reduce((s,x)=>s+calc(x).net,0);
+const pendingTotal=records.filter(x=>x.status==="Pending").reduce((s,x)=>s+calc(x).net,0);
+
+el("grossTotal").textContent=money(grossTotal);
+el("netTotal").textContent=money(netTotal);
+el("pendingTotal").textContent=money(pendingTotal);
+
+const list=records.filter(x=>
+(!month||x.month===month)&&
+(!status||x.status===status)&&
+Object.values(x).join(" ").toLowerCase().includes(q)
+);
+
+el("rows").innerHTML=list.map(x=>{
+const c=calc(x);
+return `<tr>
+<td>${esc(x.month)}</td>
+<td><b>${esc(x.employeeId)}</b></td>
+<td>${esc(x.employeeName)}</td>
+<td>${esc(x.department)}</td>
+<td>${money(x.basic)}</td>
+<td>${money(c.gross)}</td>
+<td>${money(c.deductions)}</td>
+<td><b>${money(c.net)}</b></td>
+<td><span class="status ${x.status}">${esc(x.status)}</span></td>
+<td>${esc(x.paymentDate)}</td>
+<td>
+<button class="secondary" onclick="editRecord('${x.id}')">Edit</button>
+<button class="danger" onclick="deleteRecord('${x.id}')">Delete</button>
+</td>
+</tr>`;
+}).join("")||'<tr><td colspan="11">No payroll records found.</td></tr>';
+
+const months=[...new Set(records.map(x=>x.month))].sort().reverse();
+
+el("summaryRows").innerHTML=months.map(m=>{
+const arr=records.filter(x=>x.month===m&&x.status!=="Cancelled");
+const gross=arr.reduce((s,x)=>s+calc(x).gross,0);
+const ded=arr.reduce((s,x)=>s+calc(x).deductions,0);
+const net=arr.reduce((s,x)=>s+calc(x).net,0);
+const paid=arr.filter(x=>x.status==="Paid").reduce((s,x)=>s+calc(x).net,0);
+const pending=arr.filter(x=>x.status==="Pending").reduce((s,x)=>s+calc(x).net,0);
+return `<tr>
+<td>${esc(m)}</td><td>${arr.length}</td><td>${money(gross)}</td>
+<td>${money(ded)}</td><td>${money(net)}</td><td>${money(paid)}</td><td>${money(pending)}</td>
+</tr>`;
+}).join("")||'<tr><td colspan="7">No monthly payroll available.</td></tr>';
+}
+
+el("payrollForm").addEventListener("submit",e=>{
+e.preventDefault();
+
+const numeric=["basic","hra","allowances","overtime","bonus","pf","esi","tds","recovery","otherDeduction"];
+if(numeric.some(k=>Number(el(k).value)<0)){
+alert("Salary and deduction amounts cannot be negative.");
+return;
+}
+
+const record={
+id:el("editId").value||Date.now().toString(),
+month:el("month").value,
+employeeId:el("employeeId").value.trim(),
+employeeName:el("employeeName").value.trim(),
+department:el("department").value.trim(),
+designation:el("designation").value.trim(),
+basic:Number(el("basic").value),
+hra:Number(el("hra").value),
+allowances:Number(el("allowances").value),
+overtime:Number(el("overtime").value),
+bonus:Number(el("bonus").value),
+pf:Number(el("pf").value),
+esi:Number(el("esi").value),
+tds:Number(el("tds").value),
+recovery:Number(el("recovery").value),
+otherDeduction:Number(el("otherDeduction").value),
+status:el("status").value,
+paymentDate:el("paymentDate").value,
+paymentMode:el("paymentMode").value,
+reference:el("reference").value.trim(),
+remarks:el("remarks").value.trim()
+};
+
+if(calc(record).net<0){
+alert("Total deductions cannot exceed gross salary.");
+return;
+}
+
+if(records.some(x=>x.employeeId===record.employeeId&&x.month===record.month&&x.id!==record.id)){
+alert("Payroll already exists for this employee and month.");
+return;
+}
+
+if(record.status==="Paid"&&!record.paymentDate){
+if(!confirm("Payment date is blank. Save as Paid anyway?"))return;
+}
+
+const index=records.findIndex(x=>x.id===record.id);
+if(index>=0)records[index]=record;
+else records.unshift(record);
+
+save();
+render();
+resetForm();
+});
+
+function editRecord(id){
+const x=records.find(x=>x.id===id);
+if(!x)return;
+Object.keys(x).forEach(k=>{if(el(k))el(k).value=x[k]});
+el("editId").value=x.id;
+el("formTitle").textContent="Edit Payroll Record";
+el("saveBtn").textContent="Update Payroll";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteRecord(id){
+if(confirm("Delete this payroll record?")){
+records=records.filter(x=>x.id!==id);
+save();
+render();
+}
+}
+
+function resetForm(){
+el("payrollForm").reset();
+el("editId").value="";
+["basic","hra","allowances","overtime","bonus","pf","esi","tds","recovery","otherDeduction"].forEach(k=>el(k).value=0);
+el("formTitle").textContent="Add Employee Payroll";
+el("saveBtn").textContent="Save Payroll Record";
+}
+
+function exportCSV(){
+if(!records.length){alert("No payroll records to export.");return;}
+
+const keys=["month","employeeId","employeeName","department","designation","basic","hra","allowances","overtime","bonus","pf","esi","tds","recovery","otherDeduction","status","paymentDate","paymentMode","reference","remarks"];
+
+const headers=["Month","Employee ID","Employee Name","Department","Designation","Basic","HRA","Allowances","Overtime","Bonus","PF","ESI","TDS","Advance Recovery","Other Deductions","Status","Payment Date","Payment Mode","Transaction Reference","Remarks","Gross Salary","Total Deductions","Net Salary"];
+
+const csv=[headers,...records.map(x=>[
+...keys.map(k=>x[k]??""),
+calc(x).gross,
+calc(x).deductions,
+calc(x).net
+])].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+const a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="OpenBooks_Payroll.csv";
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+el("month").value=new Date().toISOString().slice(0,7);
+render();
+</script>
+</body>
+</html>
