@@ -1,0 +1,476 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks Barcode Inventory</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;color:#1e293b}
+header{background:#0f172a;color:white;padding:22px}
+header h1{margin:0}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 8px #ddd}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+label{display:block;font-weight:bold;margin-top:10px}
+input,select{width:100%;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:6px}
+button{padding:11px 15px;background:#2563eb;color:white;border:none;border-radius:6px;cursor:pointer;margin:5px 3px}
+button:hover{background:#1d4ed8}
+.delete{background:#dc2626}
+.green{background:#15803d}
+.scanner{font-size:22px;border:2px solid #2563eb}
+.metric{font-size:25px;font-weight:bold;color:#2563eb}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:700px;margin-top:15px}
+th,td{padding:11px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#f8fafc}
+.result{background:#eff6ff;padding:15px;border-radius:8px;margin-top:15px}
+small{color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks Barcode Inventory</h1>
+<p>Barcode Lookup • Stock Control • Product Register</p>
+</header>
+
+<main>
+
+<div class="grid">
+<div class="card">
+<h3>Total Products</h3>
+<div class="metric" id="totalProducts">0</div>
+</div>
+<div class="card">
+<h3>Total Stock Units</h3>
+<div class="metric" id="totalStock">0</div>
+</div>
+<div class="card">
+<h3>Inventory Value</h3>
+<div class="metric" id="stockValue">₹0.00</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Barcode Scanner</h2>
+<p>Scan a barcode using a USB scanner or enter the barcode manually.</p>
+
+<input class="scanner" id="scanInput" placeholder="Scan or enter barcode here..." autofocus>
+
+<button onclick="lookupBarcode()">Search Product</button>
+
+<div id="scanResult" class="result">
+No product scanned yet.
+</div>
+</div>
+
+<div class="card">
+<h2>Add / Update Product</h2>
+
+<div class="grid">
+<div>
+<label>Product Name</label>
+<input id="name" placeholder="Product name">
+</div>
+<div>
+<label>SKU / Barcode</label>
+<input id="barcode" placeholder="8901234567890">
+</div>
+<div>
+<label>Category</label>
+<input id="category" placeholder="Grocery / Electronics">
+</div>
+<div>
+<label>Unit</label>
+<select id="unit">
+<option>PCS</option>
+<option>KG</option>
+<option>GRAM</option>
+<option>LITRE</option>
+<option>BOX</option>
+<option>PACK</option>
+<option>SET</option>
+</select>
+</div>
+<div>
+<label>Opening Stock</label>
+<input id="stock" type="number" min="0" step="0.01" value="0">
+</div>
+<div>
+<label>Purchase Cost ₹</label>
+<input id="cost" type="number" min="0" step="0.01" value="0">
+</div>
+<div>
+<label>Selling Price ₹</label>
+<input id="price" type="number" min="0" step="0.01" value="0">
+</div>
+</div>
+
+<button onclick="saveProduct()">Save Product</button>
+<button onclick="clearForm()">Clear Form</button>
+</div>
+
+<div class="card">
+<h2>Stock Adjustment</h2>
+<div class="grid">
+<div>
+<label>Barcode / SKU</label>
+<input id="adjustBarcode" placeholder="Product barcode">
+</div>
+<div>
+<label>Adjustment Type</label>
+<select id="adjustType">
+<option value="add">Add Stock</option>
+<option value="remove">Remove Stock</option>
+</select>
+</div>
+<div>
+<label>Quantity</label>
+<input id="adjustQty" type="number" min="0.01" step="0.01" placeholder="10">
+</div>
+</div>
+<button class="green" onclick="adjustStock()">Update Stock</button>
+</div>
+
+<div class="card">
+<h2>Product Register</h2>
+<input id="search" placeholder="Search product name, barcode or category..." oninput="renderProducts()">
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Barcode</th>
+<th>Product</th>
+<th>Category</th>
+<th>Stock</th>
+<th>Cost ₹</th>
+<th>Price ₹</th>
+<th>Value ₹</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="productRows"></tbody>
+</table>
+</div>
+
+<button onclick="exportCSV()">Export CSV</button>
+</div>
+
+<div class="card">
+<h3>Stock Movement History</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Date</th><th>Barcode</th><th>Product</th><th>Movement</th><th>Quantity</th></tr>
+</thead>
+<tbody id="movementRows"></tbody>
+</table>
+</div>
+</div>
+
+</main>
+
+<script>
+const PRODUCT_KEY = "openbooks_barcode_products";
+const MOVEMENT_KEY = "openbooks_barcode_movements";
+
+let products = [];
+let movements = [];
+let editingBarcode = null;
+
+try {
+  products = JSON.parse(localStorage.getItem(PRODUCT_KEY) || "[]");
+  movements = JSON.parse(localStorage.getItem(MOVEMENT_KEY) || "[]");
+
+  if (!Array.isArray(products)) products = [];
+  if (!Array.isArray(movements)) movements = [];
+} catch(e) {
+  products = [];
+  movements = [];
+}
+
+function money(v){
+  return "₹" + Number(v).toLocaleString("en-IN",{
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  });
+}
+
+function esc(v){
+  return String(v ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function saveData(){
+  localStorage.setItem(PRODUCT_KEY,JSON.stringify(products));
+  localStorage.setItem(MOVEMENT_KEY,JSON.stringify(movements));
+}
+
+function saveProduct(){
+  const name = document.getElementById("name").value.trim();
+  const barcode = document.getElementById("barcode").value.trim();
+  const category = document.getElementById("category").value.trim();
+  const unit = document.getElementById("unit").value;
+
+  const stock = Number(document.getElementById("stock").value);
+  const cost = Number(document.getElementById("cost").value);
+  const price = Number(document.getElementById("price").value);
+
+  if(!name || !barcode){
+    alert("Enter product name and barcode.");
+    return;
+  }
+
+  if(!Number.isFinite(stock) || stock < 0 ||
+     !Number.isFinite(cost) || cost < 0 ||
+     !Number.isFinite(price) || price < 0){
+    alert("Enter valid non-negative quantities and prices.");
+    return;
+  }
+
+  const existing = products.find(p =>
+    p.barcode.toLowerCase() === barcode.toLowerCase()
+  );
+
+  if(existing && existing.barcode !== editingBarcode){
+    alert("This barcode already exists. Use a different barcode.");
+    return;
+  }
+
+  if(editingBarcode){
+    const product = products.find(p=>p.barcode===editingBarcode);
+    if(!product) return;
+
+    product.name = name;
+    product.barcode = barcode;
+    product.category = category;
+    product.unit = unit;
+    product.stock = stock;
+    product.cost = cost;
+    product.price = price;
+
+    editingBarcode = null;
+  } else {
+    products.push({
+      name,barcode,category,unit,stock,cost,price
+    });
+
+    if(stock > 0){
+      movements.push({
+        date:new Date().toLocaleString(),
+        barcode,
+        name,
+        type:"Opening Stock",
+        qty:stock
+      });
+    }
+  }
+
+  saveData();
+  clearForm();
+  renderAll();
+  alert("Product saved successfully.");
+}
+
+function clearForm(){
+  ["name","barcode","category"].forEach(id=>{
+    document.getElementById(id).value = "";
+  });
+
+  document.getElementById("stock").value = 0;
+  document.getElementById("cost").value = 0;
+  document.getElementById("price").value = 0;
+  editingBarcode = null;
+}
+
+function editProduct(barcode){
+  const p = products.find(x=>x.barcode===barcode);
+  if(!p) return;
+
+  editingBarcode = p.barcode;
+
+  document.getElementById("name").value = p.name;
+  document.getElementById("barcode").value = p.barcode;
+  document.getElementById("category").value = p.category;
+  document.getElementById("unit").value = p.unit;
+  document.getElementById("stock").value = p.stock;
+  document.getElementById("cost").value = p.cost;
+  document.getElementById("price").value = p.price;
+
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteProduct(barcode){
+  if(!confirm("Delete this product?")) return;
+
+  products = products.filter(p=>p.barcode!==barcode);
+  saveData();
+  renderAll();
+}
+
+function lookupBarcode(){
+  const code = document.getElementById("scanInput").value.trim();
+
+  const p = products.find(x =>
+    x.barcode.toLowerCase() === code.toLowerCase()
+  );
+
+  if(!p){
+    document.getElementById("scanResult").innerHTML =
+      "Product not found. Add this barcode as a new product.";
+    return;
+  }
+
+  document.getElementById("scanResult").innerHTML = `
+    <h3>${esc(p.name)}</h3>
+    <p><b>Barcode:</b> ${esc(p.barcode)}</p>
+    <p><b>Category:</b> ${esc(p.category)}</p>
+    <p><b>Available Stock:</b> ${p.stock} ${esc(p.unit)}</p>
+    <p><b>Selling Price:</b> ${money(p.price)}</p>
+    <p><b>Inventory Cost:</b> ${money(p.stock*p.cost)}</p>
+  `;
+
+  document.getElementById("adjustBarcode").value = p.barcode;
+}
+
+document.getElementById("scanInput").addEventListener("keydown",function(e){
+  if(e.key === "Enter"){
+    e.preventDefault();
+    lookupBarcode();
+  }
+});
+
+function adjustStock(){
+  const barcode = document.getElementById("adjustBarcode").value.trim();
+  const type = document.getElementById("adjustType").value;
+  const qty = Number(document.getElementById("adjustQty").value);
+
+  const p = products.find(x =>
+    x.barcode.toLowerCase() === barcode.toLowerCase()
+  );
+
+  if(!p){
+    alert("Product not found.");
+    return;
+  }
+
+  if(!Number.isFinite(qty) || qty <= 0){
+    alert("Enter a valid quantity.");
+    return;
+  }
+
+  if(type === "remove" && qty > p.stock){
+    alert("Insufficient stock.");
+    return;
+  }
+
+  p.stock = type === "add" ? p.stock + qty : p.stock - qty;
+
+  movements.push({
+    date:new Date().toLocaleString(),
+    barcode:p.barcode,
+    name:p.name,
+    type:type === "add" ? "Stock In" : "Stock Out",
+    qty
+  });
+
+  saveData();
+  renderAll();
+
+  document.getElementById("adjustQty").value = "";
+  alert("Stock updated successfully.");
+}
+
+function renderProducts(){
+  const search = document.getElementById("search").value.toLowerCase();
+
+  const filtered = products.filter(p =>
+    p.name.toLowerCase().includes(search) ||
+    p.barcode.toLowerCase().includes(search) ||
+    p.category.toLowerCase().includes(search)
+  );
+
+  document.getElementById("productRows").innerHTML =
+    filtered.map(p=>`
+      <tr>
+        <td>${esc(p.barcode)}</td>
+        <td>${esc(p.name)}</td>
+        <td>${esc(p.category)}</td>
+        <td>${p.stock} ${esc(p.unit)}</td>
+        <td>${money(p.cost)}</td>
+        <td>${money(p.price)}</td>
+        <td>${money(p.stock*p.cost)}</td>
+        <td>
+          <button onclick="editProduct('${esc(p.barcode)}')">Edit</button>
+          <button class="delete" onclick="deleteProduct('${esc(p.barcode)}')">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+}
+
+function renderMovements(){
+  document.getElementById("movementRows").innerHTML =
+    movements.slice().reverse().map(m=>`
+      <tr>
+        <td>${esc(m.date)}</td>
+        <td>${esc(m.barcode)}</td>
+        <td>${esc(m.name)}</td>
+        <td>${esc(m.type)}</td>
+        <td>${m.qty}</td>
+      </tr>
+    `).join("");
+}
+
+function renderSummary(){
+  document.getElementById("totalProducts").textContent = products.length;
+
+  document.getElementById("totalStock").textContent =
+    products.reduce((sum,p)=>sum+p.stock,0);
+
+  document.getElementById("stockValue").textContent =
+    money(products.reduce((sum,p)=>sum+p.stock*p.cost,0));
+}
+
+function exportCSV(){
+  const header = [
+    "Barcode","Product","Category","Unit",
+    "Stock","Cost","Selling Price","Stock Value"
+  ];
+
+  const rows = products.map(p=>[
+    p.barcode,p.name,p.category,p.unit,
+    p.stock,p.cost,p.price,p.stock*p.cost
+  ]);
+
+  const csv = [header,...rows].map(row =>
+    row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")
+  ).join("\n");
+
+  const blob = new Blob(["\uFEFF"+csv],{
+    type:"text/csv;charset=utf-8;"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "OpenBooks-Barcode-Inventory.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function renderAll(){
+  renderProducts();
+  renderMovements();
+  renderSummary();
+}
+
+renderAll();
+</script>
+
+</body>
+</html>
