@@ -1,0 +1,335 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenBooks | Credit & Debit Notes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#14243a;color:white;padding:22px}
+header h2{margin:0}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card,form{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 8px #0001}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+h3{margin-top:0}
+.stat{font-size:25px;font-weight:bold;color:#1769d2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+label{font-size:13px;font-weight:bold}
+input,select,textarea{width:100%;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:11px 16px;border:0;border-radius:7px;background:#1769d2;color:white;cursor:pointer;margin-top:12px}
+.delete{background:#dc2626}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}
+th{background:#eaf0f7}
+.summary{background:#f8fafc;padding:15px;border-radius:8px;margin-top:15px}
+</style>
+</head>
+<body>
+
+<header>
+<h2>📄 OpenBooks | Credit & Debit Notes</h2>
+<p>Manage sales returns, purchase returns and adjustments</p>
+</header>
+
+<main>
+
+<div class="cards">
+<div class="card">
+<h3>Total Credit Notes</h3>
+<div class="stat" id="creditTotal">₹0.00</div>
+</div>
+<div class="card">
+<h3>Total Debit Notes</h3>
+<div class="stat" id="debitTotal">₹0.00</div>
+</div>
+<div class="card">
+<h3>Total Notes Recorded</h3>
+<div class="stat" id="noteCount">0</div>
+</div>
+</div>
+
+<form id="noteForm">
+<h3>Create New Note</h3>
+
+<div class="grid">
+<div>
+<label>Note Type</label>
+<select id="noteType">
+<option value="Credit Note">Credit Note</option>
+<option value="Debit Note">Debit Note</option>
+</select>
+</div>
+
+<div>
+<label>Transaction</label>
+<select id="transaction">
+<option value="Sales Return">Sales Return</option>
+<option value="Purchase Return">Purchase Return</option>
+<option value="Sales Adjustment">Sales Adjustment</option>
+<option value="Purchase Adjustment">Purchase Adjustment</option>
+<option value="Price Difference">Price Difference</option>
+<option value="Other">Other</option>
+</select>
+</div>
+
+<div>
+<label>Party Type</label>
+<select id="partyType">
+<option value="Customer">Customer</option>
+<option value="Supplier">Supplier</option>
+</select>
+</div>
+
+<div>
+<label>Party Name</label>
+<input id="party" required placeholder="Customer or supplier name">
+</div>
+
+<div>
+<label>Note Date</label>
+<input id="date" type="date" required>
+</div>
+
+<div>
+<label>Original Invoice Number</label>
+<input id="invoice" placeholder="Original invoice reference">
+</div>
+
+<div>
+<label>Note Number</label>
+<input id="noteNumber" required placeholder="CN-001 / DN-001">
+</div>
+
+<div>
+<label>Item / Description</label>
+<input id="item" required placeholder="Returned item or adjustment">
+</div>
+
+<div>
+<label>Quantity</label>
+<input id="quantity" type="number" min="0.01" step="0.01" value="1" required>
+</div>
+
+<div>
+<label>Rate (₹)</label>
+<input id="rate" type="number" min="0" step="0.01" value="0" required>
+</div>
+
+<div>
+<label>GST Rate (%)</label>
+<select id="gst">
+<option value="0">0%</option>
+<option value="5">5%</option>
+<option value="12">12%</option>
+<option value="18">18%</option>
+<option value="28">28%</option>
+</select>
+</div>
+
+<div>
+<label>Reason</label>
+<select id="reason">
+<option>Goods Returned</option>
+<option>Damaged Goods</option>
+<option>Price Difference</option>
+<option>Discount Given</option>
+<option>Invoice Correction</option>
+<option>Other</option>
+</select>
+</div>
+</div>
+
+<div class="summary">
+<p>Taxable Value: <strong id="taxable">₹0.00</strong></p>
+<p>GST Amount: <strong id="taxAmount">₹0.00</strong></p>
+<p>Total Note Value: <strong id="grandTotal">₹0.00</strong></p>
+<p id="taxSplit"></p>
+</div>
+
+<div>
+<label>Remarks</label>
+<textarea id="remarks" rows="3" placeholder="Additional information"></textarea>
+</div>
+
+<button type="submit">Save Note</button>
+<button type="button" onclick="resetForm()" style="background:#64748b">Clear Form</button>
+</form>
+
+<div class="card">
+<h3>Credit & Debit Note Register</h3>
+<input id="search" placeholder="Search note number, party, invoice...">
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Note No.</th>
+<th>Type</th>
+<th>Party</th>
+<th>Invoice</th>
+<th>Reason</th>
+<th>Taxable</th>
+<th>GST</th>
+<th>Total</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+
+</main>
+
+<script>
+const KEY="openbooks_creditnotes";
+
+function load(){
+try{
+const d=JSON.parse(localStorage.getItem(KEY));
+return Array.isArray(d)?d:[];
+}catch(e){return []}
+}
+
+let notes=load();
+
+function money(n){
+return "₹"+Number(n).toLocaleString("en-IN",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function calculate(){
+const qty=Number(document.getElementById("quantity").value)||0;
+const rate=Number(document.getElementById("rate").value)||0;
+const gst=Number(document.getElementById("gst").value)||0;
+
+const taxable=qty*rate;
+const tax=taxable*gst/100;
+const total=taxable+tax;
+
+document.getElementById("taxable").textContent=money(taxable);
+document.getElementById("taxAmount").textContent=money(tax);
+document.getElementById("grandTotal").textContent=money(total);
+
+const split=tax/2;
+document.getElementById("taxSplit").textContent=
+"Illustrative tax split: CGST "+money(split)+
+" + SGST "+money(split)+
+" (For intra-state transactions; verify applicable tax treatment)";
+
+return {qty,rate,gst,taxable,tax,total};
+}
+
+["quantity","rate","gst"].forEach(id=>{
+document.getElementById(id).addEventListener("input",calculate);
+});
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(notes));
+render();
+}
+
+document.getElementById("noteForm").onsubmit=function(e){
+e.preventDefault();
+
+const c=calculate();
+
+const entry={
+id:Date.now().toString(),
+type:document.getElementById("noteType").value,
+transaction:document.getElementById("transaction").value,
+partyType:document.getElementById("partyType").value,
+party:document.getElementById("party").value.trim(),
+date:document.getElementById("date").value,
+invoice:document.getElementById("invoice").value.trim(),
+noteNumber:document.getElementById("noteNumber").value.trim(),
+item:document.getElementById("item").value.trim(),
+quantity:c.qty,
+rate:c.rate,
+gst:c.gst,
+taxable:c.taxable,
+tax:c.tax,
+total:c.total,
+reason:document.getElementById("reason").value,
+remarks:document.getElementById("remarks").value.trim()
+};
+
+if(notes.some(n=>n.noteNumber.toLowerCase()===entry.noteNumber.toLowerCase())){
+alert("This note number already exists.");
+return;
+}
+
+notes.push(entry);
+save();
+alert("Note saved successfully!");
+resetForm();
+};
+
+function resetForm(){
+document.getElementById("noteForm").reset();
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+document.getElementById("quantity").value=1;
+document.getElementById("rate").value=0;
+calculate();
+}
+
+function render(){
+let credit=0,debit=0;
+
+notes.forEach(n=>{
+if(n.type==="Credit Note")credit+=n.total;
+else debit+=n.total;
+});
+
+document.getElementById("creditTotal").textContent=money(credit);
+document.getElementById("debitTotal").textContent=money(debit);
+document.getElementById("noteCount").textContent=notes.length;
+
+const tbody=document.getElementById("rows");
+tbody.innerHTML="";
+
+const search=document.getElementById("search").value.toLowerCase();
+
+notes.slice().reverse().forEach(n=>{
+const searchable=(n.noteNumber+" "+n.party+" "+n.invoice+" "+n.type+" "+n.reason).toLowerCase();
+if(!searchable.includes(search))return;
+
+const tr=document.createElement("tr");
+
+[n.date,n.noteNumber,n.type,n.party,n.invoice,n.reason,money(n.taxable),money(n.tax),money(n.total)].forEach(v=>{
+const td=document.createElement("td");
+td.textContent=v||"-";
+tr.appendChild(td);
+});
+
+const td=document.createElement("td");
+const btn=document.createElement("button");
+btn.textContent="Delete";
+btn.className="delete";
+
+btn.onclick=()=>{
+if(confirm("Delete this note?")){
+notes=notes.filter(x=>x.id!==n.id);
+save();
+}
+};
+
+td.appendChild(btn);
+tr.appendChild(td);
+tbody.appendChild(tr);
+});
+}
+
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+calculate();
+render();
+</script>
+
+</body>
+</html>
