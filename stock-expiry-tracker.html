@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>OpenBooks | Stock Expiry Tracker</title>
+<style>
+:root{--primary:#2563eb;--dark:#0f172a;--bg:#f1f5f9;--card:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--red:#dc2626;--orange:#ea580c;--green:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{background:var(--dark);color:white;padding:22px 25px}
+header h1{margin:0;font-size:24px}
+header p{color:#cbd5e1;font-size:13px;margin:6px 0 0}
+.container{max-width:1250px;margin:25px auto;padding:0 18px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-bottom:20px}
+.metric,.panel{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px #00000008}
+.metric span{font-size:13px;color:var(--muted)}
+.metric h2{margin:12px 0 0;font-size:24px}
+.panel{margin-bottom:20px}
+.panel h3{margin-top:0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid var(--border);border-radius:7px;font-size:14px;background:white}
+button{padding:10px 14px;border:0;border-radius:7px;background:var(--primary);color:white;cursor:pointer;font-weight:600}
+button:hover{opacity:.9}
+.secondary{background:#475569}
+.danger{background:var(--red)}
+.green{background:var(--green)}
+.actions,.filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.filters{margin:0 0 15px}
+.filters input,.filters select{max-width:260px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:950px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f8fafc;color:var(--muted)}
+.status{padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold;white-space:nowrap}
+.expired{background:#fee2e2;color:#991b1b}
+.critical{background:#ffedd5;color:#9a3412}
+.warning{background:#fef3c7;color:#92400e}
+.good{background:#dcfce7;color:#166534}
+small{color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+@media(max-width:600px){header{padding:18px}.container{padding:0 10px}}
+</style>
+</head>
+<body>
+<header>
+<h1>OpenBooks</h1>
+<p>Stock Expiry & Batch Tracking</p>
+</header>
+
+<div class="container">
+<div class="metrics">
+<div class="metric"><span>Total Batch Stock</span><h2 id="totalQty">0</h2></div>
+<div class="metric"><span>Total Stock Value</span><h2 id="totalValue">₹0.00</h2></div>
+<div class="metric"><span>Expiring Within 30 Days</span><h2 id="expiring">0</h2></div>
+<div class="metric"><span>Expired Batches</span><h2 id="expired">0</h2></div>
+</div>
+
+<div class="panel">
+<h3 id="formTitle">Add Inventory Batch</h3>
+<form id="batchForm">
+<input type="hidden" id="editId">
+
+<div><label>Item / Product Name *</label><input id="product" required placeholder="Product name"></div>
+<div><label>SKU / Item Code</label><input id="sku" placeholder="SKU001"></div>
+<div><label>Batch Number *</label><input id="batch" required placeholder="Batch reference"></div>
+<div><label>Branch / Location</label><input id="branch" placeholder="Main Store"></div>
+<div><label>Supplier</label><input id="supplier" placeholder="Supplier name"></div>
+<div><label>Purchase Date</label><input type="date" id="purchaseDate"></div>
+<div><label>Manufacturing Date</label><input type="date" id="manufactureDate"></div>
+<div><label>Expiry Date *</label><input type="date" id="expiryDate" required></div>
+<div><label>Quantity *</label><input type="number" id="quantity" min="0" step="0.001" required></div>
+<div><label>Unit</label><select id="unit"><option>Nos</option><option>Kg</option><option>Gram</option><option>Liter</option><option>ML</option><option>Pack</option><option>Box</option><option>Carton</option></select></div>
+<div><label>Unit Cost (₹)</label><input type="number" id="cost" min="0" step="0.01" value="0"></div>
+<div><label>Notes</label><input id="notes" placeholder="Storage or quality notes"></div>
+<div style="align-self:end"><button type="submit" id="saveBtn">Save Batch</button></div>
+</form>
+<div class="actions"><button class="secondary" onclick="resetForm()">Clear Form</button></div>
+</div>
+
+<div class="panel">
+<h3>Batch Expiry Register</h3>
+<div class="filters">
+<input id="search" placeholder="Search product, SKU, batch..." oninput="render()">
+<select id="filterStatus" onchange="render()">
+<option value="">All Expiry Statuses</option>
+<option value="Expired">Expired</option>
+<option value="Critical">1–7 Days</option>
+<option value="Warning">8–30 Days</option>
+<option value="Good">More Than 30 Days</option>
+</select>
+<select id="filterBranch" onchange="render()">
+<option value="">All Locations</option>
+</select>
+</div>
+<div class="actions" style="margin-bottom:15px">
+<button class="green" onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print Register</button>
+<button class="danger" onclick="clearAll()">Delete All Batches</button>
+</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Product</th><th>SKU</th><th>Batch</th><th>Location</th>
+<th>Supplier</th><th>Expiry Date</th><th>Remaining Days</th>
+<th>Quantity</th><th>Unit</th><th>Unit Cost</th><th>Stock Value</th>
+<th>Status</th><th>Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<footer>OpenBooks | Inventory Expiry Management</footer>
+
+<script>
+const STORAGE_KEY="openbooks_stock_expiry_tracker";
+let records=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+const $=id=>document.getElementById(id);
+
+function money(n){
+return "₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function dayDifference(date){
+const today=new Date();
+today.setHours(0,0,0,0);
+const expiry=new Date(date+"T00:00:00");
+return Math.ceil((expiry-today)/86400000);
+}
+
+function expiryStatus(days){
+if(days<0)return "Expired";
+if(days<=7)return "Critical";
+if(days<=30)return "Warning";
+return "Good";
+}
+
+function saveData(){
+localStorage.setItem(STORAGE_KEY,JSON.stringify(records));
+}
+
+$("batchForm").addEventListener("submit",function(e){
+e.preventDefault();
+
+const quantity=Number($("quantity").value);
+const cost=Number($("cost").value);
+
+if(quantity<0||cost<0){
+alert("Quantity and unit cost cannot be negative.");
+return;
+}
+
+const data={
+id:$("editId").value||("BATCH-"+Date.now()),
+product:$("product").value.trim(),
+sku:$("sku").value.trim(),
+batch:$("batch").value.trim(),
+branch:$("branch").value.trim(),
+supplier:$("supplier").value.trim(),
+purchaseDate:$("purchaseDate").value,
+manufactureDate:$("manufactureDate").value,
+expiryDate:$("expiryDate").value,
+quantity:quantity,
+unit:$("unit").value,
+cost:cost,
+notes:$("notes").value.trim()
+};
+
+const duplicate=records.some(r=>r.batch.toLowerCase()===data.batch.toLowerCase()&&r.id!==data.id);
+
+if(duplicate){
+alert("This batch number already exists. Please check the register.");
+return;
+}
+
+const index=records.findIndex(r=>r.id===data.id);
+if(index>=0)records[index]=data;
+else records.unshift(data);
+
+saveData();
+resetForm();
+render();
+});
+
+function editRecord(id){
+const r=records.find(x=>x.id===id);
+if(!r)return;
+
+["product","sku","batch","branch","supplier","purchaseDate","manufactureDate","expiryDate","quantity","unit","cost","notes"].forEach(key=>{
+$(key).value=r[key]??"";
+});
+
+$("editId").value=r.id;
+$("formTitle").textContent="Edit Inventory Batch";
+$("saveBtn").textContent="Update Batch";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteRecord(id){
+if(!confirm("Delete this batch record?"))return;
+records=records.filter(r=>r.id!==id);
+saveData();
+render();
+}
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function render(){
+const search=$("search").value.toLowerCase();
+const status=$("filterStatus").value;
+const branch=$("filterBranch").value;
+
+const filtered=records.filter(r=>{
+const text=Object.values(r).join(" ").toLowerCase();
+return text.includes(search)&&
+(!status||expiryStatus(dayDifference(r.expiryDate))===status)&&
+(!branch||r.branch===branch);
+});
+
+$("tableBody").innerHTML=filtered.map(r=>{
+const days=dayDifference(r.expiryDate);
+const st=expiryStatus(days);
+const daysText=days<0?Math.abs(days)+" days overdue":days+" days";
+return `<tr>
+<td><b>${escapeHTML(r.product)}</b><br><small>${escapeHTML(r.notes)}</small></td>
+<td>${escapeHTML(r.sku)}</td>
+<td>${escapeHTML(r.batch)}</td>
+<td>${escapeHTML(r.branch)}</td>
+<td>${escapeHTML(r.supplier)}</td>
+<td>${escapeHTML(r.expiryDate)}</td>
+<td>${daysText}</td>
+<td>${Number(r.quantity).toLocaleString("en-IN")}</td>
+<td>${escapeHTML(r.unit)}</td>
+<td>${money(r.cost)}</td>
+<td><b>${money(r.quantity*r.cost)}</b></td>
+<td><span class="status ${st.toLowerCase()}">${st}</span></td>
+<td><button onclick="editRecord('${r.id}')">Edit</button>
+<button class="danger" onclick="deleteRecord('${r.id}')">Delete</button></td>
+</tr>`;
+}).join("");
+
+$("totalQty").textContent=records.reduce((s,r)=>s+Number(r.quantity||0),0).toLocaleString("en-IN");
+$("totalValue").textContent=money(records.reduce((s,r)=>s+Number(r.quantity||0)*Number(r.cost||0),0));
+$("expiring").textContent=records.filter(r=>{
+const d=dayDifference(r.expiryDate);return d>=0&&d<=30;
+}).reduce((s,r)=>s+Number(r.quantity||0),0).toLocaleString("en-IN");
+$("expired").textContent=records.filter(r=>dayDifference(r.expiryDate)<0).reduce((s,r)=>s+Number(r.quantity||0),0).toLocaleString("en-IN");
+
+const branches=[...new Set(records.map(r=>r.branch).filter(Boolean))];
+const current=$("filterBranch").value;
+$("filterBranch").innerHTML='<option value="">All Locations</option>'+branches.map(b=>`<option value="${escapeHTML(b)}">${escapeHTML(b)}</option>`).join("");
+$("filterBranch").value=branches.includes(current)?current:"";
+}
+
+function resetForm(){
+$("batchForm").reset();
+$("editId").value="";
+$("cost").value=0;
+$("formTitle").textContent="Add Inventory Batch";
+$("saveBtn").textContent="Save Batch";
+}
+
+function exportCSV(){
+const headers=["Product","SKU","Batch","Location","Supplier","Purchase Date","Manufacturing Date","Expiry Date","Quantity","Unit","Unit Cost","Stock Value","Expiry Status","Notes"];
+const rows=records.map(r=>[
+r.product,r.sku,r.batch,r.branch,r.supplier,r.purchaseDate,r.manufactureDate,
+r.expiryDate,r.quantity,r.unit,r.cost,r.quantity*r.cost,
+expiryStatus(dayDifference(r.expiryDate)),r.notes
+]);
+const csv=[headers,...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+const a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="OpenBooks_Stock_Expiry_Tracker.csv";
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+function clearAll(){
+if(!confirm("Delete all stock expiry batch records?"))return;
+records=[];
+saveData();
+render();
+resetForm();
+}
+
+resetForm();
+render();
+</script>
+</body>
+</html>
