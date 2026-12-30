@@ -1,0 +1,353 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenBooks - Purchase Orders</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#0f172a;color:white;padding:22px}
+header h1{margin:0}
+header p{color:#cbd5e1}
+.container{max-width:1250px;margin:auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.card,.panel{background:white;padding:20px;border-radius:12px;box-shadow:0 3px 10px #0001}
+.card small{color:#64748b}
+.card h2{margin:10px 0;color:#2563eb}
+.panel{margin-top:20px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+label{font-size:13px;font-weight:bold}
+input,select,textarea{width:100%;padding:11px;margin-top:7px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:10px 15px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+.primary{background:#2563eb;color:white}
+.green{background:#059669;color:white}
+.red{background:#fee2e2;color:#991b1b}
+.gray{background:#e2e8f0;color:#1e293b}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.tablewrap{overflow-x:auto}
+table{width:100%;min-width:950px;border-collapse:collapse}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc}
+.items{grid-column:1/-1}
+.itemrow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:10px}
+.totals{text-align:right;margin-top:15px;font-size:16px;line-height:2}
+.badge{padding:5px 8px;border-radius:6px;background:#dbeafe;color:#1d4ed8}
+footer{text-align:center;color:#64748b;padding:25px}
+@media(max-width:650px){.itemrow{grid-template-columns:1fr 1fr}.items{grid-column:auto}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks | Purchase Orders</h1>
+<p>Supplier Ordering & Purchase Order Tracking</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="card"><small>Total Purchase Orders</small><h2 id="count">0</h2></div>
+<div class="card"><small>Pending Approval</small><h2 id="pending">0</h2></div>
+<div class="card"><small>Approved Orders</small><h2 id="approved">0</h2></div>
+<div class="card"><small>Total Order Value</small><h2 id="value">₹0.00</h2></div>
+</div>
+
+<div class="panel">
+<h2>Create Purchase Order</h2>
+
+<form id="poForm">
+<label>PO Number
+<input id="poNumber" required>
+</label>
+
+<label>PO Date
+<input id="poDate" type="date" required>
+</label>
+
+<label>Supplier Name
+<input id="supplier" required placeholder="Supplier / Vendor">
+</label>
+
+<label>Supplier Contact
+<input id="contact" placeholder="Phone or email">
+</label>
+
+<label>Expected Delivery
+<input id="delivery" type="date">
+</label>
+
+<label>Order Status
+<select id="status">
+<option>Draft</option>
+<option>Pending Approval</option>
+<option>Approved</option>
+<option>Ordered</option>
+<option>Partially Received</option>
+<option>Received</option>
+<option>Cancelled</option>
+</select>
+</label>
+
+<label>Notes
+<input id="notes" placeholder="Delivery instructions">
+</label>
+
+<div class="items">
+<h3>Order Items</h3>
+<div id="itemRows"></div>
+<button type="button" class="gray" onclick="addItem()">+ Add Item</button>
+</div>
+
+<div class="items totals">
+<div>Subtotal: <span id="subtotal">₹0.00</span></div>
+<div>GST: <span id="tax">₹0.00</span></div>
+<h3>Grand Total: <span id="grandTotal">₹0.00</span></h3>
+</div>
+
+<div>
+<button type="submit" class="primary">Save Purchase Order</button>
+<button type="button" class="gray" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="panel">
+<h2>Purchase Order Register</h2>
+
+<div class="toolbar">
+<input id="search" placeholder="Search PO / supplier" style="max-width:260px">
+<select id="filterStatus" style="max-width:200px">
+<option value="All">All Statuses</option>
+<option>Draft</option>
+<option>Pending Approval</option>
+<option>Approved</option>
+<option>Ordered</option>
+<option>Partially Received</option>
+<option>Received</option>
+<option>Cancelled</option>
+</select>
+<button class="green" onclick="exportCSV()">Export CSV</button>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>PO Number</th>
+<th>Date</th>
+<th>Supplier</th>
+<th>Delivery</th>
+<th>Items</th>
+<th>Total</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="poRows"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<footer>OpenBooks Purchase Order Management</footer>
+
+<script>
+const KEY="openbooks_purchase_orders";
+let orders=[];
+
+try{
+  orders=JSON.parse(localStorage.getItem(KEY)||"[]");
+}catch(e){orders=[]}
+
+function money(v){
+  return "₹"+Number(v).toLocaleString("en-IN",{
+    minimumFractionDigits:2,maximumFractionDigits:2
+  });
+}
+
+function safe(v){
+  return String(v??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(orders));
+}
+
+function newPONumber(){
+  return "PO-"+new Date().getFullYear()+"-"+String(Date.now()).slice(-6);
+}
+
+document.getElementById("poNumber").value=newPONumber();
+document.getElementById("poDate").value=new Date().toISOString().slice(0,10);
+
+function addItem(name="",qty=1,rate=0,gst=18){
+  const row=document.createElement("div");
+  row.className="itemrow";
+  row.innerHTML=`
+    <input class="iname" placeholder="Item name" value="${safe(name)}" required>
+    <input class="iqty" type="number" min="0.01" step="0.01" value="${qty}" required>
+    <input class="irate" type="number" min="0" step="0.01" value="${rate}" required>
+    <input class="igst" type="number" min="0" max="100" step="0.01" value="${gst}" required>
+    <input class="iamount" value="₹0.00" readonly>
+    <button type="button" class="red" onclick="this.parentElement.remove();calculate()">X</button>
+  `;
+  document.getElementById("itemRows").appendChild(row);
+  row.querySelectorAll("input").forEach(input=>{
+    input.addEventListener("input",calculate);
+  });
+  calculate();
+}
+
+function getItems(){
+  return [...document.querySelectorAll(".itemrow")].map(row=>({
+    name:row.querySelector(".iname").value.trim(),
+    qty:Number(row.querySelector(".iqty").value),
+    rate:Number(row.querySelector(".irate").value),
+    gst:Number(row.querySelector(".igst").value)
+  }));
+}
+
+function calculate(){
+  let subtotal=0,tax=0;
+
+  document.querySelectorAll(".itemrow").forEach(row=>{
+    const qty=Number(row.querySelector(".iqty").value)||0;
+    const rate=Number(row.querySelector(".irate").value)||0;
+    const gst=Number(row.querySelector(".igst").value)||0;
+    const amount=qty*rate;
+    const lineTax=amount*gst/100;
+
+    subtotal+=amount;
+    tax+=lineTax;
+
+    row.querySelector(".iamount").value=money(amount+lineTax);
+  });
+
+  document.getElementById("subtotal").textContent=money(subtotal);
+  document.getElementById("tax").textContent=money(tax);
+  document.getElementById("grandTotal").textContent=money(subtotal+tax);
+
+  return {subtotal,tax,total:subtotal+tax};
+}
+
+document.getElementById("poForm").addEventListener("submit",function(e){
+  e.preventDefault();
+
+  const items=getItems();
+  if(!items.length || items.some(i=>!i.name||i.qty<=0||i.rate<0||i.gst<0||i.gst>100)){
+    alert("Please enter valid order items.");
+    return;
+  }
+
+  const totals=calculate();
+
+  const order={
+    id:Date.now().toString(),
+    poNumber:document.getElementById("poNumber").value.trim(),
+    poDate:document.getElementById("poDate").value,
+    supplier:document.getElementById("supplier").value.trim(),
+    contact:document.getElementById("contact").value.trim(),
+    delivery:document.getElementById("delivery").value,
+    status:document.getElementById("status").value,
+    notes:document.getElementById("notes").value.trim(),
+    items,
+    subtotal:totals.subtotal,
+    tax:totals.tax,
+    total:totals.total
+  };
+
+  if(orders.some(o=>o.poNumber.toLowerCase()===order.poNumber.toLowerCase())){
+    alert("PO Number already exists.");
+    return;
+  }
+
+  orders.push(order);
+  save();
+  render();
+  resetForm();
+  alert("Purchase Order saved successfully.");
+});
+
+function resetForm(){
+  document.getElementById("poForm").reset();
+  document.getElementById("itemRows").innerHTML="";
+  document.getElementById("poNumber").value=newPONumber();
+  document.getElementById("poDate").value=new Date().toISOString().slice(0,10);
+  addItem();
+}
+
+function deleteOrder(id){
+  if(confirm("Delete this purchase order?")){
+    orders=orders.filter(o=>o.id!==id);
+    save();
+    render();
+  }
+}
+
+function render(){
+  const query=document.getElementById("search").value.toLowerCase();
+  const filter=document.getElementById("filterStatus").value;
+
+  const filtered=orders.filter(o=>
+    (o.poNumber.toLowerCase().includes(query)||
+     o.supplier.toLowerCase().includes(query))&&
+    (filter==="All"||o.status===filter)
+  );
+
+  document.getElementById("count").textContent=orders.length;
+  document.getElementById("pending").textContent=
+    orders.filter(o=>o.status==="Pending Approval").length;
+  document.getElementById("approved").textContent=
+    orders.filter(o=>["Approved","Ordered","Partially Received"].includes(o.status)).length;
+  document.getElementById("value").textContent=
+    money(orders.filter(o=>o.status!=="Cancelled").reduce((s,o)=>s+o.total,0));
+
+  document.getElementById("poRows").innerHTML=filtered.map(o=>`
+    <tr>
+      <td><b>${safe(o.poNumber)}</b></td>
+      <td>${safe(o.poDate)}</td>
+      <td>${safe(o.supplier)}</td>
+      <td>${safe(o.delivery)}</td>
+      <td>${o.items.length}</td>
+      <td>${money(o.total)}</td>
+      <td><span class="badge">${safe(o.status)}</span></td>
+      <td><button class="red" onclick="deleteOrder('${o.id}')">Delete</button></td>
+    </tr>
+  `).join("");
+}
+
+function exportCSV(){
+  const rows=[["PO Number","Date","Supplier","Contact","Delivery","Status","Subtotal","GST","Total","Notes"]];
+
+  orders.forEach(o=>{
+    rows.push([o.poNumber,o.poDate,o.supplier,o.contact,o.delivery,
+      o.status,o.subtotal,o.tax,o.total,o.notes]);
+  });
+
+  const csv=rows.map(row=>row.map(v=>
+    '"'+String(v??"").replace(/"/g,'""')+'"'
+  ).join(",")).join("\n");
+
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download="OpenBooks-Purchase-Orders.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("filterStatus").addEventListener("change",render);
+
+addItem();
+render();
+</script>
+
+</body>
+</html>
