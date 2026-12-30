@@ -1,0 +1,389 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Depreciation Schedule</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#0f172a;color:white;padding:22px}
+header h1{margin:0}
+header p{color:#cbd5e1}
+.container{max-width:1200px;margin:auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.card,.panel{background:white;padding:20px;border-radius:12px;box-shadow:0 3px 10px #0001}
+.card small{color:#64748b}
+.card h2{color:#2563eb;margin-bottom:0}
+.panel{margin-top:20px}
+input,select{padding:10px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:10px 15px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+.primary{background:#2563eb;color:white}
+.green{background:#059669;color:white}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.tablewrap{overflow-x:auto}
+table{width:100%;min-width:850px;border-collapse:collapse}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc}
+.notice{padding:12px;background:#eff6ff;border-radius:8px;color:#1d4ed8}
+footer{text-align:center;color:#64748b;padding:25px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>OpenBooks | Depreciation Schedule</h1>
+<p>Fixed Asset Depreciation & Journal Posting Preview</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="card">
+<small>Registered Assets</small>
+<h2 id="assetCount">0</h2>
+</div>
+<div class="card">
+<small>Annual Depreciation</small>
+<h2 id="annualTotal">₹0</h2>
+</div>
+<div class="card">
+<small>Selected Year Depreciation</small>
+<h2 id="yearTotal">₹0</h2>
+</div>
+<div class="card">
+<small>Closing Book Value</small>
+<h2 id="closingValue">₹0</h2>
+</div>
+</div>
+
+<div class="panel">
+<h2>Schedule Settings</h2>
+
+<div class="toolbar">
+<label>Financial Year
+<select id="year"></select>
+</label>
+
+<label>Schedule Type
+<select id="scheduleType">
+<option value="monthly">Monthly</option>
+<option value="yearly">Yearly</option>
+</select>
+</label>
+
+<button class="primary" onclick="generate()">Generate Schedule</button>
+<button class="green" onclick="exportCSV()">Export CSV</button>
+</div>
+
+<div class="notice" id="status">
+Schedule uses straight-line depreciation and reads assets from your Fixed Asset Register.
+</div>
+</div>
+
+<div class="panel">
+<h2>Depreciation Schedule</h2>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Purchase Date</th>
+<th>Opening Book Value</th>
+<th>Depreciation</th>
+<th>Accumulated Dep.</th>
+<th>Closing Book Value</th>
+</tr>
+</thead>
+<tbody id="scheduleRows"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<h2>Depreciation Journal Entry Preview</h2>
+<p>Debit Depreciation Expense and Credit Accumulated Depreciation.</p>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Account</th>
+<th>Debit (₹)</th>
+<th>Credit (₹)</th>
+</tr>
+</thead>
+<tbody id="journalRows"></tbody>
+</table>
+</div>
+
+<div class="toolbar">
+<button class="primary" onclick="downloadJournal()">Export Journal CSV</button>
+</div>
+
+<p class="notice">
+This is a journal preview only. No entries are posted to your OpenBooks General Ledger.
+</p>
+</div>
+
+</div>
+
+<footer>OpenBooks Depreciation Management</footer>
+
+<script>
+const STORAGE_KEY = "openbooks_fixed_assets";
+
+let assets = [];
+
+try {
+  assets = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+} catch(e) {
+  assets = [];
+}
+
+let schedule = [];
+let journalAmount = 0;
+
+const yearSelect = document.getElementById("year");
+
+const currentYear = new Date().getFullYear();
+
+for(let y=currentYear-5; y<=currentYear+5; y++){
+  const option = document.createElement("option");
+  option.value = y;
+  option.textContent = y + "-" + (y+1);
+  yearSelect.appendChild(option);
+}
+
+yearSelect.value = currentYear;
+
+function money(value){
+  return "₹" + Number(value).toLocaleString("en-IN",{
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  });
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[char]));
+}
+
+function yearStart(y){
+  return new Date(y,3,1);
+}
+
+function yearEnd(y){
+  return new Date(y+1,2,31);
+}
+
+function depreciationForPeriod(asset,periodStart,periodEnd){
+  const cost = Number(asset.cost);
+  const salvage = Number(asset.salvage);
+  const life = Number(asset.life);
+
+  if(cost <= 0 || life <= 0) return 0;
+
+  const annual = Math.max(0,cost-salvage)/life;
+  const monthly = annual/12;
+
+  const purchase = new Date(asset.date+"T00:00:00");
+
+  const usefulEnd = new Date(purchase);
+  usefulEnd.setFullYear(usefulEnd.getFullYear()+life);
+
+  let total = 0;
+
+  for(let m=0;m<12;m++){
+    const monthStart = new Date(
+      periodStart.getFullYear(),
+      periodStart.getMonth()+m,
+      1
+    );
+
+    const monthEnd = new Date(
+      monthStart.getFullYear(),
+      monthStart.getMonth()+1,
+      0
+    );
+
+    if(monthEnd < purchase) continue;
+    if(monthStart > usefulEnd) continue;
+
+    const actualStart = monthStart < purchase ? purchase : monthStart;
+    const actualEnd = monthEnd > usefulEnd ? usefulEnd : monthEnd;
+
+    if(actualEnd >= actualStart){
+      total += monthly;
+    }
+  }
+
+  return Math.min(total,Math.max(0,cost-salvage));
+}
+
+function accumulatedAt(asset,date){
+  const purchase = new Date(asset.date+"T00:00:00");
+  const end = new Date(date);
+  if(end < purchase) return 0;
+
+  const cost = Number(asset.cost);
+  const salvage = Number(asset.salvage);
+  const life = Number(asset.life);
+
+  const base = Math.max(0,cost-salvage);
+  const annual = base/life;
+
+  let months =
+    (end.getFullYear()-purchase.getFullYear())*12+
+    (end.getMonth()-purchase.getMonth())+1;
+
+  months = Math.min(months,life*12);
+
+  return Math.min(base,annual*months/12);
+}
+
+function generate(){
+  const y = Number(yearSelect.value);
+  const start = yearStart(y);
+  const end = yearEnd(y);
+
+  const type = document.getElementById("scheduleType").value;
+
+  schedule = [];
+  let totalDep = 0;
+  let totalOpening = 0;
+  let totalClosing = 0;
+
+  assets.forEach(asset=>{
+    const purchase = new Date(asset.date+"T00:00:00");
+    const cost = Number(asset.cost);
+    const salvage = Number(asset.salvage);
+
+    if(purchase > end) return;
+
+    const openingDate = new Date(y,3,0);
+    const opening = purchase > openingDate
+      ? cost
+      : Math.max(salvage,cost-accumulatedAt(asset,openingDate));
+
+    let dep = 0;
+
+    if(type === "monthly"){
+      for(let m=0;m<12;m++){
+        const monthStart = new Date(y,3+m,1);
+        const monthEnd = new Date(y,4+m,0);
+        dep += depreciationForPeriod(asset,monthStart,monthEnd);
+      }
+    } else {
+      dep = depreciationForPeriod(asset,start,end);
+    }
+
+    const closing = Math.max(salvage,opening-dep);
+
+    totalDep += dep;
+    totalOpening += opening;
+    totalClosing += closing;
+
+    schedule.push({
+      name:asset.name,
+      date:asset.date,
+      opening,
+      depreciation:dep,
+      accumulated:accumulatedAt(asset,end),
+      closing
+    });
+  });
+
+  journalAmount = totalDep;
+
+  document.getElementById("assetCount").textContent = assets.length;
+
+  document.getElementById("annualTotal").textContent = money(
+    assets.reduce((sum,a)=>sum+Math.max(0,Number(a.cost)-Number(a.salvage))/Number(a.life),0)
+  );
+
+  document.getElementById("yearTotal").textContent = money(totalDep);
+  document.getElementById("closingValue").textContent = money(totalClosing);
+
+  document.getElementById("scheduleRows").innerHTML = schedule.map(a=>`
+    <tr>
+      <td>${escapeHTML(a.name)}</td>
+      <td>${escapeHTML(a.date)}</td>
+      <td>${money(a.opening)}</td>
+      <td>${money(a.depreciation)}</td>
+      <td>${money(a.accumulated)}</td>
+      <td><b>${money(a.closing)}</b></td>
+    </tr>
+  `).join("");
+
+  document.getElementById("journalRows").innerHTML = `
+    <tr>
+      <td>Depreciation Expense</td>
+      <td>${money(journalAmount)}</td>
+      <td>₹0.00</td>
+    </tr>
+    <tr>
+      <td>Accumulated Depreciation</td>
+      <td>₹0.00</td>
+      <td>${money(journalAmount)}</td>
+    </tr>
+  `;
+
+  document.getElementById("status").textContent =
+    "Schedule generated for financial year "+y+"-"+(y+1)+
+    ". Calculations are estimates using straight-line depreciation.";
+}
+
+function csvDownload(filename,rows){
+  const csv = rows.map(row=>
+    row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")
+  ).join("\n");
+
+  const blob = new Blob(["\uFEFF"+csv],{
+    type:"text/csv;charset=utf-8;"
+  });
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+function exportCSV(){
+  const rows = [
+    ["Asset","Purchase Date","Opening Value","Depreciation","Accumulated Depreciation","Closing Value"]
+  ];
+
+  schedule.forEach(a=>{
+    rows.push([
+      a.name,a.date,a.opening,a.depreciation,a.accumulated,a.closing
+    ]);
+  });
+
+  csvDownload("OpenBooks-Depreciation-Schedule.csv",rows);
+}
+
+function downloadJournal(){
+  const rows = [
+    ["Account","Debit","Credit"],
+    ["Depreciation Expense",journalAmount,0],
+    ["Accumulated Depreciation",0,journalAmount]
+  ];
+
+  csvDownload("OpenBooks-Depreciation-Journal.csv",rows);
+}
+
+generate();
+</script>
+
+</body>
+</html>
