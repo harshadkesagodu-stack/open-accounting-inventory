@@ -1,0 +1,564 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Customer Credit Control</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#142d4e;color:white;padding:23px 30px}
+header h1{margin:0;font-size:25px}
+header p{color:#cbd5e1;margin:7px 0 0}
+.container{max-width:1250px;margin:25px auto;padding:0 18px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 12px #00000008}
+h2{font-size:19px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px}
+textarea{resize:vertical}
+button{border:0;padding:11px 16px;border-radius:7px;font-weight:bold;cursor:pointer}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e2e8f0;color:#1e293b}
+.danger{background:#fee2e2;color:#991b1b}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-bottom:20px}
+.stat{background:white;padding:20px;border-radius:10px;box-shadow:0 3px 12px #00000008}
+.stat span{font-size:13px;color:#64748b}
+.stat h3{font-size:23px;margin:10px 0 0}
+.red{color:#dc2626}
+.green{color:#15803d}
+.orange{color:#c2410c}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1000px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc}
+.badge{padding:5px 8px;border-radius:5px;background:#fee2e2;color:#991b1b;font-weight:bold}
+.follow{background:#fff7ed;color:#9a3412}
+.empty{text-align:center;color:#64748b;padding:25px}
+footer{text-align:center;padding:25px;color:#64748b;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks | Customer Credit Control</h1>
+<p>Monitor overdue invoices, customer credit and collection follow-ups</p>
+</header>
+
+<div class="container">
+
+<div class="stats">
+<div class="stat">
+<span>Total Outstanding</span>
+<h3 id="total">₹0.00</h3>
+</div>
+<div class="stat">
+<span>Total Overdue</span>
+<h3 class="red" id="overdue">₹0.00</h3>
+</div>
+<div class="stat">
+<span>Invoices Overdue</span>
+<h3 class="orange" id="count">0</h3>
+</div>
+<div class="stat">
+<span>Customers With Outstanding</span>
+<h3 id="customers">0</h3>
+</div>
+</div>
+
+<div class="card">
+<h2>Add Customer Invoice</h2>
+<div class="grid">
+<div>
+<label>Customer Name</label>
+<input id="customer" placeholder="Customer / Company">
+</div>
+<div>
+<label>Invoice Number</label>
+<input id="invoice" placeholder="INV-1001">
+</div>
+<div>
+<label>Invoice Date</label>
+<input id="invdate" type="date">
+</div>
+<div>
+<label>Due Date</label>
+<input id="duedate" type="date">
+</div>
+<div>
+<label>Invoice Amount (₹)</label>
+<input id="amount" type="number" min="0" step="0.01">
+</div>
+<div>
+<label>Amount Received (₹)</label>
+<input id="received" type="number" min="0" step="0.01" value="0">
+</div>
+<div>
+<label>Credit Limit (₹)</label>
+<input id="limit" type="number" min="0" step="0.01" value="0">
+</div>
+<div>
+<label>Collection Priority</label>
+<select id="priority">
+<option>Normal</option>
+<option>High</option>
+<option>Critical</option>
+</select>
+</div>
+</div>
+<div class="actions">
+<button class="primary" onclick="addInvoice()">Add Invoice</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Collection Follow-up</h2>
+<div class="grid">
+<div>
+<label>Select Invoice</label>
+<select id="followInvoice"></select>
+</div>
+<div>
+<label>Follow-up Date</label>
+<input id="followDate" type="date">
+</div>
+<div>
+<label>Next Follow-up Date</label>
+<input id="nextDate" type="date">
+</div>
+<div>
+<label>Collection Status</label>
+<select id="followStatus">
+<option>Not Contacted</option>
+<option>Called</option>
+<option>Email Sent</option>
+<option>Promise to Pay</option>
+<option>Disputed</option>
+<option>Escalated</option>
+<option>Collected</option>
+</select>
+</div>
+</div>
+<div style="margin-top:15px">
+<label>Follow-up Notes</label>
+<textarea id="notes" rows="3" placeholder="Customer response, promised payment date, dispute details..."></textarea>
+</div>
+<div class="actions">
+<button class="primary" onclick="saveFollowup()">Save Follow-up</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Invoice Aging Summary</h2>
+<div class="tablewrap">
+<table style="min-width:600px">
+<thead>
+<tr>
+<th>Current / Not Due</th>
+<th>1–30 Days</th>
+<th>31–60 Days</th>
+<th>61–90 Days</th>
+<th>90+ Days</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="a0">₹0.00</td>
+<td id="a30">₹0.00</td>
+<td id="a60">₹0.00</td>
+<td id="a90">₹0.00</td>
+<td id="a90p" class="red">₹0.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>Customer Outstanding & Collection Tracker</h2>
+<div class="grid" style="margin-bottom:15px">
+<div>
+<label>Search Customer / Invoice</label>
+<input id="search" oninput="render()" placeholder="Search...">
+</div>
+<div>
+<label>Filter</label>
+<select id="filter" onchange="render()">
+<option value="all">All Invoices</option>
+<option value="overdue">Overdue Only</option>
+<option value="paid">Fully Paid</option>
+<option value="unpaid">Outstanding</option>
+</select>
+</div>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Customer</th>
+<th>Invoice</th>
+<th>Invoice Date</th>
+<th>Due Date</th>
+<th>Invoice Amount</th>
+<th>Received</th>
+<th>Balance</th>
+<th>Days Overdue</th>
+<th>Aging</th>
+<th>Priority</th>
+<th>Follow-up</th>
+<th>Next Follow-up</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>Follow-up History</h2>
+<div class="tablewrap">
+<table style="min-width:750px">
+<thead>
+<tr>
+<th>Customer / Invoice</th>
+<th>Follow-up Date</th>
+<th>Status</th>
+<th>Notes</th>
+<th>Next Follow-up</th>
+</tr>
+</thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+</div>
+
+<div class="actions">
+<button class="primary" onclick="exportCSV()">Export Invoice CSV</button>
+<button class="secondary" onclick="exportHistory()">Export Follow-up CSV</button>
+<button class="secondary" onclick="backup()">Backup Data JSON</button>
+<button class="secondary" onclick="restore()">Restore Data JSON</button>
+</div>
+
+<footer>OpenBooks • Customer Credit Control</footer>
+
+<script>
+const KEY="openbooks_credit_control";
+
+let invoices=[];
+let followups=[];
+
+function money(n){
+ return "₹"+Number(n).toLocaleString("en-IN",{
+ minimumFractionDigits:2,
+ maximumFractionDigits:2
+ });
+}
+
+function today(){
+ return new Date().toISOString().slice(0,10);
+}
+
+function daysOverdue(due){
+ const d=new Date(due+"T00:00:00");
+ const t=new Date(today()+"T00:00:00");
+ return Math.max(0,Math.floor((t-d)/86400000));
+}
+
+function balance(inv){
+ return Math.max(0,Number(inv.amount)-Number(inv.received));
+}
+
+function aging(days){
+ if(days<=0)return "Not Due";
+ if(days<=30)return "1–30 Days";
+ if(days<=60)return "31–60 Days";
+ if(days<=90)return "61–90 Days";
+ return "90+ Days";
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+ }[c]));
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify({invoices,followups}));
+}
+
+function load(){
+ try{
+  const data=JSON.parse(localStorage.getItem(KEY));
+  if(data){
+   invoices=data.invoices||[];
+   followups=data.followups||[];
+  }
+ }catch(e){}
+ render();
+}
+
+function addInvoice(){
+ const customer=document.getElementById("customer").value.trim();
+ const invoice=document.getElementById("invoice").value.trim();
+ const invdate=document.getElementById("invdate").value;
+ const duedate=document.getElementById("duedate").value;
+ const amount=Number(document.getElementById("amount").value);
+ const received=Number(document.getElementById("received").value);
+ const limit=Number(document.getElementById("limit").value);
+
+ if(!customer||!invoice||!invdate||!duedate||amount<=0){
+  alert("Please fill all required fields correctly.");
+  return;
+ }
+
+ if(received<0||received>amount){
+  alert("Received amount cannot be negative or exceed invoice amount.");
+  return;
+ }
+
+ if(invoices.some(i=>i.invoice.toLowerCase()===invoice.toLowerCase())){
+  alert("Invoice number already exists.");
+  return;
+ }
+
+ invoices.push({
+  id:Date.now(),
+  customer,
+  invoice,
+  invdate,
+  duedate,
+  amount,
+  received,
+  limit,
+  priority:document.getElementById("priority").value,
+  status:"Not Contacted",
+  nextDate:"",
+  notes:""
+ });
+
+ save();
+ render();
+ alert("Invoice added successfully.");
+}
+
+function saveFollowup(){
+ const id=Number(document.getElementById("followInvoice").value);
+ const inv=invoices.find(i=>i.id===id);
+
+ if(!inv){
+  alert("Select an invoice.");
+  return;
+ }
+
+ const date=document.getElementById("followDate").value;
+ const nextDate=document.getElementById("nextDate").value;
+ const status=document.getElementById("followStatus").value;
+ const notes=document.getElementById("notes").value.trim();
+
+ if(!date){
+  alert("Enter follow-up date.");
+  return;
+ }
+
+ followups.push({
+  id:Date.now(),
+  invoiceId:id,
+  customer:inv.customer,
+  invoice:inv.invoice,
+  date,
+  nextDate,
+  status,
+  notes
+ });
+
+ inv.status=status;
+ inv.nextDate=nextDate;
+ inv.notes=notes;
+
+ save();
+ render();
+ document.getElementById("notes").value="";
+ alert("Follow-up saved.");
+}
+
+function deleteInvoice(id){
+ if(!confirm("Delete this invoice and its follow-up history?"))return;
+ invoices=invoices.filter(i=>i.id!==id);
+ followups=followups.filter(f=>f.invoiceId!==id);
+ save();
+ render();
+}
+
+function render(){
+ let total=0,overdue=0,count=0;
+ let agingTotals=[0,0,0,0,0];
+ let customers=new Set();
+ let html="";
+
+ const search=document.getElementById("search").value.toLowerCase();
+ const filter=document.getElementById("filter").value;
+
+ invoices.forEach(inv=>{
+  const bal=balance(inv);
+  const days=daysOverdue(inv.duedate);
+  const isOverdue=days>0&&bal>0;
+
+  total+=bal;
+
+  if(bal>0)customers.add(inv.customer);
+
+  if(isOverdue){
+   overdue+=bal;
+   count++;
+   if(days<=30)agingTotals[1]+=bal;
+   else if(days<=60)agingTotals[2]+=bal;
+   else if(days<=90)agingTotals[3]+=bal;
+   else agingTotals[4]+=bal;
+  }else if(bal>0){
+   agingTotals[0]+=bal;
+  }
+
+  let match=(inv.customer+" "+inv.invoice).toLowerCase().includes(search);
+
+  if(filter==="overdue"&&!isOverdue)match=false;
+  if(filter==="paid"&&bal>0)match=false;
+  if(filter==="unpaid"&&bal<=0)match=false;
+
+  if(!match)return;
+
+  const latest=followups.filter(f=>f.invoiceId===inv.id)
+   .sort((a,b)=>b.date.localeCompare(a.date))[0];
+
+  html+=`<tr>
+  <td>${escapeHTML(inv.customer)}</td>
+  <td>${escapeHTML(inv.invoice)}</td>
+  <td>${inv.invdate}</td>
+  <td>${inv.duedate}</td>
+  <td>${money(inv.amount)}</td>
+  <td class="green">${money(inv.received)}</td>
+  <td class="${bal>0?"red":"green"}">${money(bal)}</td>
+  <td>${isOverdue?days:0}</td>
+  <td>${bal>0?aging(days):"Paid"}</td>
+  <td>${escapeHTML(inv.priority)}</td>
+  <td>${escapeHTML(latest?latest.status:inv.status)}</td>
+  <td>${latest?latest.nextDate:inv.nextDate||"-"}</td>
+  <td><button class="danger" onclick="deleteInvoice(${inv.id})">Delete</button></td>
+  </tr>`;
+ });
+
+ document.getElementById("total").textContent=money(total);
+ document.getElementById("overdue").textContent=money(overdue);
+ document.getElementById("count").textContent=count;
+ document.getElementById("customers").textContent=customers.size;
+
+ document.getElementById("a0").textContent=money(agingTotals[0]);
+ document.getElementById("a30").textContent=money(agingTotals[1]);
+ document.getElementById("a60").textContent=money(agingTotals[2]);
+ document.getElementById("a90").textContent=money(agingTotals[3]);
+ document.getElementById("a90p").textContent=money(agingTotals[4]);
+
+ document.getElementById("rows").innerHTML=
+ html||'<tr><td colspan="13" class="empty">No invoices found.</td></tr>';
+
+ let options='<option value="">Select invoice</option>';
+
+ invoices.forEach(inv=>{
+  options+=`<option value="${inv.id}">${escapeHTML(inv.customer)} - ${escapeHTML(inv.invoice)} (${money(balance(inv))})</option>`;
+ });
+
+ document.getElementById("followInvoice").innerHTML=options;
+
+ let hhtml="";
+ followups.slice().sort((a,b)=>b.date.localeCompare(a.date)).forEach(f=>{
+  hhtml+=`<tr>
+  <td>${escapeHTML(f.customer)} / ${escapeHTML(f.invoice)}</td>
+  <td>${f.date}</td>
+  <td>${escapeHTML(f.status)}</td>
+  <td>${escapeHTML(f.notes)}</td>
+  <td>${f.nextDate||"-"}</td>
+  </tr>`;
+ });
+
+ document.getElementById("history").innerHTML=
+ hhtml||'<tr><td colspan="5" class="empty">No follow-ups recorded.</td></tr>';
+}
+
+function downloadCSV(name,data){
+ const blob=new Blob([data],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=name;
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function exportCSV(){
+ let csv="Customer,Invoice,Invoice Date,Due Date,Invoice Amount,Received,Balance,Days Overdue,Aging,Priority,Status,Next Followup\n";
+
+ invoices.forEach(i=>{
+  csv+=`"${i.customer}","${i.invoice}",${i.invdate},${i.duedate},${i.amount},${i.received},${balance(i)},${daysOverdue(i.duedate)},"${aging(daysOverdue(i.duedate))}","${i.priority}","${i.status}",${i.nextDate}\n`;
+ });
+
+ downloadCSV("openbooks-credit-control.csv",csv);
+}
+
+function exportHistory(){
+ let csv="Customer,Invoice,Followup Date,Status,Notes,Next Followup\n";
+
+ followups.forEach(f=>{
+  csv+=`"${f.customer}","${f.invoice}",${f.date},"${f.status}","${f.notes.replace(/"/g,'""')}",${f.nextDate}\n`;
+ });
+
+ downloadCSV("openbooks-followup-history.csv",csv);
+}
+
+function backup(){
+ const blob=new Blob([JSON.stringify({invoices,followups},null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="openbooks-credit-control-backup.json";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function restore(){
+ const file=document.createElement("input");
+ file.type="file";
+ file.accept=".json";
+ file.onchange=()=>{
+  const reader=new FileReader();
+  reader.onload=()=>{
+   try{
+    const data=JSON.parse(reader.result);
+    if(!Array.isArray(data.invoices)||!Array.isArray(data.followups)){
+     alert("Invalid backup file.");
+     return;
+    }
+    invoices=data.invoices;
+    followups=data.followups;
+    save();
+    render();
+    alert("Backup restored.");
+   }catch(e){
+    alert("Unable to read backup file.");
+   }
+  };
+  reader.readAsText(file.files[0]);
+ };
+ file.click();
+}
+
+load();
+</script>
+</body>
+</html>
