@@ -1,0 +1,274 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Quality Control Register</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#172033;--muted:#718096;--primary:#2563eb;--border:#e3e9f2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+header{background:#111c35;color:white;padding:24px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#b8c7e4;font-size:13px}
+.container{max-width:1300px;margin:auto;padding:25px 4%}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.metric,.panel{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:20px}
+.metric small{color:var(--muted)}
+.metric h2{margin:12px 0 0;font-size:27px}
+.panel{margin-bottom:20px}
+.panel h3{margin:0 0 18px}
+.formgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+label{font-size:12px;font-weight:bold;color:#526078;display:block;margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d7deea;border-radius:7px;background:white;font-size:14px}
+textarea{resize:vertical}
+button{border:0;border-radius:7px;padding:11px 16px;cursor:pointer;font-weight:bold;background:var(--primary);color:white}
+.secondary{background:#e8eef9;color:#23385e}
+.danger{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.toolbar input{max-width:300px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1100px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f7f9fc;color:#64748b}
+.status{padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.Pass{background:#dcfce7;color:#15803d}
+.Fail{background:#fee2e2;color:#b91c1c}
+.Conditional{background:#fff7ed;color:#c2410c}
+.Pending{background:#e5e7eb;color:#374151}
+footer{text-align:center;padding:25px;color:#8490a5;font-size:12px}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:500px){.metrics,.formgrid{grid-template-columns:1fr}header{padding:20px}}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>OpenBooks | Quality Control Register</h1>
+<p>Inspection tracking • Defect reporting • Quality assurance</p>
+</div>
+<button class="secondary" onclick="exportCSV()">Export CSV</button>
+</header>
+
+<div class="container">
+<div class="metrics">
+<div class="metric"><small>Total Inspections</small><h2 id="total">0</h2></div>
+<div class="metric"><small>Passed</small><h2 id="passed">0</h2></div>
+<div class="metric"><small>Failed</small><h2 id="failed">0</h2></div>
+<div class="metric"><small>Rejected Quantity</small><h2 id="rejected">0</h2></div>
+</div>
+
+<div class="panel">
+<h3 id="formTitle">New Quality Inspection</h3>
+<form id="qcForm">
+<input type="hidden" id="editId">
+<div class="formgrid">
+<div><label>Inspection Number *</label><input id="inspectionNo" required placeholder="QC-1001"></div>
+<div><label>Inspection Date *</label><input type="date" id="date" required></div>
+<div><label>Product / Material *</label><input id="product" required placeholder="Product name"></div>
+<div><label>Batch / Lot Number</label><input id="batch" placeholder="BATCH-001"></div>
+<div><label>Work Order / Reference</label><input id="reference" placeholder="WO-1001"></div>
+<div><label>Inspection Type</label>
+<select id="type">
+<option>Incoming Material</option>
+<option>In-Process Production</option>
+<option>Finished Goods</option>
+<option>Final Inspection</option>
+<option>Other</option>
+</select></div>
+<div><label>Inspector</label><input id="inspector" placeholder="Inspector name"></div>
+<div><label>Supplier / Department</label><input id="source" placeholder="Supplier or department"></div>
+<div><label>Quantity Inspected *</label><input type="number" id="inspected" min="1" required></div>
+<div><label>Quantity Rejected</label><input type="number" id="rejectedQty" min="0" value="0" required></div>
+<div><label>Quality Status</label>
+<select id="status">
+<option>Pending</option>
+<option>Pass</option>
+<option>Fail</option>
+<option>Conditional</option>
+</select></div>
+<div><label>Corrective Action Status</label>
+<select id="actionStatus">
+<option>Not Required</option>
+<option>Open</option>
+<option>In Progress</option>
+<option>Completed</option>
+</select></div>
+<div style="grid-column:span 2"><label>Defect Description</label><textarea id="defect" rows="2" placeholder="Describe quality issues"></textarea></div>
+<div style="grid-column:span 2"><label>Corrective Action / Remarks</label><textarea id="action" rows="2" placeholder="Action taken or required"></textarea></div>
+</div>
+<div class="actions">
+<button type="submit" id="saveBtn">Save Inspection</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="panel">
+<h3>Inspection Register</h3>
+<div class="toolbar">
+<input id="search" placeholder="Search inspection, product, batch..." oninput="render()">
+<select id="filter" onchange="render()" style="max-width:200px">
+<option value="">All Statuses</option>
+<option>Pending</option>
+<option>Pass</option>
+<option>Fail</option>
+<option>Conditional</option>
+</select>
+<button class="secondary" onclick="exportCSV()">Download CSV</button>
+<button class="secondary" onclick="window.print()">Print</button>
+</div>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Inspection No.</th><th>Date</th><th>Product</th><th>Batch</th>
+<th>Reference</th><th>Type</th><th>Inspector</th><th>Inspected</th>
+<th>Rejected</th><th>Status</th><th>Actions</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<footer>OpenBooks Quality Control Register • Browser-based module</footer>
+
+<script>
+const KEY="openbooks_quality_control";
+let records=JSON.parse(localStorage.getItem(KEY)||"[]");
+const el=id=>document.getElementById(id);
+const save=()=>localStorage.setItem(KEY,JSON.stringify(records));
+
+function esc(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function render(){
+const q=el("search").value.toLowerCase();
+const filter=el("filter").value;
+
+el("total").textContent=records.length;
+el("passed").textContent=records.filter(x=>x.status==="Pass").length;
+el("failed").textContent=records.filter(x=>x.status==="Fail").length;
+el("rejected").textContent=records.reduce((s,x)=>s+Number(x.rejectedQty||0),0);
+
+const list=records.filter(x=>
+(!filter||x.status===filter)&&
+Object.values(x).join(" ").toLowerCase().includes(q)
+);
+
+el("rows").innerHTML=list.map(x=>`
+<tr>
+<td><b>${esc(x.inspectionNo)}</b></td>
+<td>${esc(x.date)}</td>
+<td>${esc(x.product)}</td>
+<td>${esc(x.batch)}</td>
+<td>${esc(x.reference)}</td>
+<td>${esc(x.type)}</td>
+<td>${esc(x.inspector)}</td>
+<td>${x.inspected}</td>
+<td>${x.rejectedQty}</td>
+<td><span class="status ${x.status}">${esc(x.status)}</span></td>
+<td>
+<button class="secondary" onclick="editRecord('${x.id}')">Edit</button>
+<button class="danger" onclick="deleteRecord('${x.id}')">Delete</button>
+</td>
+</tr>`).join("")||'<tr><td colspan="11">No inspection records found.</td></tr>';
+}
+
+el("qcForm").addEventListener("submit",e=>{
+e.preventDefault();
+
+const inspected=Number(el("inspected").value);
+const rejectedQty=Number(el("rejectedQty").value);
+
+if(rejectedQty>inspected){
+alert("Rejected quantity cannot exceed inspected quantity.");
+return;
+}
+
+const record={
+id:el("editId").value||Date.now().toString(),
+inspectionNo:el("inspectionNo").value.trim(),
+date:el("date").value,
+product:el("product").value.trim(),
+batch:el("batch").value.trim(),
+reference:el("reference").value.trim(),
+type:el("type").value,
+inspector:el("inspector").value.trim(),
+source:el("source").value.trim(),
+inspected,
+rejectedQty,
+status:el("status").value,
+actionStatus:el("actionStatus").value,
+defect:el("defect").value.trim(),
+action:el("action").value.trim()
+};
+
+if(records.some(x=>x.inspectionNo===record.inspectionNo&&x.id!==record.id)){
+alert("Inspection Number already exists.");
+return;
+}
+
+if(rejectedQty===inspected&&inspected>0&&record.status==="Pass"){
+alert("All inspected items are rejected. Please review the inspection status.");
+return;
+}
+
+const index=records.findIndex(x=>x.id===record.id);
+if(index>=0)records[index]=record;
+else records.unshift(record);
+
+save();
+render();
+resetForm();
+});
+
+function editRecord(id){
+const x=records.find(x=>x.id===id);
+if(!x)return;
+Object.keys(x).forEach(k=>{if(el(k))el(k).value=x[k]});
+el("editId").value=x.id;
+el("formTitle").textContent="Edit Quality Inspection";
+el("saveBtn").textContent="Update Inspection";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteRecord(id){
+if(confirm("Delete this inspection record?")){
+records=records.filter(x=>x.id!==id);
+save();
+render();
+}
+}
+
+function resetForm(){
+el("qcForm").reset();
+el("editId").value="";
+el("rejectedQty").value=0;
+el("formTitle").textContent="New Quality Inspection";
+el("saveBtn").textContent="Save Inspection";
+}
+
+function exportCSV(){
+if(!records.length){alert("No records to export.");return;}
+const keys=["inspectionNo","date","product","batch","reference","type","inspector","source","inspected","rejectedQty","status","actionStatus","defect","action"];
+const headers=["Inspection Number","Date","Product","Batch","Reference","Inspection Type","Inspector","Supplier/Department","Inspected Qty","Rejected Qty","Status","Corrective Action Status","Defect","Corrective Action"];
+const csv=[headers,...records.map(x=>keys.map(k=>x[k]??""))]
+.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+const a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="OpenBooks_Quality_Control.csv";
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+render();
+</script>
+</body>
+</html>
