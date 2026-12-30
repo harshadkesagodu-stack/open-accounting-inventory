@@ -1,0 +1,419 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Inventory Reorder Planner</title>
+<style>
+:root {
+  --primary:#2563eb;
+  --bg:#f1f5f9;
+  --card:#ffffff;
+  --text:#1e293b;
+  --muted:#64748b;
+  --border:#e2e8f0;
+  --danger:#dc2626;
+  --success:#15803d;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+header {
+  background:#0f172a;
+  color:white;
+  padding:22px;
+}
+header h1 {margin:0;font-size:24px}
+header p {margin:7px 0 0;color:#cbd5e1}
+.container {max-width:1200px;margin:auto;padding:20px}
+.cards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:15px;
+  margin-bottom:20px;
+}
+.card {
+  background:var(--card);
+  padding:20px;
+  border-radius:12px;
+  box-shadow:0 2px 7px #00000008;
+}
+.card small {color:var(--muted)}
+.card h2 {margin:10px 0 0;font-size:28px}
+.panel {
+  background:white;
+  padding:20px;
+  border-radius:12px;
+  margin-bottom:20px;
+}
+.panel h3 {margin-top:0}
+.form-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:12px;
+}
+label {font-size:13px;color:var(--muted)}
+input {
+  display:block;
+  width:100%;
+  padding:11px;
+  margin-top:6px;
+  border:1px solid var(--border);
+  border-radius:7px;
+  font-size:14px;
+}
+button {
+  border:0;
+  padding:11px 16px;
+  border-radius:7px;
+  background:var(--primary);
+  color:white;
+  cursor:pointer;
+  margin-top:12px;
+}
+button.secondary {background:#475569}
+button.danger {background:#dc2626}
+.actions {display:flex;gap:8px;flex-wrap:wrap}
+.search {max-width:350px;margin-bottom:15px}
+.table-wrap {overflow-x:auto}
+table {width:100%;border-collapse:collapse;min-width:850px}
+th,td {padding:12px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
+th {background:#f8fafc;color:#475569}
+.badge {
+  padding:5px 9px;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:bold;
+}
+.low {background:#fee2e2;color:#991b1b}
+.ok {background:#dcfce7;color:#166534}
+.zero {background:#fef3c7;color:#92400e}
+.empty {text-align:center;padding:25px;color:var(--muted)}
+footer {text-align:center;padding:20px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📦 OpenBooks Inventory Reorder Planner</h1>
+  <p>Low-stock alerts, reorder quantities and replenishment planning</p>
+</header>
+
+<div class="container">
+
+  <div class="cards">
+    <div class="card">
+      <small>Total Products</small>
+      <h2 id="totalProducts">0</h2>
+    </div>
+    <div class="card">
+      <small>Products Below Reorder Level</small>
+      <h2 id="lowStock">0</h2>
+    </div>
+    <div class="card">
+      <small>Out of Stock</small>
+      <h2 id="outStock">0</h2>
+    </div>
+    <div class="card">
+      <small>Total Suggested Units</small>
+      <h2 id="reorderUnits">0</h2>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Add / Update Product</h3>
+    <form id="productForm">
+      <input type="hidden" id="editId">
+
+      <div class="form-grid">
+        <div>
+          <label>Product Name *</label>
+          <input id="productName" required placeholder="e.g. Paper Cups">
+        </div>
+        <div>
+          <label>SKU / Barcode</label>
+          <input id="sku" placeholder="SKU001">
+        </div>
+        <div>
+          <label>Supplier</label>
+          <input id="supplier" placeholder="Supplier name">
+        </div>
+        <div>
+          <label>Current Stock *</label>
+          <input id="currentStock" type="number" min="0" step="any" required>
+        </div>
+        <div>
+          <label>Reorder Level *</label>
+          <input id="reorderLevel" type="number" min="0" step="any" required>
+        </div>
+        <div>
+          <label>Target Stock *</label>
+          <input id="targetStock" type="number" min="0" step="any" required>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="saveBtn">Save Product</button>
+        <button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h3>Reorder Report</h3>
+    <input class="search" id="search" placeholder="Search product, SKU or supplier...">
+
+    <div class="actions">
+      <button onclick="exportCSV()">Export CSV</button>
+      <button class="secondary" onclick="loadDemo()">Load Demo Data</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>SKU</th>
+            <th>Supplier</th>
+            <th>Stock</th>
+            <th>Reorder Level</th>
+            <th>Target Stock</th>
+            <th>Suggested Qty</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="productTable"></tbody>
+      </table>
+    </div>
+    <div id="emptyMessage" class="empty">No products added yet.</div>
+  </div>
+
+</div>
+
+<footer>
+  OpenBooks Inventory Reorder Planner · Standalone module · Data saved in this browser
+</footer>
+
+<script>
+const STORAGE_KEY = "openbooks_reorder_planner";
+
+let products = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+const form = document.getElementById("productForm");
+const table = document.getElementById("productTable");
+const search = document.getElementById("search");
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+  render();
+}
+
+function statusOf(p) {
+  if (Number(p.stock) <= 0) return "Out of Stock";
+  if (Number(p.stock) <= Number(p.reorder)) return "Reorder";
+  return "In Stock";
+}
+
+function suggestedQty(p) {
+  if (statusOf(p) === "In Stock") return 0;
+  return Math.max(0, Number(p.target) - Number(p.stock));
+}
+
+function render() {
+  document.getElementById("totalProducts").textContent = products.length;
+
+  const low = products.filter(p => statusOf(p) === "Reorder");
+  const out = products.filter(p => statusOf(p) === "Out of Stock");
+
+  document.getElementById("lowStock").textContent = low.length;
+  document.getElementById("outStock").textContent = out.length;
+
+  const units = products.reduce((sum,p) => sum + suggestedQty(p),0);
+  document.getElementById("reorderUnits").textContent = units;
+
+  const query = search.value.toLowerCase().trim();
+
+  const filtered = products.filter(p =>
+    p.name.toLowerCase().includes(query) ||
+    (p.sku || "").toLowerCase().includes(query) ||
+    (p.supplier || "").toLowerCase().includes(query)
+  );
+
+  table.innerHTML = "";
+
+  filtered.forEach(p => {
+    const status = statusOf(p);
+    let badgeClass = "ok";
+
+    if (status === "Reorder") badgeClass = "low";
+    if (status === "Out of Stock") badgeClass = "zero";
+
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td>${escapeHTML(p.name)}</td>
+      <td>${escapeHTML(p.sku || "-")}</td>
+      <td>${escapeHTML(p.supplier || "-")}</td>
+      <td>${p.stock}</td>
+      <td>${p.reorder}</td>
+      <td>${p.target}</td>
+      <td><strong>${suggestedQty(p)}</strong></td>
+      <td><span class="badge ${badgeClass}">${status}</span></td>
+      <td>
+        <button onclick="editProduct('${p.id}')">Edit</button>
+        <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button>
+      </td>
+    `;
+
+    table.appendChild(tr);
+  });
+
+  document.getElementById("emptyMessage").style.display =
+    filtered.length ? "none" : "block";
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[char]));
+}
+
+form.addEventListener("submit", function(e) {
+  e.preventDefault();
+
+  const name = document.getElementById("productName").value.trim();
+  const sku = document.getElementById("sku").value.trim();
+  const supplier = document.getElementById("supplier").value.trim();
+  const stock = Number(document.getElementById("currentStock").value);
+  const reorder = Number(document.getElementById("reorderLevel").value);
+  const target = Number(document.getElementById("targetStock").value);
+  const editId = document.getElementById("editId").value;
+
+  if (!name || stock < 0 || reorder < 0 || target < 0) {
+    alert("Please enter valid product details.");
+    return;
+  }
+
+  if (target < reorder) {
+    alert("Target stock should be equal to or greater than reorder level.");
+    return;
+  }
+
+  const product = {
+    id: editId || Date.now().toString(),
+    name, sku, supplier, stock, reorder, target
+  };
+
+  if (editId) {
+    products = products.map(p => p.id === editId ? product : p);
+  } else {
+    products.push(product);
+  }
+
+  saveData();
+  resetForm();
+});
+
+function editProduct(id) {
+  const p = products.find(p => p.id === id);
+  if (!p) return;
+
+  document.getElementById("editId").value = p.id;
+  document.getElementById("productName").value = p.name;
+  document.getElementById("sku").value = p.sku || "";
+  document.getElementById("supplier").value = p.supplier || "";
+  document.getElementById("currentStock").value = p.stock;
+  document.getElementById("reorderLevel").value = p.reorder;
+  document.getElementById("targetStock").value = p.target;
+
+  document.getElementById("saveBtn").textContent = "Update Product";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteProduct(id) {
+  if (!confirm("Delete this product from the reorder planner?")) return;
+  products = products.filter(p => p.id !== id);
+  saveData();
+}
+
+function resetForm() {
+  form.reset();
+  document.getElementById("editId").value = "";
+  document.getElementById("saveBtn").textContent = "Save Product";
+}
+
+function exportCSV() {
+  const rows = [
+    ["Product","SKU","Supplier","Current Stock","Reorder Level","Target Stock","Suggested Quantity","Status"],
+    ...products.map(p => [
+      p.name,p.sku,p.supplier,p.stock,p.reorder,p.target,
+      suggestedQty(p),statusOf(p)
+    ])
+  ];
+
+  const csv = rows.map(row =>
+    row.map(value => '"' + String(value ?? "").replace(/"/g,'""') + '"').join(",")
+  ).join("\n");
+
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "openbooks-reorder-report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function loadDemo() {
+  if (!confirm("Add demo products to your planner?")) return;
+
+  products.push(
+    {
+      id:Date.now().toString(),
+      name:"Paper Cups",
+      sku:"PC001",
+      supplier:"ABC Packaging",
+      stock:120,
+      reorder:150,
+      target:500
+    },
+    {
+      id:(Date.now()+1).toString(),
+      name:"Frozen Yogurt Mix",
+      sku:"FY001",
+      supplier:"Dairy Supplier",
+      stock:20,
+      reorder:25,
+      target:100
+    },
+    {
+      id:(Date.now()+2).toString(),
+      name:"Plastic Spoons",
+      sku:"PS001",
+      supplier:"ABC Packaging",
+      stock:400,
+      reorder:100,
+      target:300
+    }
+  );
+
+  saveData();
+}
+
+search.addEventListener("input", render);
+
+render();
+</script>
+
+</body>
+</html>
