@@ -1,0 +1,365 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Customer Aging</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#0f172a;color:white;padding:22px}
+header h1{margin:0;font-size:25px}
+header p{color:#cbd5e1;margin-bottom:0}
+.container{max-width:1200px;margin:auto;padding:20px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 12px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.metric small{color:#64748b}
+.metric h2{margin:12px 0;font-size:25px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+label{display:block;font-size:13px;margin-bottom:6px}
+input,button{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px}
+button{background:#2563eb;color:white;border:none;cursor:pointer}
+button:hover{background:#1d4ed8}
+.actions{display:flex;gap:10px;margin-top:15px}
+.actions button{width:auto}
+.secondary{background:#475569}
+.danger{background:#dc2626}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc}
+.badge{padding:5px 9px;border-radius:20px;font-size:12px;background:#dcfce7;color:#166534}
+.overdue{background:#fee2e2;color:#991b1b}
+.warning{background:#fef3c7;color:#92400e}
+.search{max-width:350px;margin-bottom:15px}
+.note{color:#64748b;font-size:13px}
+footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
+@media print{button,.formcard,.search{display:none}body{background:white}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Customer Aging & Receivables Dashboard</p>
+</header>
+
+<div class="container">
+
+<div class="grid">
+<div class="card metric">
+<small>Total Receivables</small>
+<h2 id="total">₹0</h2>
+</div>
+<div class="card metric">
+<small>Overdue Amount</small>
+<h2 id="overdue">₹0</h2>
+</div>
+<div class="card metric">
+<small>Due Within 7 Days</small>
+<h2 id="dueSoon">₹0</h2>
+</div>
+<div class="card metric">
+<small>Unpaid Invoices</small>
+<h2 id="count">0</h2>
+</div>
+</div>
+
+<div class="card formcard">
+<h3>Add Customer Invoice</h3>
+<form id="invoiceForm">
+<div class="formgrid">
+<div>
+<label>Customer Name</label>
+<input id="customer" required>
+</div>
+<div>
+<label>Invoice Number</label>
+<input id="invoice" required>
+</div>
+<div>
+<label>Invoice Date</label>
+<input type="date" id="invoiceDate" required>
+</div>
+<div>
+<label>Due Date</label>
+<input type="date" id="dueDate" required>
+</div>
+<div>
+<label>Invoice Amount (₹)</label>
+<input type="number" id="amount" min="0.01" step="0.01" required>
+</div>
+<div>
+<label>Amount Received (₹)</label>
+<input type="number" id="received" min="0" step="0.01" value="0" required>
+</div>
+</div>
+<div class="actions">
+<button type="submit">Save Invoice</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear</button>
+</div>
+</form>
+</div>
+
+<div class="card">
+<h3>Receivables Aging Summary</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Not Due</th>
+<th>1–30 Days</th>
+<th>31–60 Days</th>
+<th>61–90 Days</th>
+<th>90+ Days</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="b0">₹0</td>
+<td id="b1">₹0</td>
+<td id="b2">₹0</td>
+<td id="b3">₹0</td>
+<td id="b4">₹0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>Customer Receivables</h3>
+<input id="search" class="search" placeholder="Search customer or invoice...">
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Customer</th>
+<th>Invoice</th>
+<th>Invoice Date</th>
+<th>Due Date</th>
+<th>Invoice Amount</th>
+<th>Received</th>
+<th>Balance</th>
+<th>Overdue Days</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+<div class="actions">
+<button onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print Report</button>
+</div>
+</div>
+
+<div class="card">
+<h3>Customer Follow-Up Priority</h3>
+<p class="note">Customers with the longest overdue balances are listed first.</p>
+<div id="followups"></div>
+</div>
+
+</div>
+
+<footer>OpenBooks Customer Aging • Browser Local Storage</footer>
+
+<script>
+const KEY="openbooks_customer_aging";
+let invoices=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+const money=n=>"₹"+Number(n).toLocaleString("en-IN",{
+ minimumFractionDigits:2,maximumFractionDigits:2
+});
+
+function today(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function daysBetween(a,b){
+ return Math.floor((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000);
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(invoices));
+ render();
+}
+
+function render(){
+ const now=today();
+ let total=0,overdue=0,dueSoon=0,count=0;
+ let buckets=[0,0,0,0,0];
+ let customerTotals={};
+
+ invoices.forEach(i=>{
+  const balance=Math.max(0,Number(i.amount)-Number(i.received));
+  if(balance<=0)return;
+
+  count++;
+  total+=balance;
+
+  const days=daysBetween(i.dueDate,now);
+
+  if(days>0)overdue+=balance;
+  if(days>=0&&days<=7)dueSoon+=balance;
+
+  if(days<=0)buckets[0]+=balance;
+  else if(days<=30)buckets[1]+=balance;
+  else if(days<=60)buckets[2]+=balance;
+  else if(days<=90)buckets[3]+=balance;
+  else buckets[4]+=balance;
+
+  if(!customerTotals[i.customer]){
+   customerTotals[i.customer]={amount:0,overdue:0,maxDays:0};
+  }
+
+  customerTotals[i.customer].amount+=balance;
+
+  if(days>0){
+   customerTotals[i.customer].overdue+=balance;
+   customerTotals[i.customer].maxDays=Math.max(days,customerTotals[i.customer].maxDays);
+  }
+ });
+
+ document.getElementById("total").textContent=money(total);
+ document.getElementById("overdue").textContent=money(overdue);
+ document.getElementById("dueSoon").textContent=money(dueSoon);
+ document.getElementById("count").textContent=count;
+
+ buckets.forEach((v,i)=>{
+  document.getElementById("b"+i).textContent=money(v);
+ });
+
+ const search=document.getElementById("search").value.toLowerCase();
+ const tbody=document.getElementById("table");
+ tbody.innerHTML="";
+
+ invoices.forEach((i,index)=>{
+  if(!i.customer.toLowerCase().includes(search)&&
+     !i.invoice.toLowerCase().includes(search))return;
+
+  const balance=Math.max(0,Number(i.amount)-Number(i.received));
+  const days=daysBetween(i.dueDate,now);
+
+  let status="Not Due",css="badge";
+  if(balance<=0)status="Paid";
+  else if(days>0){status="Overdue";css="badge overdue";}
+  else if(days>=-7){status="Due Soon";css="badge warning";}
+
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${escapeHTML(i.customer)}</td>
+   <td>${escapeHTML(i.invoice)}</td>
+   <td>${i.invoiceDate}</td>
+   <td>${i.dueDate}</td>
+   <td>${money(i.amount)}</td>
+   <td>${money(i.received)}</td>
+   <td>${money(balance)}</td>
+   <td>${days>0?days:0}</td>
+   <td><span class="${css}">${status}</span></td>
+   <td>
+    <button onclick="editInvoice(${index})">Edit</button>
+    <button class="danger" onclick="deleteInvoice(${index})">Delete</button>
+   </td>`;
+  tbody.appendChild(tr);
+ });
+
+ const followups=document.getElementById("followups");
+ followups.innerHTML="";
+
+ Object.entries(customerTotals)
+ .filter(([name,data])=>data.overdue>0)
+ .sort((a,b)=>b[1].maxDays-a[1].maxDays)
+ .forEach(([name,data])=>{
+  const div=document.createElement("div");
+  div.style.padding="12px";
+  div.style.borderBottom="1px solid #e2e8f0";
+  div.innerHTML=`
+   <strong>${escapeHTML(name)}</strong>
+   <br>Overdue: ${money(data.overdue)}
+   <br>Oldest overdue: ${data.maxDays} days`;
+  followups.appendChild(div);
+ });
+}
+
+document.getElementById("invoiceForm").addEventListener("submit",e=>{
+ e.preventDefault();
+
+ const item={
+  customer:document.getElementById("customer").value.trim(),
+  invoice:document.getElementById("invoice").value.trim(),
+  invoiceDate:document.getElementById("invoiceDate").value,
+  dueDate:document.getElementById("dueDate").value,
+  amount:Number(document.getElementById("amount").value),
+  received:Number(document.getElementById("received").value)
+ };
+
+ if(item.amount<=0||item.received<0||item.received>item.amount){
+  alert("Please check invoice amount and received amount.");
+  return;
+ }
+
+ invoices.push(item);
+ save();
+ resetForm();
+});
+
+function editInvoice(index){
+ const i=invoices[index];
+ document.getElementById("customer").value=i.customer;
+ document.getElementById("invoice").value=i.invoice;
+ document.getElementById("invoiceDate").value=i.invoiceDate;
+ document.getElementById("dueDate").value=i.dueDate;
+ document.getElementById("amount").value=i.amount;
+ document.getElementById("received").value=i.received;
+ invoices.splice(index,1);
+ save();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteInvoice(index){
+ if(confirm("Delete this invoice?")){
+  invoices.splice(index,1);
+  save();
+ }
+}
+
+function resetForm(){
+ document.getElementById("invoiceForm").reset();
+ document.getElementById("received").value=0;
+}
+
+document.getElementById("search").addEventListener("input",render);
+
+function exportCSV(){
+ const rows=[["Customer","Invoice","Invoice Date","Due Date","Amount","Received","Balance","Overdue Days"]];
+
+ invoices.forEach(i=>{
+  const balance=Math.max(0,i.amount-i.received);
+  const days=daysBetween(i.dueDate,today());
+  rows.push([i.customer,i.invoice,i.invoiceDate,i.dueDate,i.amount,i.received,balance,days>0?days:0]);
+ });
+
+ const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="customer-aging.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+render();
+</script>
+</body>
+</html>
