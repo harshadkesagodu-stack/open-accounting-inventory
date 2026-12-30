@@ -1,0 +1,254 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Business Dashboard</title>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#f3f6fa;
+    color:#1e293b;
+}
+
+header {
+    background:#142b4a;
+    color:white;
+    padding:25px 7%;
+}
+
+header h1 { margin:0; }
+header p { color:#b9cce4; }
+
+.container {
+    max-width:1100px;
+    margin:30px auto;
+    padding:0 20px;
+}
+
+.cards {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+}
+
+.card,.panel {
+    background:white;
+    padding:24px;
+    border-radius:12px;
+    margin-bottom:25px;
+    box-shadow:0 3px 12px #00000008;
+}
+
+.card p { color:#64748b; }
+.card h2 { color:#147d4b; }
+
+.loss { color:#c0392b !important; }
+
+nav {
+    display:flex;
+    flex-wrap:wrap;
+    gap:15px;
+    margin:25px 0;
+}
+
+nav a {
+    background:#176b45;
+    color:white;
+    padding:14px 22px;
+    text-decoration:none;
+    border-radius:8px;
+}
+
+nav a:hover { background:#105535; }
+
+table {
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td {
+    text-align:left;
+    padding:14px;
+    border-bottom:1px solid #e2e8f0;
+}
+
+th { background:#f1f5f9; }
+
+footer {
+    text-align:center;
+    padding:25px;
+    color:#64748b;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Business Accounting Dashboard</p>
+</header>
+
+<main class="container">
+
+<h2>Business Overview</h2>
+<p id="updated">Dashboard summary</p>
+
+<nav>
+<a href="sales.html">+ Record Sales</a>
+<a href="index.html">+ Record Expense</a>
+</nav>
+
+<section class="cards">
+
+<div class="card">
+<p>Total Sales</p>
+<h2 id="sales">₹0.00</h2>
+<small id="salesCount">0 records</small>
+</div>
+
+<div class="card">
+<p>Total Expenses</p>
+<h2 id="expenses">₹0.00</h2>
+<small id="expenseCount">0 records</small>
+</div>
+
+<div class="card">
+<p>Operating Profit / Loss</p>
+<h2 id="profit">₹0.00</h2>
+<small>Sales minus recorded expenses</small>
+</div>
+
+<div class="card">
+<p>This Month's Sales</p>
+<h2 id="monthSales">₹0.00</h2>
+</div>
+
+<div class="card">
+<p>This Month's Expenses</p>
+<h2 id="monthExpenses">₹0.00</h2>
+</div>
+
+<div class="card">
+<p>This Month's Result</p>
+<h2 id="monthProfit">₹0.00</h2>
+</div>
+
+</section>
+
+<section class="panel">
+<h2>Financial Summary</h2>
+
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Amount</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recorded Sales</td>
+<td id="tSales">₹0.00</td>
+</tr>
+<tr>
+<td>Recorded Expenses</td>
+<td id="tExpenses">₹0.00</td>
+</tr>
+<tr>
+<td>Difference</td>
+<td id="tProfit">₹0.00</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Note: This is a basic management summary, not a complete
+accounting Profit & Loss statement.
+</p>
+</section>
+
+</main>
+
+<footer>
+OpenBooks | Open Source Accounting Project
+</footer>
+
+<script>
+
+const sales = JSON.parse(
+localStorage.getItem("openbooks_sales") || "[]"
+);
+
+const expenses = JSON.parse(
+localStorage.getItem("openbooks_expenses") || "[]"
+);
+
+function money(n) {
+return "₹" + Number(n).toLocaleString("en-IN", {
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function sum(records, field) {
+return records.reduce(
+(total, record) => total + Number(record[field] || 0),
+0
+);
+}
+
+const totalSales = sum(sales,"net");
+const totalExpenses = sum(expenses,"amount");
+const profit = totalSales-totalExpenses;
+
+const month = new Date().toISOString().slice(0,7);
+
+const monthlySales = sum(
+sales.filter(s=>s.date.startsWith(month)),
+"net"
+);
+
+const monthlyExpenses = sum(
+expenses.filter(e=>e.date.startsWith(month)),
+"amount"
+);
+
+const monthlyProfit = monthlySales-monthlyExpenses;
+
+document.getElementById("sales").textContent=money(totalSales);
+document.getElementById("expenses").textContent=money(totalExpenses);
+document.getElementById("profit").textContent=money(profit);
+
+document.getElementById("salesCount").textContent=sales.length+" records";
+document.getElementById("expenseCount").textContent=expenses.length+" records";
+
+document.getElementById("monthSales").textContent=money(monthlySales);
+document.getElementById("monthExpenses").textContent=money(monthlyExpenses);
+document.getElementById("monthProfit").textContent=money(monthlyProfit);
+
+document.getElementById("tSales").textContent=money(totalSales);
+document.getElementById("tExpenses").textContent=money(totalExpenses);
+document.getElementById("tProfit").textContent=money(profit);
+
+if(profit<0){
+document.getElementById("profit").className="loss";
+}
+
+if(monthlyProfit<0){
+document.getElementById("monthProfit").className="loss";
+}
+
+document.getElementById("updated").textContent=
+"Updated: "+new Date().toLocaleString("en-IN");
+
+</script>
+
+</body>
+</html>
