@@ -1,0 +1,387 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenBooks - Goods Received Note</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#0f172a;color:white;padding:22px}
+header h1{margin:0}
+header p{color:#cbd5e1}
+.container{max-width:1200px;margin:auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.card,.panel{background:white;padding:20px;border-radius:12px;box-shadow:0 3px 10px #0001}
+.card small{color:#64748b}
+.card h2{margin:10px 0;color:#2563eb}
+.panel{margin-top:20px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+label{font-size:13px;font-weight:bold}
+input,select{width:100%;padding:11px;margin-top:7px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:10px 15px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+.primary{background:#2563eb;color:white}
+.green{background:#059669;color:white}
+.red{background:#fee2e2;color:#991b1b}
+.gray{background:#e2e8f0;color:#1e293b}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.tablewrap{overflow-x:auto}
+table{width:100%;min-width:950px;border-collapse:collapse}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc}
+.items{grid-column:1/-1}
+.itemrow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:10px}
+.notice{background:#eff6ff;color:#1d4ed8;padding:12px;border-radius:8px}
+footer{text-align:center;color:#64748b;padding:25px}
+@media(max-width:650px){.itemrow{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks | Goods Received Note</h1>
+<p>Goods Receipt & Delivery Inspection Register</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="card"><small>Total GRNs</small><h2 id="total">0</h2></div>
+<div class="card"><small>Received Quantity</small><h2 id="received">0</h2></div>
+<div class="card"><small>Rejected Quantity</small><h2 id="rejected">0</h2></div>
+<div class="card"><small>Pending Inspection</small><h2 id="pending">0</h2></div>
+</div>
+
+<div class="panel">
+<h2>Create Goods Received Note</h2>
+
+<form id="grnForm">
+
+<label>GRN Number
+<input id="grnNo" required>
+</label>
+
+<label>Receipt Date
+<input id="date" type="date" required>
+</label>
+
+<label>Purchase Order Number
+<input id="poNo" placeholder="PO-2026-000001">
+</label>
+
+<label>Supplier Name
+<input id="supplier" required>
+</label>
+
+<label>Supplier Invoice Number
+<input id="invoice" placeholder="Supplier invoice reference">
+</label>
+
+<label>Delivery Challan Number
+<input id="challan" placeholder="Delivery challan">
+</label>
+
+<label>Received By
+<input id="receiver" placeholder="Staff name">
+</label>
+
+<label>Inspection Status
+<select id="inspection">
+<option>Pending Inspection</option>
+<option>Accepted</option>
+<option>Partially Accepted</option>
+<option>Rejected</option>
+</select>
+</label>
+
+<div class="items">
+<h3>Received Items</h3>
+<div id="itemRows"></div>
+<button type="button" class="gray" onclick="addItem()">+ Add Item</button>
+</div>
+
+<label>Warehouse / Branch
+<input id="warehouse" placeholder="Main warehouse">
+</label>
+
+<label>Remarks
+<input id="remarks" placeholder="Shortage, damaged goods etc.">
+</label>
+
+<div>
+<button class="primary" type="submit">Save GRN</button>
+<button class="gray" type="button" onclick="resetForm()">Clear</button>
+</div>
+
+</form>
+</div>
+
+<div class="panel">
+<h2>Goods Receipt Register</h2>
+
+<div class="toolbar">
+<input id="search" placeholder="Search GRN / supplier / PO" style="max-width:280px">
+<select id="filter" style="max-width:220px">
+<option value="All">All Statuses</option>
+<option>Pending Inspection</option>
+<option>Accepted</option>
+<option>Partially Accepted</option>
+<option>Rejected</option>
+</select>
+<button class="green" onclick="exportCSV()">Export CSV</button>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>GRN</th>
+<th>Date</th>
+<th>PO Number</th>
+<th>Supplier</th>
+<th>Items</th>
+<th>Received</th>
+<th>Rejected</th>
+<th>Inspection</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<h2>Receipt Item Details</h2>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>GRN</th>
+<th>Item</th>
+<th>Ordered Qty</th>
+<th>Received Qty</th>
+<th>Accepted Qty</th>
+<th>Rejected Qty</th>
+<th>Pending Qty</th>
+<th>Remarks</th>
+</tr>
+</thead>
+<tbody id="details"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<footer>OpenBooks Goods Received Note Management</footer>
+
+<script>
+const KEY="openbooks_goods_received";
+let records=[];
+
+try{
+  records=JSON.parse(localStorage.getItem(KEY)||"[]");
+}catch(e){records=[]}
+
+function safe(v){
+  return String(v??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(records));
+}
+
+function newGRN(){
+  return "GRN-"+new Date().getFullYear()+"-"+String(Date.now()).slice(-6);
+}
+
+document.getElementById("grnNo").value=newGRN();
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+
+function addItem(name="",ordered=0,received=0,accepted=0,remarks=""){
+  const div=document.createElement("div");
+  div.className="itemrow";
+  div.innerHTML=`
+    <input class="iname" placeholder="Item name" value="${safe(name)}" required>
+    <input class="ordered" type="number" min="0" step="0.01" value="${ordered}" placeholder="Ordered">
+    <input class="received" type="number" min="0" step="0.01" value="${received}" placeholder="Received">
+    <input class="accepted" type="number" min="0" step="0.01" value="${accepted}" placeholder="Accepted">
+    <input class="remarks" placeholder="Remarks" value="${safe(remarks)}">
+    <button type="button" class="red" onclick="this.parentElement.remove()">X</button>
+  `;
+  document.getElementById("itemRows").appendChild(div);
+}
+
+function getItems(){
+  return [...document.querySelectorAll(".itemrow")].map(r=>{
+    const ordered=Number(r.querySelector(".ordered").value)||0;
+    const received=Number(r.querySelector(".received").value)||0;
+    const accepted=Number(r.querySelector(".accepted").value)||0;
+
+    return {
+      name:r.querySelector(".iname").value.trim(),
+      ordered,
+      received,
+      accepted,
+      rejected:received-accepted,
+      pending:Math.max(0,ordered-received),
+      remarks:r.querySelector(".remarks").value.trim()
+    };
+  });
+}
+
+document.getElementById("grnForm").addEventListener("submit",function(e){
+  e.preventDefault();
+
+  const items=getItems();
+
+  if(!items.length){
+    alert("Add at least one item.");
+    return;
+  }
+
+  if(items.some(i=>
+    !i.name||i.ordered<0||i.received<0||i.accepted<0||
+    i.accepted>i.received||i.received>i.ordered
+  )){
+    alert("Check quantities. Accepted cannot exceed received, and received cannot exceed ordered.");
+    return;
+  }
+
+  const record={
+    id:Date.now().toString(),
+    grnNo:document.getElementById("grnNo").value.trim(),
+    date:document.getElementById("date").value,
+    poNo:document.getElementById("poNo").value.trim(),
+    supplier:document.getElementById("supplier").value.trim(),
+    invoice:document.getElementById("invoice").value.trim(),
+    challan:document.getElementById("challan").value.trim(),
+    receiver:document.getElementById("receiver").value.trim(),
+    inspection:document.getElementById("inspection").value,
+    warehouse:document.getElementById("warehouse").value.trim(),
+    remarks:document.getElementById("remarks").value.trim(),
+    items
+  };
+
+  if(records.some(r=>r.grnNo.toLowerCase()===record.grnNo.toLowerCase())){
+    alert("GRN number already exists.");
+    return;
+  }
+
+  records.push(record);
+  save();
+  render();
+  resetForm();
+  alert("GRN saved successfully.");
+});
+
+function resetForm(){
+  document.getElementById("grnForm").reset();
+  document.getElementById("itemRows").innerHTML="";
+  document.getElementById("grnNo").value=newGRN();
+  document.getElementById("date").value=new Date().toISOString().slice(0,10);
+  addItem();
+}
+
+function deleteRecord(id){
+  if(confirm("Delete this GRN record?")){
+    records=records.filter(r=>r.id!==id);
+    save();
+    render();
+  }
+}
+
+function render(){
+  const q=document.getElementById("search").value.toLowerCase();
+  const f=document.getElementById("filter").value;
+
+  const filtered=records.filter(r=>
+    (r.grnNo.toLowerCase().includes(q)||
+     r.supplier.toLowerCase().includes(q)||
+     r.poNo.toLowerCase().includes(q))&&
+    (f==="All"||r.inspection===f)
+  );
+
+  const allItems=records.flatMap(r=>r.items);
+
+  document.getElementById("total").textContent=records.length;
+  document.getElementById("received").textContent=
+    allItems.reduce((s,i)=>s+i.received,0);
+  document.getElementById("rejected").textContent=
+    allItems.reduce((s,i)=>s+i.rejected,0);
+  document.getElementById("pending").textContent=
+    records.filter(r=>r.inspection==="Pending Inspection").length;
+
+  document.getElementById("rows").innerHTML=filtered.map(r=>`
+    <tr>
+      <td><b>${safe(r.grnNo)}</b></td>
+      <td>${safe(r.date)}</td>
+      <td>${safe(r.poNo)}</td>
+      <td>${safe(r.supplier)}</td>
+      <td>${r.items.length}</td>
+      <td>${r.items.reduce((s,i)=>s+i.received,0)}</td>
+      <td>${r.items.reduce((s,i)=>s+i.rejected,0)}</td>
+      <td>${safe(r.inspection)}</td>
+      <td><button class="red" onclick="deleteRecord('${r.id}')">Delete</button></td>
+    </tr>
+  `).join("");
+
+  document.getElementById("details").innerHTML=filtered.flatMap(r=>
+    r.items.map(i=>`
+      <tr>
+        <td>${safe(r.grnNo)}</td>
+        <td>${safe(i.name)}</td>
+        <td>${i.ordered}</td>
+        <td>${i.received}</td>
+        <td>${i.accepted}</td>
+        <td>${i.rejected}</td>
+        <td>${i.pending}</td>
+        <td>${safe(i.remarks)}</td>
+      </tr>
+    `)
+  ).join("");
+}
+
+function exportCSV(){
+  const rows=[[
+    "GRN","Date","PO Number","Supplier","Invoice",
+    "Challan","Receiver","Inspection","Warehouse",
+    "Item","Ordered","Received","Accepted","Rejected","Pending","Remarks"
+  ]];
+
+  records.forEach(r=>{
+    r.items.forEach(i=>{
+      rows.push([
+        r.grnNo,r.date,r.poNo,r.supplier,r.invoice,
+        r.challan,r.receiver,r.inspection,r.warehouse,
+        i.name,i.ordered,i.received,i.accepted,i.rejected,i.pending,i.remarks
+      ]);
+    });
+  });
+
+  const csv=rows.map(row=>row.map(v=>
+    '"'+String(v??"").replace(/"/g,'""')+'"'
+  ).join(",")).join("\n");
+
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download="OpenBooks-GRN-Register.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("filter").addEventListener("change",render);
+
+addItem();
+render();
+</script>
+
+</body>
+</html>
