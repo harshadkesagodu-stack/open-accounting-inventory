@@ -1,0 +1,374 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenBooks | Recurring Expenses</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#14243a;color:white;padding:22px}
+header h2{margin:0}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.card,form{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 8px #0001}
+.stat{font-size:25px;font-weight:bold;color:#1769d2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+label{font-size:13px;font-weight:bold}
+input,select,textarea{width:100%;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:10px 14px;border:0;border-radius:7px;background:#1769d2;color:white;cursor:pointer;margin:4px}
+.delete{background:#dc2626}
+.paid{background:#15803d}
+.secondary{background:#64748b}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}
+th{background:#eaf0f7}
+.badge{padding:5px 9px;border-radius:20px;font-size:12px;background:#fef3c7;color:#92400e}
+.badge.done{background:#dcfce7;color:#166534}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🔁 OpenBooks | Recurring Expenses</h2>
+<p>Manage scheduled business expenses and payment due dates</p>
+</header>
+
+<main>
+
+<div class="cards">
+<div class="card">
+<h3>Active Schedules</h3>
+<div class="stat" id="activeCount">0</div>
+</div>
+<div class="card">
+<h3>Monthly Expense Estimate</h3>
+<div class="stat" id="monthlyTotal">₹0.00</div>
+</div>
+<div class="card">
+<h3>Pending Payments</h3>
+<div class="stat" id="pendingTotal">₹0.00</div>
+</div>
+</div>
+
+<form id="expenseForm">
+<h3>Create Expense Schedule</h3>
+
+<div class="grid">
+<div>
+<label>Expense Name</label>
+<input id="name" required placeholder="Office Rent">
+</div>
+
+<div>
+<label>Vendor / Payee</label>
+<input id="vendor" placeholder="Landlord or service provider">
+</div>
+
+<div>
+<label>Category</label>
+<select id="category">
+<option>Rent</option>
+<option>Electricity</option>
+<option>Internet</option>
+<option>Software Subscription</option>
+<option>Salary</option>
+<option>Maintenance</option>
+<option>Insurance</option>
+<option>Security Services</option>
+<option>Other</option>
+</select>
+</div>
+
+<div>
+<label>Frequency</label>
+<select id="frequency">
+<option value="Weekly">Weekly</option>
+<option value="Monthly" selected>Monthly</option>
+<option value="Quarterly">Quarterly</option>
+<option value="Yearly">Yearly</option>
+</select>
+</div>
+
+<div>
+<label>Amount (₹)</label>
+<input id="amount" type="number" min="0.01" step="0.01" required>
+</div>
+
+<div>
+<label>GST Rate (%)</label>
+<select id="gst">
+<option value="0">0%</option>
+<option value="5">5%</option>
+<option value="12">12%</option>
+<option value="18">18%</option>
+<option value="28">28%</option>
+</select>
+</div>
+
+<div>
+<label>Start Date</label>
+<input id="startDate" type="date" required>
+</div>
+
+<div>
+<label>Next Due Date</label>
+<input id="dueDate" type="date" required>
+</div>
+
+<div>
+<label>End Date (Optional)</label>
+<input id="endDate" type="date">
+</div>
+
+<div>
+<label>Payment Account</label>
+<select id="account">
+<option>Bank</option>
+<option>Cash</option>
+</select>
+</div>
+</div>
+
+<p id="calculation">Total with GST: ₹0.00</p>
+
+<div>
+<label>Remarks</label>
+<textarea id="remarks" rows="2" placeholder="Additional details"></textarea>
+</div>
+
+<button type="submit">Save Schedule</button>
+<button type="button" class="secondary" onclick="clearForm()">Clear</button>
+</form>
+
+<div class="card">
+<h3>Recurring Expense Register</h3>
+<input id="search" placeholder="Search expense, vendor or category">
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Expense</th>
+<th>Vendor</th>
+<th>Frequency</th>
+<th>Amount</th>
+<th>GST</th>
+<th>Total</th>
+<th>Next Due</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+
+</main>
+
+<script>
+const KEY="openbooks_recurring";
+
+function load(){
+try{
+const d=JSON.parse(localStorage.getItem(KEY));
+return Array.isArray(d)?d:[];
+}catch(e){
+return [];
+}
+}
+
+let schedules=load();
+
+function money(n){
+return "₹"+Number(n).toLocaleString("en-IN",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function calculate(){
+const amount=Number(document.getElementById("amount").value)||0;
+const gst=Number(document.getElementById("gst").value)||0;
+const total=amount+(amount*gst/100);
+document.getElementById("calculation").textContent=
+"GST Amount: "+money(amount*gst/100)+" | Total with GST: "+money(total);
+return {amount,gst,total};
+}
+
+["amount","gst"].forEach(id=>{
+document.getElementById(id).addEventListener("input",calculate);
+});
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(schedules));
+render();
+}
+
+function monthlyEquivalent(s){
+if(s.frequency==="Weekly")return s.total*52/12;
+if(s.frequency==="Monthly")return s.total;
+if(s.frequency==="Quarterly")return s.total/3;
+if(s.frequency==="Yearly")return s.total/12;
+return 0;
+}
+
+function render(){
+const active=schedules.filter(s=>s.active);
+const monthly=active.reduce((sum,s)=>sum+monthlyEquivalent(s),0);
+const pending=active.reduce((sum,s)=>sum+s.total,0);
+
+document.getElementById("activeCount").textContent=active.length;
+document.getElementById("monthlyTotal").textContent=money(monthly);
+document.getElementById("pendingTotal").textContent=money(pending);
+
+const tbody=document.getElementById("rows");
+tbody.innerHTML="";
+const search=document.getElementById("search").value.toLowerCase();
+
+schedules.slice().reverse().forEach(s=>{
+const text=(s.name+" "+s.vendor+" "+s.category+" "+s.frequency).toLowerCase();
+if(!text.includes(search))return;
+
+const tr=document.createElement("tr");
+
+[s.name,s.vendor||"-",s.frequency,money(s.amount),s.gst+"%",money(s.total),s.dueDate].forEach(v=>{
+const td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+
+const status=document.createElement("td");
+const badge=document.createElement("span");
+badge.className="badge"+(s.active?"":" done");
+badge.textContent=s.active?"Active":"Stopped";
+status.appendChild(badge);
+tr.appendChild(status);
+
+const actions=document.createElement("td");
+
+const paid=document.createElement("button");
+paid.className="paid";
+paid.textContent="Mark Paid";
+paid.onclick=()=>markPaid(s.id);
+actions.appendChild(paid);
+
+const stop=document.createElement("button");
+stop.className="secondary";
+stop.textContent=s.active?"Stop":"Activate";
+stop.onclick=()=>{
+s.active=!s.active;
+save();
+};
+actions.appendChild(stop);
+
+const del=document.createElement("button");
+del.className="delete";
+del.textContent="Delete";
+del.onclick=()=>{
+if(confirm("Delete this schedule?")){
+schedules=schedules.filter(x=>x.id!==s.id);
+save();
+}
+};
+actions.appendChild(del);
+
+tr.appendChild(actions);
+tbody.appendChild(tr);
+});
+}
+
+function addPeriod(date,frequency){
+const d=new Date(date+"T12:00:00");
+if(frequency==="Weekly")d.setDate(d.getDate()+7);
+if(frequency==="Monthly")d.setMonth(d.getMonth()+1);
+if(frequency==="Quarterly")d.setMonth(d.getMonth()+3);
+if(frequency==="Yearly")d.setFullYear(d.getFullYear()+1);
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function markPaid(id){
+const s=schedules.find(x=>x.id===id);
+if(!s)return;
+
+if(!confirm("Mark this occurrence as paid and advance the next due date?"))return;
+
+const today=new Date().toISOString().slice(0,10);
+s.lastPaid=today;
+
+let next=addPeriod(s.dueDate,s.frequency);
+
+// If the schedule is overdue, advance until next due date is in the future.
+while(next<=today){
+next=addPeriod(next,s.frequency);
+}
+
+if(s.endDate && next>s.endDate){
+s.active=false;
+}else{
+s.dueDate=next;
+}
+
+save();
+alert("Payment marked. Next due date updated.");
+}
+
+document.getElementById("expenseForm").onsubmit=e=>{
+e.preventDefault();
+
+const c=calculate();
+const startDate=document.getElementById("startDate").value;
+const dueDate=document.getElementById("dueDate").value;
+const endDate=document.getElementById("endDate").value;
+
+if(dueDate<startDate){
+alert("Next due date cannot be before the start date.");
+return;
+}
+
+if(endDate && endDate<dueDate){
+alert("End date cannot be before the next due date.");
+return;
+}
+
+schedules.push({
+id:Date.now().toString(),
+name:document.getElementById("name").value.trim(),
+vendor:document.getElementById("vendor").value.trim(),
+category:document.getElementById("category").value,
+frequency:document.getElementById("frequency").value,
+amount:c.amount,
+gst:c.gst,
+total:c.total,
+startDate:startDate,
+dueDate:dueDate,
+endDate:endDate,
+account:document.getElementById("account").value,
+remarks:document.getElementById("remarks").value.trim(),
+active:true,
+lastPaid:""
+});
+
+save();
+clearForm();
+alert("Recurring expense schedule saved!");
+};
+
+function clearForm(){
+document.getElementById("expenseForm").reset();
+document.getElementById("startDate").value=new Date().toISOString().slice(0,10);
+document.getElementById("dueDate").value=new Date().toISOString().slice(0,10);
+calculate();
+}
+
+document.getElementById("search").addEventListener("input",render);
+
+clearForm();
+render();
+</script>
+
+</body>
+</html>
