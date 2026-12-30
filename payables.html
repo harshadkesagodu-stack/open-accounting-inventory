@@ -1,0 +1,539 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenBooks | Supplier Payables</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#14243a;color:white;padding:22px}
+header h2{margin:0}
+main{max-width:1150px;margin:25px auto;padding:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.card,form{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 8px #0001}
+.stat{font-size:25px;font-weight:bold;color:#1769d2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+label{font-size:13px;font-weight:bold}
+input,select{width:100%;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:10px 14px;border:0;border-radius:7px;background:#1769d2;color:white;cursor:pointer;margin:4px}
+.delete{background:#dc2626}
+.secondary{background:#64748b}
+.green{color:#15803d}
+.red{color:#dc2626}
+.badge{padding:5px 9px;border-radius:20px;font-size:12px;background:#fef3c7;color:#92400e}
+.badge.paid{background:#dcfce7;color:#166534}
+.badge.overdue{background:#fee2e2;color:#991b1b}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:white;margin-top:15px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}
+th{background:#eaf0f7}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🏢 OpenBooks | Supplier Payables</h2>
+<p>Manage supplier bills, payments and outstanding balances</p>
+</header>
+
+<main>
+
+<div class="cards">
+<div class="card">
+<h3>Total Supplier Bills</h3>
+<div class="stat" id="totalBills">₹0.00</div>
+</div>
+<div class="card">
+<h3>Total Paid</h3>
+<div class="stat green" id="totalPaid">₹0.00</div>
+</div>
+<div class="card">
+<h3>Total Outstanding</h3>
+<div class="stat red" id="totalOutstanding">₹0.00</div>
+</div>
+<div class="card">
+<h3>Overdue Payables</h3>
+<div class="stat red" id="overdueTotal">₹0.00</div>
+</div>
+</div>
+
+<form id="billForm">
+<h3>Record Supplier Bill</h3>
+
+<div class="grid">
+<div>
+<label>Supplier Name</label>
+<input id="supplier" required placeholder="Supplier / Vendor">
+</div>
+
+<div>
+<label>Supplier Invoice Number</label>
+<input id="invoiceNo" required placeholder="Supplier bill number">
+</div>
+
+<div>
+<label>Bill Date</label>
+<input type="date" id="billDate" required>
+</div>
+
+<div>
+<label>Due Date</label>
+<input type="date" id="dueDate" required>
+</div>
+
+<div>
+<label>Bill Amount (₹)</label>
+<input type="number" id="amount" min="0.01" step="0.01" required>
+</div>
+
+<div>
+<label>Purchase Category</label>
+<select id="category">
+<option>Inventory / Goods</option>
+<option>Raw Materials</option>
+<option>Packaging</option>
+<option>Rent</option>
+<option>Utilities</option>
+<option>Maintenance</option>
+<option>Professional Fees</option>
+<option>Other Expenses</option>
+</select>
+</div>
+
+<div>
+<label>GST Amount Included (₹)</label>
+<input type="number" id="gst" min="0" step="0.01" value="0">
+</div>
+
+<div>
+<label>Payment Terms</label>
+<select id="terms">
+<option>Immediate</option>
+<option>7 Days</option>
+<option>15 Days</option>
+<option>30 Days</option>
+<option>45 Days</option>
+<option>60 Days</option>
+<option>Other</option>
+</select>
+</div>
+
+<div>
+<label>Reference / Remarks</label>
+<input id="reference" placeholder="PO number or details">
+</div>
+</div>
+
+<button type="submit">Save Supplier Bill</button>
+<button type="button" class="secondary" onclick="clearBillForm()">Clear Form</button>
+</form>
+
+<form id="paymentForm">
+<h3>Record Supplier Payment</h3>
+
+<div class="grid">
+<div>
+<label>Supplier Bill</label>
+<select id="billSelect" required>
+<option value="">Select Bill</option>
+</select>
+</div>
+
+<div>
+<label>Payment Date</label>
+<input type="date" id="paymentDate" required>
+</div>
+
+<div>
+<label>Payment Amount (₹)</label>
+<input type="number" id="paymentAmount" min="0.01" step="0.01" required>
+</div>
+
+<div>
+<label>Payment Method</label>
+<select id="method">
+<option>Bank Transfer</option>
+<option>UPI</option>
+<option>Cash</option>
+<option>Cheque</option>
+<option>Card</option>
+<option>Other</option>
+</select>
+</div>
+
+<div>
+<label>Bank / Cash Account</label>
+<select id="account">
+<option>Bank</option>
+<option>Cash</option>
+</select>
+</div>
+
+<div>
+<label>UTR / Reference</label>
+<input id="paymentRef" placeholder="Payment reference">
+</div>
+</div>
+
+<button type="submit">Save Payment</button>
+</form>
+
+<div class="card">
+<h3>Supplier Bill Register</h3>
+<input id="search" placeholder="Search supplier, invoice or status">
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Supplier</th>
+<th>Invoice No.</th>
+<th>Bill Date</th>
+<th>Due Date</th>
+<th>Bill Amount</th>
+<th>Paid</th>
+<th>Outstanding</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="billRows"></tbody>
+</table>
+</div>
+<button onclick="exportCSV()">Export Bills CSV</button>
+</div>
+
+<div class="card">
+<h3>Supplier Payment History</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Supplier</th>
+<th>Invoice</th>
+<th>Method</th>
+<th>Reference</th>
+<th>Amount</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="paymentRows"></tbody>
+</table>
+</div>
+</div>
+
+</main>
+
+<script>
+const BILL_KEY="openbooks_payables";
+const PAYMENT_KEY="openbooks_payables_payments";
+
+function loadArray(key){
+try{
+const d=JSON.parse(localStorage.getItem(key));
+return Array.isArray(d)?d:[];
+}catch(e){return []}
+}
+
+let bills=loadArray(BILL_KEY);
+let payments=loadArray(PAYMENT_KEY);
+
+function money(n){
+return "₹"+Number(n).toLocaleString("en-IN",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function today(){
+return new Date().toISOString().slice(0,10);
+}
+
+function paidFor(id){
+return payments
+.filter(p=>p.billId===id)
+.reduce((sum,p)=>sum+Number(p.amount),0);
+}
+
+function outstanding(bill){
+return Math.max(0,Number(bill.amount)-paidFor(bill.id));
+}
+
+function status(bill){
+const balance=outstanding(bill);
+if(balance<=0.005)return "Paid";
+if(bill.dueDate && bill.dueDate<today())return "Overdue";
+return "Pending";
+}
+
+function saveBills(){
+localStorage.setItem(BILL_KEY,JSON.stringify(bills));
+}
+
+function savePayments(){
+localStorage.setItem(PAYMENT_KEY,JSON.stringify(payments));
+}
+
+function renderBillSelect(){
+const select=document.getElementById("billSelect");
+select.innerHTML='<option value="">Select Bill</option>';
+
+bills.forEach(b=>{
+if(outstanding(b)<=0.005)return;
+
+const op=document.createElement("option");
+op.value=b.id;
+op.textContent=b.supplier+" | "+b.invoiceNo+" | Balance "+money(outstanding(b));
+select.appendChild(op);
+});
+}
+
+document.getElementById("billSelect").addEventListener("change",()=>{
+const b=bills.find(x=>x.id===document.getElementById("billSelect").value);
+if(b)document.getElementById("paymentAmount").value=outstanding(b).toFixed(2);
+});
+
+document.getElementById("billForm").onsubmit=e=>{
+e.preventDefault();
+
+const supplier=document.getElementById("supplier").value.trim();
+const invoiceNo=document.getElementById("invoiceNo").value.trim();
+const billDate=document.getElementById("billDate").value;
+const dueDate=document.getElementById("dueDate").value;
+const amount=Number(document.getElementById("amount").value);
+const gst=Number(document.getElementById("gst").value)||0;
+
+if(!supplier||!invoiceNo||amount<=0){
+alert("Enter valid supplier, invoice number and amount.");
+return;
+}
+
+if(dueDate<billDate){
+alert("Due date cannot be before bill date.");
+return;
+}
+
+const duplicate=bills.some(b=>
+b.invoiceNo.toLowerCase()===invoiceNo.toLowerCase()&&
+b.supplier.toLowerCase()===supplier.toLowerCase()
+);
+
+if(duplicate){
+alert("This supplier invoice already exists.");
+return;
+}
+
+bills.push({
+id:Date.now().toString(),
+supplier:supplier,
+invoiceNo:invoiceNo,
+billDate:billDate,
+dueDate:dueDate,
+amount:amount,
+gst:gst,
+category:document.getElementById("category").value,
+terms:document.getElementById("terms").value,
+reference:document.getElementById("reference").value.trim()
+});
+
+saveBills();
+render();
+clearBillForm();
+alert("Supplier bill saved!");
+};
+
+document.getElementById("paymentForm").onsubmit=e=>{
+e.preventDefault();
+
+const billId=document.getElementById("billSelect").value;
+const bill=bills.find(b=>b.id===billId);
+const amount=Number(document.getElementById("paymentAmount").value);
+
+if(!bill){
+alert("Select a supplier bill.");
+return;
+}
+
+if(!Number.isFinite(amount)||amount<=0){
+alert("Enter a valid payment amount.");
+return;
+}
+
+if(amount>outstanding(bill)+0.005){
+alert("Payment exceeds outstanding balance of "+money(outstanding(bill)));
+return;
+}
+
+payments.push({
+id:Date.now().toString(),
+billId:bill.id,
+supplier:bill.supplier,
+invoiceNo:bill.invoiceNo,
+date:document.getElementById("paymentDate").value,
+amount:amount,
+method:document.getElementById("method").value,
+account:document.getElementById("account").value,
+reference:document.getElementById("paymentRef").value.trim()
+});
+
+savePayments();
+render();
+e.target.reset();
+document.getElementById("paymentDate").value=today();
+alert("Supplier payment saved!");
+};
+
+function render(){
+let total=0,paid=0,out=0,overdue=0;
+
+bills.forEach(b=>{
+const p=paidFor(b.id);
+const balance=outstanding(b);
+
+total+=Number(b.amount);
+paid+=p;
+out+=balance;
+
+if(status(b)==="Overdue")overdue+=balance;
+});
+
+document.getElementById("totalBills").textContent=money(total);
+document.getElementById("totalPaid").textContent=money(paid);
+document.getElementById("totalOutstanding").textContent=money(out);
+document.getElementById("overdueTotal").textContent=money(overdue);
+
+const tbody=document.getElementById("billRows");
+tbody.innerHTML="";
+const search=document.getElementById("search").value.toLowerCase();
+
+bills.slice().reverse().forEach(b=>{
+if(!(b.supplier+" "+b.invoiceNo+" "+status(b)).toLowerCase().includes(search))return;
+
+const tr=document.createElement("tr");
+
+[
+b.supplier,
+b.invoiceNo,
+b.billDate,
+b.dueDate,
+money(b.amount),
+money(paidFor(b.id)),
+money(outstanding(b))
+].forEach(v=>{
+const td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+
+const td=document.createElement("td");
+const badge=document.createElement("span");
+const st=status(b);
+badge.className="badge"+(st==="Paid"?" paid":st==="Overdue"?" overdue":"");
+badge.textContent=st;
+td.appendChild(badge);
+tr.appendChild(td);
+
+const action=document.createElement("td");
+const del=document.createElement("button");
+del.textContent="Delete";
+del.className="delete";
+
+del.onclick=()=>{
+if(payments.some(p=>p.billId===b.id)){
+alert("This bill has payments recorded. Delete those payments first.");
+return;
+}
+
+if(confirm("Delete this supplier bill?")){
+bills=bills.filter(x=>x.id!==b.id);
+saveBills();
+render();
+}
+};
+
+action.appendChild(del);
+tr.appendChild(action);
+tbody.appendChild(tr);
+});
+
+renderBillSelect();
+renderPaymentHistory();
+}
+
+function renderPaymentHistory(){
+const tbody=document.getElementById("paymentRows");
+tbody.innerHTML="";
+
+payments.slice().reverse().forEach(p=>{
+const tr=document.createElement("tr");
+
+[p.date,p.supplier,p.invoiceNo,p.method,p.reference||"-",money(p.amount)].forEach(v=>{
+const td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+
+const td=document.createElement("td");
+const btn=document.createElement("button");
+btn.textContent="Delete";
+btn.className="delete";
+
+btn.onclick=()=>{
+if(confirm("Delete this payment? Outstanding balance will increase.")){
+payments=payments.filter(x=>x.id!==p.id);
+savePayments();
+render();
+}
+};
+
+td.appendChild(btn);
+tr.appendChild(td);
+tbody.appendChild(tr);
+});
+}
+
+function clearBillForm(){
+document.getElementById("billForm").reset();
+document.getElementById("billDate").value=today();
+document.getElementById("dueDate").value=today();
+document.getElementById("gst").value=0;
+}
+
+function exportCSV(){
+const data=[
+["Supplier","Invoice","Bill Date","Due Date","Amount","Paid","Outstanding","Status"],
+...bills.map(b=>[
+b.supplier,
+b.invoiceNo,
+b.billDate,
+b.dueDate,
+b.amount,
+paidFor(b.id),
+outstanding(b),
+status(b)
+])
+];
+
+const csv=data.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="openbooks_supplier_payables.csv";
+a.click();
+URL.revokeObjectURL(url);
+}
+
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("billDate").value=today();
+document.getElementById("dueDate").value=today();
+document.getElementById("paymentDate").value=today();
+
+render();
+</script>
+
+</body>
+</html>
