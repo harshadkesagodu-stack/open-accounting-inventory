@@ -1,0 +1,479 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Backup & Restore</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    margin: 0;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.sidebar {
+    width: 220px;
+    background: #172b4d;
+    color: white;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    padding: 25px 15px;
+    overflow-y: auto;
+}
+
+.sidebar h2 {
+    margin-bottom: 5px;
+}
+
+.sidebar p {
+    color: #aab8cc;
+    font-size: 13px;
+}
+
+.sidebar a {
+    display: block;
+    padding: 12px;
+    margin-top: 8px;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+.sidebar a:hover {
+    background: #304568;
+}
+
+.main {
+    margin-left: 220px;
+    padding: 30px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.header h1 {
+    margin-top: 0;
+}
+
+.status {
+    background: #dcfce7;
+    color: #166534;
+    padding: 10px 15px;
+    border-radius: 20px;
+    font-size: 13px;
+    height: fit-content;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-top: 25px;
+    box-shadow: 0 3px 12px #00000008;
+}
+
+.card h2 {
+    margin-top: 0;
+}
+
+button {
+    border: none;
+    padding: 12px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    margin: 8px 5px 8px 0;
+}
+
+.primary {
+    background: #3348c8;
+    color: white;
+}
+
+.success {
+    background: #15803d;
+    color: white;
+}
+
+.danger {
+    background: #b91c1c;
+    color: white;
+}
+
+.secondary {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+.info {
+    background: #eff6ff;
+    border-left: 4px solid #3b82f6;
+    padding: 15px;
+    border-radius: 6px;
+    margin-top: 20px;
+    line-height: 1.6;
+}
+
+.warning {
+    background: #fff7ed;
+    border-left: 4px solid #f97316;
+    padding: 15px;
+    border-radius: 6px;
+    margin-top: 20px;
+    line-height: 1.6;
+}
+
+#message {
+    margin-top: 15px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+textarea {
+    width: 100%;
+    min-height: 180px;
+    padding: 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    margin-top: 15px;
+    resize: vertical;
+}
+
+input[type="file"] {
+    margin: 15px 0;
+    max-width: 100%;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.stat {
+    background: #f8fafc;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+.stat h3 {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.stat p {
+    font-size: 25px;
+    font-weight: bold;
+    margin-bottom: 0;
+}
+
+@media(max-width: 750px) {
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+    }
+
+    .main {
+        margin-left: 0;
+        padding: 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>📘 OpenBooks</h2>
+    <p>Open Accounting & Inventory</p>
+
+    <a href="app.html">🏠 Dashboard</a>
+    <a href="sales.html">🛒 Sales</a>
+    <a href="index.html">💸 Expenses</a>
+    <a href="inventory.html">📦 Inventory</a>
+    <a href="purchases.html">🧾 Purchases</a>
+    <a href="gst.html">🇮🇳 GST Management</a>
+    <a href="payroll.html">👥 Payroll</a>
+    <a href="ledger.html">📒 Customer & Vendor Ledger</a>
+    <a href="assets.html">🏢 Fixed Assets</a>
+    <a href="journal.html">📚 General Ledger</a>
+    <a href="reports.html">📊 Financial Reports</a>
+    <a href="backup.html">💾 Backup & Restore</a>
+    <a href="README.md">ℹ️ About OpenBooks</a>
+</div>
+
+<div class="main">
+
+    <div class="header">
+        <div>
+            <h1>Backup & Restore</h1>
+            <p>Protect and recover your OpenBooks business records.</p>
+        </div>
+        <div class="status">Data Protection</div>
+    </div>
+
+    <div class="card">
+        <h2>💾 Backup Your Data</h2>
+        <p>
+            Download your OpenBooks records into a JSON file.
+            Keep this file in a safe location so you can restore
+            your records later.
+        </p>
+
+        <div class="grid">
+            <div class="stat">
+                <h3>OpenBooks Records</h3>
+                <p id="recordCount">0</p>
+            </div>
+
+            <div class="stat">
+                <h3>Storage Modules</h3>
+                <p id="moduleCount">0</p>
+            </div>
+        </div>
+
+        <button class="primary" onclick="createBackup()">
+            Download Backup
+        </button>
+
+        <button class="secondary" onclick="refreshStats()">
+            Refresh Data
+        </button>
+
+        <div class="info">
+            <strong>Backup Tip:</strong><br>
+            Download a backup regularly and keep a copy outside
+            your computer. The backup contains records saved by
+            OpenBooks modules in this browser.
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>♻️ Restore Your Data</h2>
+
+        <p>
+            Select a previously downloaded OpenBooks JSON backup
+            file to restore its records into this browser.
+        </p>
+
+        <input type="file" id="backupFile" accept=".json,application/json">
+
+        <br>
+
+        <button class="success" onclick="restoreBackup()">
+            Restore Backup
+        </button>
+
+        <div class="warning">
+            <strong>Important:</strong><br>
+            Restoring a backup will replace matching OpenBooks
+            storage records in this browser. Make a fresh backup
+            before restoring older data.
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <div class="card">
+        <h2>📋 Backup Preview</h2>
+        <p>Preview the records contained in the selected backup.</p>
+
+        <button class="secondary" onclick="previewBackup()">
+            Preview Backup
+        </button>
+
+        <textarea id="preview" readonly
+        placeholder="Backup preview will appear here..."></textarea>
+    </div>
+
+    <div class="card">
+        <h2>About Data Protection</h2>
+
+        <p>OpenBooks currently stores its prototype records in browser localStorage.</p>
+
+        <ul>
+            <li>Backup files are stored on your computer after downloading.</li>
+            <li>Restoring a backup does not upload your records to a server.</li>
+            <li>This feature works only with OpenBooks records saved in the current browser or a compatible backup.</li>
+            <li>This prototype does not provide cloud backup or multi-user synchronization.</li>
+        </ul>
+    </div>
+
+</div>
+
+<script>
+
+const PREFIX = "openbooks_";
+
+function getOpenBooksData() {
+    const data = {};
+
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+
+        if (key && key.startsWith(PREFIX)) {
+            data[key] = localStorage.getItem(key);
+        }
+    }
+
+    return data;
+}
+
+function refreshStats() {
+    const data = getOpenBooksData();
+    let totalRecords = 0;
+
+    Object.values(data).forEach(value => {
+        try {
+            const parsed = JSON.parse(value);
+
+            if (Array.isArray(parsed)) {
+                totalRecords += parsed.length;
+            } else if (parsed && typeof parsed === "object") {
+                totalRecords += Object.keys(parsed).length;
+            } else {
+                totalRecords++;
+            }
+        } catch {
+            totalRecords++;
+        }
+    });
+
+    document.getElementById("recordCount").textContent = totalRecords;
+    document.getElementById("moduleCount").textContent = Object.keys(data).length;
+}
+
+function createBackup() {
+    const data = getOpenBooksData();
+
+    const backup = {
+        application: "OpenBooks",
+        backupVersion: 1,
+        createdAt: new Date().toISOString(),
+        storageType: "Browser LocalStorage",
+        records: data
+    };
+
+    const json = JSON.stringify(backup, null, 2);
+
+    const blob = new Blob([json], {
+        type: "application/json"
+    });
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+
+    const date = new Date().toISOString().slice(0, 10);
+
+    link.download = "openbooks-backup-" + date + ".json";
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+    document.getElementById("message").textContent =
+        "Backup downloaded successfully.";
+
+    refreshStats();
+}
+
+function readBackupFile() {
+    const file = document.getElementById("backupFile").files[0];
+
+    if (!file) {
+        alert("Please select a backup JSON file first.");
+        return Promise.reject("No file selected");
+    }
+
+    return file.text().then(text => {
+        const backup = JSON.parse(text);
+
+        if (
+            backup.application !== "OpenBooks" ||
+            !backup.records ||
+            typeof backup.records !== "object" ||
+            Array.isArray(backup.records)
+        ) {
+            throw new Error("This is not a valid OpenBooks backup file.");
+        }
+
+        const keys = Object.keys(backup.records);
+
+        if (!keys.every(key => key.startsWith(PREFIX))) {
+            throw new Error("Backup contains invalid storage keys.");
+        }
+
+        if (!keys.every(key => typeof backup.records[key] === "string")) {
+            throw new Error("Backup contains invalid record values.");
+        }
+
+        return backup;
+    });
+}
+
+function previewBackup() {
+    readBackupFile()
+        .then(backup => {
+            document.getElementById("preview").value =
+                JSON.stringify(backup, null, 2);
+
+            document.getElementById("message").textContent =
+                "Backup preview loaded.";
+        })
+        .catch(error => {
+            document.getElementById("message").textContent =
+                "Error: " + error.message;
+        });
+}
+
+function restoreBackup() {
+    readBackupFile()
+        .then(backup => {
+            const keys = Object.keys(backup.records);
+
+            const confirmRestore = confirm(
+                "Restore " + keys.length +
+                " OpenBooks storage modules?\n\n" +
+                "Matching existing records will be replaced.\n" +
+                "Make a backup first if you need to keep your current data."
+            );
+
+            if (!confirmRestore) {
+                return;
+            }
+
+            keys.forEach(key => {
+                localStorage.setItem(key, backup.records[key]);
+            });
+
+            document.getElementById("message").textContent =
+                "Backup restored successfully. Refresh your modules to view the restored data.";
+
+            refreshStats();
+        })
+        .catch(error => {
+            document.getElementById("message").textContent =
+                "Restore failed: " + error.message;
+        });
+}
+
+refreshStats();
+
+</script>
+
+</body>
+</html>
