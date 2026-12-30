@@ -1,0 +1,537 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>OpenBooks - Customer Receipt Allocation</title>
+<style>
+:root{--blue:#2563eb;--dark:#0f172a;--bg:#f1f5f9;--border:#e2e8f0;--muted:#64748b;--green:#15803d;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#1e293b}
+header{background:var(--dark);color:white;padding:22px}
+header h1{margin:0;font-size:24px}
+header p{color:#cbd5e1;margin:8px 0 0}
+.container{max-width:1250px;margin:auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin-bottom:20px}
+.card,.panel{background:white;border-radius:12px;padding:20px;margin-bottom:20px}
+.card small{color:var(--muted)}
+.card h2{margin:10px 0 0;font-size:27px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{font-size:13px;color:var(--muted)}
+input,select{width:100%;padding:11px;margin-top:6px;border:1px solid var(--border);border-radius:7px;font-size:14px}
+button{padding:11px 15px;background:var(--blue);color:white;border:0;border-radius:7px;cursor:pointer;margin:5px 5px 5px 0}
+button.secondary{background:#475569}
+button.danger{background:#dc2626}
+button.green{background:#15803d}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th,td{padding:12px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
+th{background:#f8fafc;color:#475569}
+.badge{padding:5px 9px;border-radius:20px;font-size:12px;font-weight:bold}
+.paid{background:#dcfce7;color:#166534}
+.partial{background:#fef3c7;color:#92400e}
+.unpaid{background:#fee2e2;color:#991b1b}
+.search{max-width:350px}
+.empty{text-align:center;padding:25px;color:var(--muted)}
+.note{background:#eff6ff;padding:12px;border-radius:8px;color:#1d4ed8;font-size:13px}
+footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🧾 OpenBooks Customer Receipt Allocation</h1>
+<p>Customer receipts, invoice settlement, advances and receivables tracking</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="card"><small>Total Sales Invoices</small><h2 id="invoiceTotal">0</h2></div>
+<div class="card"><small>Total Invoice Value</small><h2 id="invoiceValue">₹0.00</h2></div>
+<div class="card"><small>Receipts Allocated</small><h2 id="receiptTotal">₹0.00</h2></div>
+<div class="card"><small>Outstanding Receivables</small><h2 id="outstandingTotal">₹0.00</h2></div>
+<div class="card"><small>Unallocated Advances</small><h2 id="advanceTotal">₹0.00</h2></div>
+</div>
+
+<div class="panel">
+<h3>1. Add Customer Sales Invoice</h3>
+<form id="invoiceForm">
+<input type="hidden" id="invoiceEditId">
+<div class="form-grid">
+<div><label>Customer Name *</label><input id="customer" required></div>
+<div><label>Invoice Number *</label><input id="invoiceNumber" required></div>
+<div><label>Invoice Date *</label><input id="invoiceDate" type="date" required></div>
+<div><label>Due Date</label><input id="dueDate" type="date"></div>
+<div><label>Invoice Amount *</label><input id="invoiceAmount" type="number" min="0.01" step="0.01" required></div>
+</div>
+<button type="submit" id="invoiceSaveBtn">Add Invoice</button>
+<button type="button" class="secondary" onclick="resetInvoiceForm()">Clear</button>
+</form>
+</div>
+
+<div class="panel">
+<h3>2. Record Customer Receipt</h3>
+<form id="receiptForm">
+<div class="form-grid">
+<div><label>Receipt Date *</label><input id="receiptDate" type="date" required></div>
+<div><label>Customer *</label><select id="receiptCustomer" required><option value="">Select Customer</option></select></div>
+<div><label>Receipt Reference *</label><input id="receiptRef" required placeholder="UTR / Receipt Voucher"></div>
+<div><label>Payment Method</label>
+<select id="receiptMethod">
+<option>Bank Transfer</option>
+<option>UPI</option>
+<option>Cheque</option>
+<option>Cash</option>
+<option>NEFT / RTGS</option>
+<option>Card</option>
+<option>Other</option>
+</select>
+</div>
+<div><label>Total Receipt Amount *</label><input id="receiptAmount" type="number" min="0.01" step="0.01" required></div>
+<div><label>Remarks</label><input id="receiptRemarks" placeholder="Receipt details"></div>
+</div>
+
+<h4>Allocate Receipt to Invoice</h4>
+<div class="form-grid">
+<div><label>Invoice to Allocate</label><select id="allocationInvoice"><option value="">Select Invoice</option></select></div>
+<div><label>Allocation Amount</label><input id="allocationAmount" type="number" min="0.01" step="0.01"></div>
+</div>
+<button type="button" onclick="addAllocation()">Add Allocation</button>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Invoice</th><th>Invoice Amount</th><th>Outstanding Before Receipt</th><th>Allocated Now</th><th>Action</th></tr>
+</thead>
+<tbody id="allocationTable"></tbody>
+</table>
+</div>
+
+<p><strong>Remaining Unallocated Receipt: </strong><span id="remaining">₹0.00</span></p>
+
+<button type="submit" class="green">Save Receipt</button>
+<button type="button" class="secondary" onclick="clearReceiptForm()">Clear Receipt</button>
+</form>
+
+<p class="note">You may save a receipt without allocating the full amount. The remaining amount is tracked as an advance / unallocated receipt for that customer.</p>
+</div>
+
+<div class="panel">
+<h3>3. Customer Invoice Register</h3>
+<input id="invoiceSearch" class="search" placeholder="Search customer or invoice...">
+<button onclick="exportInvoices()">Export Invoice CSV</button>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Customer</th><th>Invoice No.</th><th>Invoice Date</th><th>Due Date</th><th>Invoice Amount</th><th>Received</th><th>Balance</th><th>Status</th><th>Action</th></tr>
+</thead>
+<tbody id="invoiceTable"></tbody>
+</table>
+</div>
+<div id="invoiceEmpty" class="empty">No customer invoices yet.</div>
+</div>
+
+<div class="panel">
+<h3>4. Customer Receipt History</h3>
+<input id="receiptSearch" class="search" placeholder="Search customer or receipt reference...">
+<button onclick="exportReceipts()">Export Receipt CSV</button>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Date</th><th>Customer</th><th>Receipt Reference</th><th>Method</th><th>Receipt Amount</th><th>Allocated</th><th>Unallocated</th><th>Remarks</th></tr>
+</thead>
+<tbody id="receiptTable"></tbody>
+</table>
+</div>
+<div id="receiptEmpty" class="empty">No receipts recorded yet.</div>
+</div>
+
+</div>
+
+<footer>OpenBooks Customer Receipt Allocation · Standalone module · Browser-local data</footer>
+
+<script>
+const INVOICE_KEY="openbooks_customer_receipt_invoices";
+const RECEIPT_KEY="openbooks_customer_receipts";
+
+let invoices=JSON.parse(localStorage.getItem(INVOICE_KEY)||"[]");
+let receipts=JSON.parse(localStorage.getItem(RECEIPT_KEY)||"[]");
+let draftAllocations=[];
+
+const invoiceForm=document.getElementById("invoiceForm");
+const receiptForm=document.getElementById("receiptForm");
+
+document.getElementById("invoiceDate").value=new Date().toISOString().slice(0,10);
+document.getElementById("receiptDate").value=new Date().toISOString().slice(0,10);
+
+function money(n){
+ return "₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function receivedForInvoice(id){
+ return receipts.reduce((sum,r)=>
+  sum+r.allocations.reduce((s,a)=>s+(a.invoiceId===id?Number(a.amount):0),0),0);
+}
+
+function balance(i){
+ return Math.max(0,Number(i.amount)-receivedForInvoice(i.id));
+}
+
+function invoiceStatus(i){
+ const received=receivedForInvoice(i.id);
+ if(received<=0)return "Unpaid";
+ if(received>=Number(i.amount))return "Paid";
+ return "Partially Paid";
+}
+
+function unallocatedReceipt(r){
+ return Math.max(0,Number(r.amount)-r.allocations.reduce((s,a)=>s+Number(a.amount),0));
+}
+
+function totalAdvanceForCustomer(customer){
+ return receipts.reduce((sum,r)=>sum+(r.customer===customer?unallocatedReceipt(r):0),0);
+}
+
+function saveData(){
+ localStorage.setItem(INVOICE_KEY,JSON.stringify(invoices));
+ localStorage.setItem(RECEIPT_KEY,JSON.stringify(receipts));
+ render();
+}
+
+invoiceForm.addEventListener("submit",function(e){
+ e.preventDefault();
+
+ const id=document.getElementById("invoiceEditId").value;
+ const customer=document.getElementById("customer").value.trim();
+ const number=document.getElementById("invoiceNumber").value.trim();
+ const date=document.getElementById("invoiceDate").value;
+ const due=document.getElementById("dueDate").value;
+ const amount=Number(document.getElementById("invoiceAmount").value);
+
+ if(amount<=0){alert("Invoice amount must be greater than zero.");return;}
+
+ const duplicate=invoices.some(i=>
+  i.customer.toLowerCase()===customer.toLowerCase() &&
+  i.number.toLowerCase()===number.toLowerCase() &&
+  i.id!==id
+ );
+
+ if(duplicate){alert("This invoice number already exists for this customer.");return;}
+
+ if(id){
+  if(amount<receivedForInvoice(id)){
+   alert("Invoice amount cannot be less than receipts already allocated.");
+   return;
+  }
+  invoices=invoices.map(i=>i.id===id?{...i,customer,number,date,due,amount}:i);
+ }else{
+  invoices.push({id:Date.now().toString(),customer,number,date,due,amount});
+ }
+
+ saveData();
+ resetInvoiceForm();
+});
+
+function resetInvoiceForm(){
+ invoiceForm.reset();
+ document.getElementById("invoiceEditId").value="";
+ document.getElementById("invoiceSaveBtn").textContent="Add Invoice";
+ document.getElementById("invoiceDate").value=new Date().toISOString().slice(0,10);
+}
+
+function editInvoice(id){
+ const i=invoices.find(x=>x.id===id);
+ if(!i)return;
+
+ if(receivedForInvoice(id)>0){
+  alert("Invoices with allocated receipts cannot be edited in this simple version.");
+  return;
+ }
+
+ document.getElementById("invoiceEditId").value=i.id;
+ document.getElementById("customer").value=i.customer;
+ document.getElementById("invoiceNumber").value=i.number;
+ document.getElementById("invoiceDate").value=i.date;
+ document.getElementById("dueDate").value=i.due||"";
+ document.getElementById("invoiceAmount").value=i.amount;
+ document.getElementById("invoiceSaveBtn").textContent="Update Invoice";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteInvoice(id){
+ if(receivedForInvoice(id)>0){
+  alert("Cannot delete an invoice with allocated receipts.");
+  return;
+ }
+ if(!confirm("Delete this customer invoice?"))return;
+ invoices=invoices.filter(i=>i.id!==id);
+ saveData();
+}
+
+function updateCustomerOptions(){
+ const customers=[...new Set(invoices.map(i=>i.customer))];
+ const select=document.getElementById("receiptCustomer");
+ const old=select.value;
+
+ select.innerHTML='<option value="">Select Customer</option>';
+ customers.forEach(c=>{
+  const o=document.createElement("option");
+  o.value=c;o.textContent=c;
+  select.appendChild(o);
+ });
+ select.value=old;
+ updateInvoiceOptions();
+}
+
+function updateInvoiceOptions(){
+ const customer=document.getElementById("receiptCustomer").value;
+ const select=document.getElementById("allocationInvoice");
+ select.innerHTML='<option value="">Select Invoice</option>';
+
+ invoices.filter(i=>i.customer===customer && balance(i)>0.005).forEach(i=>{
+  const o=document.createElement("option");
+  o.value=i.id;
+  o.textContent=i.number+" · Balance "+money(balance(i));
+  select.appendChild(o);
+ });
+}
+
+document.getElementById("receiptCustomer").addEventListener("change",function(){
+ draftAllocations=[];
+ renderDraft();
+ updateInvoiceOptions();
+});
+
+document.getElementById("receiptAmount").addEventListener("input",renderDraft);
+
+function draftTotal(){
+ return draftAllocations.reduce((s,a)=>s+Number(a.amount),0);
+}
+
+function addAllocation(){
+ const invoiceId=document.getElementById("allocationInvoice").value;
+ const amount=Number(document.getElementById("allocationAmount").value);
+ const customer=document.getElementById("receiptCustomer").value;
+ const receiptAmount=Number(document.getElementById("receiptAmount").value);
+
+ if(!invoiceId){alert("Select an invoice first.");return;}
+ if(amount<=0){alert("Enter a valid allocation amount.");return;}
+
+ const i=invoices.find(x=>x.id===invoiceId);
+ if(!i || i.customer!==customer){alert("Invoice does not belong to the selected customer.");return;}
+
+ const alreadyDraft=draftAllocations.filter(a=>a.invoiceId===invoiceId).reduce((s,a)=>s+Number(a.amount),0);
+ const available=balance(i)-alreadyDraft;
+
+ if(amount>available+0.005){
+  alert("Allocation exceeds the invoice balance of "+money(available));
+  return;
+ }
+
+ if(draftTotal()+amount>receiptAmount+0.005){
+  alert("Allocation exceeds the receipt amount.");
+  return;
+ }
+
+ draftAllocations.push({invoiceId,amount});
+ document.getElementById("allocationAmount").value="";
+ renderDraft();
+ updateInvoiceOptions();
+}
+
+function removeDraft(index){
+ draftAllocations.splice(index,1);
+ renderDraft();
+ updateInvoiceOptions();
+}
+
+function renderDraft(){
+ const tbody=document.getElementById("allocationTable");
+ tbody.innerHTML="";
+
+ draftAllocations.forEach((a,index)=>{
+  const i=invoices.find(x=>x.id===a.invoiceId);
+  if(!i)return;
+
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${esc(i.number)}</td>
+   <td>${money(i.amount)}</td>
+   <td>${money(balance(i))}</td>
+   <td>${money(a.amount)}</td>
+   <td><button class="danger" onclick="removeDraft(${index})">Remove</button></td>
+  `;
+  tbody.appendChild(tr);
+ });
+
+ const remaining=Number(document.getElementById("receiptAmount").value||0)-draftTotal();
+ document.getElementById("remaining").textContent=money(remaining);
+}
+
+receiptForm.addEventListener("submit",function(e){
+ e.preventDefault();
+
+ const date=document.getElementById("receiptDate").value;
+ const customer=document.getElementById("receiptCustomer").value;
+ const ref=document.getElementById("receiptRef").value.trim();
+ const method=document.getElementById("receiptMethod").value;
+ const amount=Number(document.getElementById("receiptAmount").value);
+ const remarks=document.getElementById("receiptRemarks").value.trim();
+
+ if(!customer || !ref || amount<=0){
+  alert("Complete all required receipt details.");
+  return;
+ }
+
+ if(draftTotal()>amount+0.005){
+  alert("Allocations cannot exceed the receipt amount.");
+  return;
+ }
+
+ for(const a of draftAllocations){
+  const i=invoices.find(x=>x.id===a.invoiceId);
+  if(!i || i.customer!==customer || a.amount>balance(i)+0.005){
+   alert("One or more invoice balances changed. Please review allocations.");
+   return;
+  }
+ }
+
+ const duplicate=receipts.some(r=>r.ref.toLowerCase()===ref.toLowerCase());
+ if(duplicate){alert("Receipt reference already exists.");return;}
+
+ receipts.push({
+  id:Date.now().toString(),
+  date,customer,ref,method,amount,remarks,
+  allocations:draftAllocations.map(a=>({...a}))
+ });
+
+ draftAllocations=[];
+ receiptForm.reset();
+ document.getElementById("receiptDate").value=new Date().toISOString().slice(0,10);
+ document.getElementById("receiptMethod").value="Bank Transfer";
+ saveData();
+ renderDraft();
+});
+
+function clearReceiptForm(){
+ receiptForm.reset();
+ draftAllocations=[];
+ document.getElementById("receiptDate").value=new Date().toISOString().slice(0,10);
+ document.getElementById("receiptMethod").value="Bank Transfer";
+ renderDraft();
+ updateInvoiceOptions();
+}
+
+function render(){
+ const totalValue=invoices.reduce((s,i)=>s+Number(i.amount),0);
+ const totalReceived=invoices.reduce((s,i)=>s+receivedForInvoice(i.id),0);
+ const outstanding=invoices.reduce((s,i)=>s+balance(i),0);
+ const advances=receipts.reduce((s,r)=>s+unallocatedReceipt(r),0);
+
+ document.getElementById("invoiceTotal").textContent=invoices.length;
+ document.getElementById("invoiceValue").textContent=money(totalValue);
+ document.getElementById("receiptTotal").textContent=money(totalReceived);
+ document.getElementById("outstandingTotal").textContent=money(outstanding);
+ document.getElementById("advanceTotal").textContent=money(advances);
+
+ const iq=document.getElementById("invoiceSearch").value.toLowerCase();
+ const invoiceTable=document.getElementById("invoiceTable");
+ invoiceTable.innerHTML="";
+
+ invoices.filter(i=>(i.customer+" "+i.number).toLowerCase().includes(iq)).forEach(i=>{
+  const st=invoiceStatus(i);
+  const cls=st==="Paid"?"paid":st==="Partially Paid"?"partial":"unpaid";
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${esc(i.customer)}</td>
+   <td>${esc(i.number)}</td>
+   <td>${esc(i.date)}</td>
+   <td>${esc(i.due||"-")}</td>
+   <td>${money(i.amount)}</td>
+   <td>${money(receivedForInvoice(i.id))}</td>
+   <td>${money(balance(i))}</td>
+   <td><span class="badge ${cls}">${st}</span></td>
+   <td>
+    <button onclick="editInvoice('${i.id}')">Edit</button>
+    <button class="danger" onclick="deleteInvoice('${i.id}')">Delete</button>
+   </td>
+  `;
+  invoiceTable.appendChild(tr);
+ });
+
+ document.getElementById("invoiceEmpty").style.display=invoices.length?"none":"block";
+
+ const rq=document.getElementById("receiptSearch").value.toLowerCase();
+ const receiptTable=document.getElementById("receiptTable");
+ receiptTable.innerHTML="";
+
+ receipts.filter(r=>(r.customer+" "+r.ref).toLowerCase().includes(rq)).forEach(r=>{
+  const allocated=r.allocations.reduce((s,a)=>s+Number(a.amount),0);
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${esc(r.date)}</td>
+   <td>${esc(r.customer)}</td>
+   <td>${esc(r.ref)}</td>
+   <td>${esc(r.method)}</td>
+   <td>${money(r.amount)}</td>
+   <td>${money(allocated)}</td>
+   <td>${money(unallocatedReceipt(r))}</td>
+   <td>${esc(r.remarks||"-")}</td>
+  `;
+  receiptTable.appendChild(tr);
+ });
+
+ document.getElementById("receiptEmpty").style.display=receipts.length?"none":"block";
+
+ updateCustomerOptions();
+}
+
+function downloadCSV(filename,rows){
+ const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=filename;a.click();
+ URL.revokeObjectURL(url);
+}
+
+function exportInvoices(){
+ const rows=[
+ ["Customer","Invoice Number","Invoice Date","Due Date","Invoice Amount","Received","Balance","Status"],
+ ...invoices.map(i=>[i.customer,i.number,i.date,i.due,i.amount,receivedForInvoice(i.id),balance(i),invoiceStatus(i)])
+ ];
+ downloadCSV("openbooks-customer-invoices.csv",rows);
+}
+
+function exportReceipts(){
+ const rows=[
+ ["Date","Customer","Receipt Reference","Method","Receipt Amount","Allocated","Unallocated","Remarks","Invoice Allocations"],
+ ...receipts.map(r=>[
+  r.date,r.customer,r.ref,r.method,r.amount,
+  r.allocations.reduce((s,a)=>s+Number(a.amount),0),
+  unallocatedReceipt(r),r.remarks,
+  r.allocations.map(a=>{
+   const i=invoices.find(x=>x.id===a.invoiceId);
+   return (i?i.number:"Deleted invoice")+":"+a.amount;
+  }).join("; ")
+ ])
+ ];
+ downloadCSV("openbooks-customer-receipts.csv",rows);
+}
+
+document.getElementById("invoiceSearch").addEventListener("input",render);
+document.getElementById("receiptSearch").addEventListener("input",render);
+
+render();
+renderDraft();
+</script>
+</body>
+</html>
