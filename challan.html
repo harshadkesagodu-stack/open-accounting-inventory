@@ -1,0 +1,392 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks Delivery Challan</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;color:#1e293b}
+header{background:#0f172a;color:white;padding:22px}
+header h1{margin:0}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 8px #ddd}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+label{display:block;margin-top:10px;font-weight:bold}
+input,select,textarea{width:100%;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:6px}
+button{padding:11px 15px;background:#2563eb;color:white;border:none;border-radius:6px;cursor:pointer;margin:5px 3px}
+button:hover{background:#1d4ed8}
+.delete{background:#dc2626}
+.print{background:#475569}
+table{width:100%;border-collapse:collapse;margin-top:15px;min-width:700px}
+th,td{padding:11px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#f8fafc}
+.tablewrap{overflow-x:auto}
+.status{font-weight:bold}
+.challan-paper{border:1px solid #cbd5e1;padding:25px;margin-top:20px;background:white}
+.challan-paper h2{text-align:center}
+.signature{display:flex;justify-content:space-between;margin-top:70px}
+@media print{
+body{background:white}
+header,.entry,.register,.no-print{display:none!important}
+main{max-width:100%;margin:0;padding:0}
+.card{box-shadow:none;border:none}
+.challan-paper{border:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks Delivery Challan</h1>
+<p>Dispatch • Goods Movement • Delivery Tracking</p>
+</header>
+
+<main>
+
+<div class="card entry">
+<h2>Create Delivery Challan</h2>
+
+<div class="grid">
+<div>
+<label>Challan Number</label>
+<input id="number" placeholder="DC-001">
+</div>
+<div>
+<label>Challan Date</label>
+<input id="date" type="date">
+</div>
+<div>
+<label>Customer Name</label>
+<input id="customer" placeholder="Customer / Business">
+</div>
+<div>
+<label>Customer GSTIN (Optional)</label>
+<input id="gstin" placeholder="GSTIN">
+</div>
+<div>
+<label>Delivery Address</label>
+<input id="address" placeholder="Delivery address">
+</div>
+<div>
+<label>Vehicle Number</label>
+<input id="vehicle" placeholder="KA-00-AB-1234">
+</div>
+<div>
+<label>Transporter</label>
+<input id="transporter" placeholder="Transport company">
+</div>
+<div>
+<label>Reason for Movement</label>
+<select id="reason">
+<option>Delivery to Customer</option>
+<option>Job Work</option>
+<option>Stock Transfer</option>
+<option>Sales Return</option>
+<option>Other</option>
+</select>
+</div>
+<div>
+<label>Reference Invoice (Optional)</label>
+<input id="invoice" placeholder="INV-001">
+</div>
+<div>
+<label>Delivery Status</label>
+<select id="status">
+<option>Pending</option>
+<option>Dispatched</option>
+<option>Delivered</option>
+</select>
+</div>
+</div>
+
+<h3>Items</h3>
+
+<div class="grid">
+<div>
+<label>Item Name</label>
+<input id="item" placeholder="Product name">
+</div>
+<div>
+<label>Quantity</label>
+<input id="qty" type="number" min="0.01" step="0.01" placeholder="10">
+</div>
+<div>
+<label>Unit</label>
+<select id="unit">
+<option>PCS</option>
+<option>KG</option>
+<option>GRAM</option>
+<option>LITRE</option>
+<option>BOX</option>
+<option>PACK</option>
+<option>SET</option>
+<option>METER</option>
+</select>
+</div>
+</div>
+
+<button onclick="addItem()">Add Item</button>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Item</th><th>Quantity</th><th>Unit</th><th>Action</th></tr>
+</thead>
+<tbody id="items"></tbody>
+</table>
+</div>
+
+<label>Remarks</label>
+<textarea id="remarks" rows="3" placeholder="Additional delivery instructions"></textarea>
+
+<button onclick="saveChallan()">Save Challan</button>
+<button class="print" onclick="previewChallan()">Preview / Print</button>
+</div>
+
+<div class="card register">
+<h2>Delivery Challan Register</h2>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Challan No.</th><th>Date</th><th>Customer</th>
+<th>Items</th><th>Status</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card" id="preview" style="display:none">
+<div class="challan-paper">
+<h2>DELIVERY CHALLAN</h2>
+<p><b>OpenBooks</b></p>
+<div id="paper"></div>
+<div class="signature">
+<div>Receiver Signature</div>
+<div>Authorized Signature</div>
+</div>
+</div>
+<button class="print no-print" onclick="window.print()">Print Challan</button>
+</div>
+
+</main>
+
+<script>
+const KEY = "openbooks_delivery_challans";
+let challans = [];
+let currentItems = [];
+let editingId = null;
+
+try{
+  challans = JSON.parse(localStorage.getItem(KEY) || "[]");
+  if(!Array.isArray(challans)) challans = [];
+}catch(e){
+  challans = [];
+}
+
+document.getElementById("date").value =
+  new Date().toISOString().slice(0,10);
+
+function esc(v){
+  return String(v ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function addItem(){
+  const name = document.getElementById("item").value.trim();
+  const qty = Number(document.getElementById("qty").value);
+  const unit = document.getElementById("unit").value;
+
+  if(!name || !Number.isFinite(qty) || qty <= 0){
+    alert("Enter item name and valid quantity.");
+    return;
+  }
+
+  currentItems.push({name,qty,unit});
+  document.getElementById("item").value = "";
+  document.getElementById("qty").value = "";
+  renderItems();
+}
+
+function renderItems(){
+  document.getElementById("items").innerHTML =
+    currentItems.map((i,index)=>`
+      <tr>
+        <td>${esc(i.name)}</td>
+        <td>${i.qty}</td>
+        <td>${esc(i.unit)}</td>
+        <td><button class="delete" onclick="removeItem(${index})">Remove</button></td>
+      </tr>
+    `).join("");
+}
+
+function removeItem(index){
+  currentItems.splice(index,1);
+  renderItems();
+}
+
+function saveChallan(){
+  const number = document.getElementById("number").value.trim();
+  const customer = document.getElementById("customer").value.trim();
+
+  if(!number || !customer || currentItems.length === 0){
+    alert("Enter challan number, customer and at least one item.");
+    return;
+  }
+
+  const duplicate = challans.some(c =>
+    c.number.toLowerCase() === number.toLowerCase() &&
+    c.id !== editingId
+  );
+
+  if(duplicate){
+    alert("This challan number already exists.");
+    return;
+  }
+
+  const data = {
+    id: editingId || Date.now(),
+    number,
+    date: document.getElementById("date").value,
+    customer,
+    gstin: document.getElementById("gstin").value.trim(),
+    address: document.getElementById("address").value.trim(),
+    vehicle: document.getElementById("vehicle").value.trim(),
+    transporter: document.getElementById("transporter").value.trim(),
+    reason: document.getElementById("reason").value,
+    invoice: document.getElementById("invoice").value.trim(),
+    status: document.getElementById("status").value,
+    items: [...currentItems],
+    remarks: document.getElementById("remarks").value.trim()
+  };
+
+  if(editingId){
+    challans = challans.map(c => c.id === editingId ? data : c);
+  }else{
+    challans.push(data);
+  }
+
+  localStorage.setItem(KEY,JSON.stringify(challans));
+  editingId = null;
+  clearForm();
+  renderRecords();
+  alert("Delivery challan saved.");
+}
+
+function clearForm(){
+  ["number","customer","gstin","address","vehicle",
+   "transporter","invoice","remarks"].forEach(id=>{
+    document.getElementById(id).value = "";
+  });
+
+  document.getElementById("date").value =
+    new Date().toISOString().slice(0,10);
+
+  document.getElementById("status").value = "Pending";
+  currentItems = [];
+  renderItems();
+}
+
+function editChallan(id){
+  const c = challans.find(x=>x.id===id);
+  if(!c) return;
+
+  editingId = c.id;
+
+  ["number","date","customer","gstin","address","vehicle",
+   "transporter","reason","invoice","status","remarks"].forEach(id=>{
+    document.getElementById(id).value = c[id] || "";
+  });
+
+  currentItems = [...c.items];
+  renderItems();
+
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteChallan(id){
+  if(!confirm("Delete this challan?")) return;
+  challans = challans.filter(c=>c.id!==id);
+  localStorage.setItem(KEY,JSON.stringify(challans));
+  renderRecords();
+}
+
+function previewChallan(id){
+  const c = id ? challans.find(x=>x.id===id) : {
+    number:document.getElementById("number").value,
+    date:document.getElementById("date").value,
+    customer:document.getElementById("customer").value,
+    gstin:document.getElementById("gstin").value,
+    address:document.getElementById("address").value,
+    vehicle:document.getElementById("vehicle").value,
+    transporter:document.getElementById("transporter").value,
+    reason:document.getElementById("reason").value,
+    invoice:document.getElementById("invoice").value,
+    status:document.getElementById("status").value,
+    items:currentItems,
+    remarks:document.getElementById("remarks").value
+  };
+
+  if(!c || !c.items || c.items.length===0){
+    alert("Add items to preview the challan.");
+    return;
+  }
+
+  document.getElementById("paper").innerHTML = `
+    <p><b>Challan No:</b> ${esc(c.number)} |
+       <b>Date:</b> ${esc(c.date)}</p>
+    <p><b>Customer:</b> ${esc(c.customer)}</p>
+    <p><b>GSTIN:</b> ${esc(c.gstin)}</p>
+    <p><b>Delivery Address:</b> ${esc(c.address)}</p>
+    <p><b>Vehicle:</b> ${esc(c.vehicle)}</p>
+    <p><b>Transporter:</b> ${esc(c.transporter)}</p>
+    <p><b>Movement Reason:</b> ${esc(c.reason)}</p>
+    <p><b>Reference Invoice:</b> ${esc(c.invoice)}</p>
+    <table>
+      <thead><tr><th>Sl.No.</th><th>Item</th><th>Qty</th><th>Unit</th></tr></thead>
+      <tbody>
+        ${c.items.map((i,n)=>`
+          <tr><td>${n+1}</td><td>${esc(i.name)}</td>
+          <td>${i.qty}</td><td>${esc(i.unit)}</td></tr>
+        `).join("")}
+      </tbody>
+    </table>
+    <p><b>Remarks:</b> ${esc(c.remarks)}</p>
+    <p><b>Status:</b> ${esc(c.status)}</p>
+    <p>This document records movement of goods and is not a tax invoice.</p>
+  `;
+
+  document.getElementById("preview").style.display = "block";
+  document.getElementById("preview").scrollIntoView({behavior:"smooth"});
+}
+
+function renderRecords(){
+  document.getElementById("records").innerHTML =
+    challans.map(c=>`
+      <tr>
+        <td>${esc(c.number)}</td>
+        <td>${esc(c.date)}</td>
+        <td>${esc(c.customer)}</td>
+        <td>${c.items.length}</td>
+        <td class="status">${esc(c.status)}</td>
+        <td>
+          <button onclick="previewChallan(${c.id})">Print</button>
+          <button onclick="editChallan(${c.id})">Edit</button>
+          <button class="delete" onclick="deleteChallan(${c.id})">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+}
+
+renderItems();
+renderRecords();
+</script>
+
+</body>
+</html>
