@@ -1,0 +1,400 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Supplier Management</title>
+
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9;color:#1e293b}
+.sidebar{width:220px;background:#172b4d;color:white;position:fixed;top:0;bottom:0;padding:25px 15px;overflow-y:auto}
+.sidebar h2{margin-bottom:5px}
+.sidebar p{color:#aab8cc;font-size:13px}
+.sidebar a{display:block;padding:12px;margin-top:8px;color:white;text-decoration:none;border-radius:6px}
+.sidebar a:hover{background:#304568}
+.main{margin-left:220px;padding:30px}
+.header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:15px}
+.header h1{margin-top:0}
+.status{background:#dcfce7;color:#166534;padding:10px 15px;border-radius:20px;font-size:13px;height:fit-content}
+.card{background:white;padding:25px;border-radius:12px;margin-top:25px;box-shadow:0 3px 12px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+.stat{background:#f8fafc;padding:20px;border-radius:8px}
+.stat h3{color:#64748b;font-size:14px}
+.stat p{font-size:25px;font-weight:bold;margin-bottom:0}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field.full{grid-column:1/-1}
+label{font-weight:bold;font-size:14px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px}
+textarea{min-height:75px}
+button{border:none;padding:11px 16px;border-radius:7px;cursor:pointer;font-size:14px;margin:6px 5px 6px 0}
+.primary{background:#3348c8;color:white}
+.secondary{background:#e2e8f0;color:#1e293b}
+.danger{background:#b91c1c;color:white}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0;font-size:14px}
+th{background:#f8fafc}
+.search{max-width:400px;margin:10px 0 20px}
+#message{margin-top:15px;font-weight:bold}
+.small{font-size:12px;color:#64748b}
+@media(max-width:750px){.sidebar{position:relative;width:100%;height:auto}.main{margin-left:0;padding:18px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<h2>📘 OpenBooks</h2>
+<p>Open Accounting & Inventory</p>
+<a href="app.html">🏠 Dashboard</a>
+<a href="settings.html">⚙️ Business Settings</a>
+<a href="customers.html">👤 Customers</a>
+<a href="suppliers.html">🏭 Suppliers & Vendors</a>
+<a href="sales.html">🛒 Sales</a>
+<a href="index.html">💸 Expenses</a>
+<a href="inventory.html">📦 Inventory</a>
+<a href="purchases.html">🧾 Purchases</a>
+<a href="gst.html">🇮🇳 GST Management</a>
+<a href="payroll.html">👥 Payroll</a>
+<a href="ledger.html">📒 Customer & Vendor Ledger</a>
+<a href="assets.html">🏢 Fixed Assets</a>
+<a href="journal.html">📚 General Ledger</a>
+<a href="reports.html">📊 Financial Reports</a>
+<a href="backup.html">💾 Backup & Restore</a>
+</div>
+
+<div class="main">
+
+<div class="header">
+<div>
+<h1>Supplier & Vendor Management</h1>
+<p>Manage supplier accounts, payment terms and payable balances.</p>
+</div>
+<div class="status">Vendor Records</div>
+</div>
+
+<div class="grid">
+<div class="stat">
+<h3>Total Suppliers</h3>
+<p id="totalSuppliers">0</p>
+</div>
+<div class="stat">
+<h3>Active Suppliers</h3>
+<p id="activeSuppliers">0</p>
+</div>
+<div class="stat">
+<h3>Opening Payables</h3>
+<p id="totalPayables">₹0.00</p>
+</div>
+</div>
+
+<div class="card">
+<h2 id="formTitle">➕ Add Supplier</h2>
+
+<form id="supplierForm">
+<input type="hidden" id="supplierId">
+
+<div class="form-grid">
+
+<div class="field">
+<label>Supplier / Vendor Name *</label>
+<input id="name" required placeholder="Supplier business name">
+</div>
+
+<div class="field">
+<label>Supplier Type</label>
+<select id="type">
+<option>Goods Supplier</option>
+<option>Service Provider</option>
+<option>Manufacturer</option>
+<option>Distributor</option>
+<option>Other</option>
+</select>
+</div>
+
+<div class="field">
+<label>Contact Person</label>
+<input id="contactPerson" placeholder="Contact person">
+</div>
+
+<div class="field">
+<label>Phone Number</label>
+<input id="phone" type="tel" placeholder="Phone">
+</div>
+
+<div class="field">
+<label>Email</label>
+<input id="email" type="email" placeholder="Email address">
+</div>
+
+<div class="field">
+<label>GSTIN</label>
+<input id="gstin" maxlength="15" placeholder="GST identification number">
+</div>
+
+<div class="field">
+<label>PAN</label>
+<input id="pan" maxlength="10" placeholder="Supplier PAN">
+</div>
+
+<div class="field">
+<label>Bank Account Name</label>
+<input id="bankName" placeholder="Account holder name">
+</div>
+
+<div class="field">
+<label>Bank Account Number</label>
+<input id="bankAccount" placeholder="Account number">
+</div>
+
+<div class="field">
+<label>IFSC Code</label>
+<input id="ifsc" maxlength="11" placeholder="IFSC">
+</div>
+
+<div class="field full">
+<label>Address</label>
+<textarea id="address" placeholder="Full supplier address"></textarea>
+</div>
+
+<div class="field">
+<label>City</label>
+<input id="city" placeholder="City">
+</div>
+
+<div class="field">
+<label>State</label>
+<input id="state" placeholder="State">
+</div>
+
+<div class="field">
+<label>Opening Balance Payable (₹)</label>
+<input id="openingBalance" type="number" step="0.01" value="0">
+</div>
+
+<div class="field">
+<label>Payment Terms</label>
+<select id="paymentTerms">
+<option>Immediate</option>
+<option>7 Days</option>
+<option>15 Days</option>
+<option>30 Days</option>
+<option>45 Days</option>
+<option>60 Days</option>
+</select>
+</div>
+
+<div class="field">
+<label>Supplier Status</label>
+<select id="status">
+<option>Active</option>
+<option>Inactive</option>
+</select>
+</div>
+
+</div>
+
+<br>
+<button class="primary" type="submit">💾 Save Supplier</button>
+<button class="secondary" type="button" onclick="resetForm()">Clear Form</button>
+</form>
+
+<div id="message"></div>
+</div>
+
+<div class="card">
+<h2>📋 Supplier Directory</h2>
+
+<input class="search" id="search" placeholder="Search supplier, phone, email or GSTIN..." oninput="renderSuppliers()">
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Supplier</th>
+<th>Type</th>
+<th>Contact</th>
+<th>Phone</th>
+<th>GSTIN</th>
+<th>Opening Payable</th>
+<th>Payment Terms</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="supplierTable"></tbody>
+</table>
+</div>
+
+<p class="small">This module stores supplier master records. It does not automatically calculate purchase invoices or payments.</p>
+</div>
+
+</div>
+
+<script>
+
+const STORAGE_KEY = "openbooks_suppliers";
+let suppliers = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+function saveData(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(suppliers));
+}
+
+function money(value){
+    return Number(value || 0).toLocaleString("en-IN",{
+        style:"currency",
+        currency:"INR"
+    });
+}
+
+function renderSuppliers(){
+    const search = document.getElementById("search").value.toLowerCase();
+
+    const filtered = suppliers.filter(s =>
+        [s.name,s.contactPerson,s.phone,s.email,s.gstin,s.city]
+        .join(" ").toLowerCase().includes(search)
+    );
+
+    const table = document.getElementById("supplierTable");
+    table.innerHTML = "";
+
+    filtered.forEach(s => {
+        const tr = document.createElement("tr");
+
+        const values = [
+            s.name,
+            s.type,
+            s.contactPerson || "-",
+            s.phone || "-",
+            s.gstin || "-",
+            money(s.openingBalance),
+            s.paymentTerms,
+            s.status
+        ];
+
+        values.forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+
+        const actions = document.createElement("td");
+
+        const edit = document.createElement("button");
+        edit.className = "secondary";
+        edit.textContent = "Edit";
+        edit.onclick = () => editSupplier(s.id);
+
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "Delete";
+        del.onclick = () => deleteSupplier(s.id);
+
+        actions.appendChild(edit);
+        actions.appendChild(del);
+        tr.appendChild(actions);
+
+        table.appendChild(tr);
+    });
+
+    document.getElementById("totalSuppliers").textContent = suppliers.length;
+
+    document.getElementById("activeSuppliers").textContent =
+        suppliers.filter(s => s.status === "Active").length;
+
+    const payables = suppliers.reduce(
+        (sum,s) => sum + Number(s.openingBalance || 0),0
+    );
+
+    document.getElementById("totalPayables").textContent = money(payables);
+}
+
+document.getElementById("supplierForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    const id = document.getElementById("supplierId").value || String(Date.now());
+
+    const supplier = {
+        id,
+        name:document.getElementById("name").value.trim(),
+        type:document.getElementById("type").value,
+        contactPerson:document.getElementById("contactPerson").value.trim(),
+        phone:document.getElementById("phone").value.trim(),
+        email:document.getElementById("email").value.trim(),
+        gstin:document.getElementById("gstin").value.trim().toUpperCase(),
+        pan:document.getElementById("pan").value.trim().toUpperCase(),
+        bankName:document.getElementById("bankName").value.trim(),
+        bankAccount:document.getElementById("bankAccount").value.trim(),
+        ifsc:document.getElementById("ifsc").value.trim().toUpperCase(),
+        address:document.getElementById("address").value.trim(),
+        city:document.getElementById("city").value.trim(),
+        state:document.getElementById("state").value.trim(),
+        openingBalance:Number(document.getElementById("openingBalance").value || 0),
+        paymentTerms:document.getElementById("paymentTerms").value,
+        status:document.getElementById("status").value,
+        updatedAt:new Date().toISOString()
+    };
+
+    const index = suppliers.findIndex(s => s.id === id);
+
+    if(index >= 0){
+        suppliers[index] = supplier;
+    } else {
+        suppliers.push(supplier);
+    }
+
+    saveData();
+    renderSuppliers();
+    resetForm();
+
+    document.getElementById("message").textContent =
+        "Supplier saved successfully.";
+});
+
+function editSupplier(id){
+    const s = suppliers.find(s => s.id === id);
+    if(!s) return;
+
+    document.getElementById("supplierId").value = s.id;
+
+    const fields = [
+        "name","type","contactPerson","phone","email","gstin","pan",
+        "bankName","bankAccount","ifsc","address","city","state",
+        "openingBalance","paymentTerms","status"
+    ];
+
+    fields.forEach(field => {
+        document.getElementById(field).value = s[field] ?? "";
+    });
+
+    document.getElementById("formTitle").textContent = "✏️ Edit Supplier";
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteSupplier(id){
+    if(!confirm("Delete this supplier record?")) return;
+
+    suppliers = suppliers.filter(s => s.id !== id);
+    saveData();
+    renderSuppliers();
+
+    document.getElementById("message").textContent =
+        "Supplier deleted.";
+}
+
+function resetForm(){
+    document.getElementById("supplierForm").reset();
+    document.getElementById("supplierId").value = "";
+    document.getElementById("openingBalance").value = "0";
+    document.getElementById("formTitle").textContent = "➕ Add Supplier";
+}
+
+renderSuppliers();
+
+</script>
+
+</body>
+</html>
