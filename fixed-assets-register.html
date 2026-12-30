@@ -1,0 +1,393 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Fixed Asset Register</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f1f5f9;
+  color:#1e293b;
+}
+header{
+  background:#0f172a;
+  color:white;
+  padding:22px;
+}
+header h1{margin:0;font-size:25px}
+header p{margin:8px 0 0;color:#cbd5e1}
+.container{max-width:1200px;margin:25px auto;padding:15px}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:15px;
+}
+.card{
+  background:white;
+  padding:20px;
+  border-radius:12px;
+  box-shadow:0 3px 10px #0001;
+}
+.card small{color:#64748b}
+.card h2{margin:12px 0 0;color:#2563eb}
+.formbox{
+  background:white;
+  margin-top:20px;
+  padding:22px;
+  border-radius:12px;
+}
+.formbox h2{margin-top:0}
+form{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:15px;
+}
+label{font-size:13px;font-weight:bold}
+input,select{
+  width:100%;
+  margin-top:7px;
+  padding:11px;
+  border:1px solid #cbd5e1;
+  border-radius:7px;
+}
+button{
+  padding:11px 16px;
+  border:0;
+  border-radius:7px;
+  cursor:pointer;
+  font-weight:bold;
+}
+.primary{background:#2563eb;color:white}
+.delete{background:#fee2e2;color:#991b1b}
+.toolbar{margin-top:15px;display:flex;gap:10px;flex-wrap:wrap}
+.tablebox{
+  margin-top:20px;
+  background:white;
+  padding:20px;
+  border-radius:12px;
+  overflow-x:auto;
+}
+table{width:100%;border-collapse:collapse;min-width:950px}
+th,td{
+  padding:12px;
+  border-bottom:1px solid #e2e8f0;
+  text-align:left;
+  font-size:13px;
+}
+th{background:#f8fafc}
+footer{text-align:center;color:#64748b;padding:25px}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>OpenBooks | Fixed Asset Register</h1>
+  <p>Asset Tracking & Depreciation Management</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+  <div class="card">
+    <small>Total Assets</small>
+    <h2 id="totalAssets">0</h2>
+  </div>
+  <div class="card">
+    <small>Total Purchase Cost</small>
+    <h2 id="totalCost">₹0</h2>
+  </div>
+  <div class="card">
+    <small>Accumulated Depreciation</small>
+    <h2 id="totalDep">₹0</h2>
+  </div>
+  <div class="card">
+    <small>Current Book Value</small>
+    <h2 id="totalBook">₹0</h2>
+  </div>
+</div>
+
+<div class="formbox">
+<h2>Add Fixed Asset</h2>
+
+<form id="assetForm">
+
+<label>
+Asset Name
+<input id="name" required placeholder="Laptop, Furniture, Machinery">
+</label>
+
+<label>
+Asset Category
+<select id="category">
+<option>Computer & IT</option>
+<option>Furniture</option>
+<option>Machinery</option>
+<option>Vehicle</option>
+<option>Electrical Equipment</option>
+<option>Building</option>
+<option>Other</option>
+</select>
+</label>
+
+<label>
+Asset Purchase Date
+<input id="date" type="date" required>
+</label>
+
+<label>
+Purchase Cost (₹)
+<input id="cost" type="number" min="0.01" step="0.01" required>
+</label>
+
+<label>
+Salvage Value (₹)
+<input id="salvage" type="number" min="0" step="0.01" value="0" required>
+</label>
+
+<label>
+Useful Life (Years)
+<input id="life" type="number" min="1" max="100" value="5" required>
+</label>
+
+<label>
+Asset Location
+<input id="location" placeholder="Head Office / Branch">
+</label>
+
+<label>
+Serial Number / Asset ID
+<input id="serial" placeholder="AST-001">
+</label>
+
+<div>
+<button class="primary" type="submit">+ Add Asset</button>
+</div>
+
+</form>
+</div>
+
+<div class="tablebox">
+<h2>Asset Register</h2>
+
+<div class="toolbar">
+<input id="search" placeholder="Search assets..." oninput="render()" style="max-width:300px">
+<button class="primary" onclick="exportCSV()">Export CSV</button>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Category</th>
+<th>Purchase Date</th>
+<th>Cost</th>
+<th>Annual Dep.</th>
+<th>Accum. Dep.</th>
+<th>Book Value</th>
+<th>Location</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="assetRows"></tbody>
+</table>
+</div>
+
+</div>
+
+<footer>OpenBooks Fixed Asset Register | Browser-based module</footer>
+
+<script>
+const STORAGE_KEY = "openbooks_fixed_assets";
+
+let assets = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+function money(value){
+  return "₹" + Number(value).toLocaleString("en-IN",{
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  });
+}
+
+function save(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(assets));
+}
+
+function calculate(asset){
+  const cost = Number(asset.cost);
+  const salvage = Number(asset.salvage);
+  const life = Number(asset.life);
+
+  const depreciable = Math.max(0,cost-salvage);
+  const annual = life > 0 ? depreciable/life : 0;
+
+  const start = new Date(asset.date + "T00:00:00");
+  const today = new Date();
+
+  let months = 0;
+
+  if(start <= today){
+    months =
+      (today.getFullYear()-start.getFullYear())*12 +
+      (today.getMonth()-start.getMonth());
+
+    if(today.getDate() < start.getDate()){
+      months--;
+    }
+  }
+
+  months = Math.max(0,months);
+
+  const accumulated = Math.min(
+    depreciable,
+    annual * months / 12
+  );
+
+  const bookValue = Math.max(
+    salvage,
+    cost-accumulated
+  );
+
+  return {annual,accumulated,bookValue};
+}
+
+function render(){
+  const query = document.getElementById("search").value.toLowerCase();
+
+  const filtered = assets.filter(a =>
+    a.name.toLowerCase().includes(query) ||
+    a.category.toLowerCase().includes(query) ||
+    a.serial.toLowerCase().includes(query)
+  );
+
+  let totalCost = 0;
+  let totalDep = 0;
+  let totalBook = 0;
+
+  document.getElementById("assetRows").innerHTML =
+    filtered.map(a => {
+      const c = calculate(a);
+
+      totalCost += Number(a.cost);
+      totalDep += c.accumulated;
+      totalBook += c.bookValue;
+
+      return `
+      <tr>
+        <td><b>${escapeHTML(a.name)}</b><br>${escapeHTML(a.serial)}</td>
+        <td>${escapeHTML(a.category)}</td>
+        <td>${escapeHTML(a.date)}</td>
+        <td>${money(a.cost)}</td>
+        <td>${money(c.annual)}</td>
+        <td>${money(c.accumulated)}</td>
+        <td><b>${money(c.bookValue)}</b></td>
+        <td>${escapeHTML(a.location)}</td>
+        <td><button class="delete" onclick="removeAsset('${a.id}')">Delete</button></td>
+      </tr>`;
+    }).join("");
+
+  document.getElementById("totalAssets").textContent = assets.length;
+  document.getElementById("totalCost").textContent = money(
+    assets.reduce((s,a)=>s+Number(a.cost),0)
+  );
+  document.getElementById("totalDep").textContent = money(
+    assets.reduce((s,a)=>s+calculate(a).accumulated,0)
+  );
+  document.getElementById("totalBook").textContent = money(
+    assets.reduce((s,a)=>s+calculate(a).bookValue,0)
+  );
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[char]));
+}
+
+document.getElementById("assetForm").addEventListener("submit",function(e){
+  e.preventDefault();
+
+  const cost = Number(document.getElementById("cost").value);
+  const salvage = Number(document.getElementById("salvage").value);
+  const life = Number(document.getElementById("life").value);
+  const date = document.getElementById("date").value;
+
+  if(cost <= 0 || salvage < 0 || salvage > cost || life <= 0){
+    alert("Please check cost, salvage value and useful life.");
+    return;
+  }
+
+  if(new Date(date + "T00:00:00") > new Date()){
+    alert("Purchase date cannot be in the future.");
+    return;
+  }
+
+  const asset = {
+    id: Date.now().toString(),
+    name: document.getElementById("name").value.trim(),
+    category: document.getElementById("category").value,
+    date,
+    cost,
+    salvage,
+    life,
+    location: document.getElementById("location").value.trim(),
+    serial: document.getElementById("serial").value.trim()
+  };
+
+  assets.push(asset);
+  save();
+  render();
+  this.reset();
+  document.getElementById("salvage").value = 0;
+  document.getElementById("life").value = 5;
+});
+
+function removeAsset(id){
+  if(confirm("Delete this asset record?")){
+    assets = assets.filter(a=>a.id !== id);
+    save();
+    render();
+  }
+}
+
+function exportCSV(){
+  const rows = [
+    ["Asset","Category","Date","Cost","Annual Depreciation","Accumulated Depreciation","Book Value","Location","Serial"]
+  ];
+
+  assets.forEach(a=>{
+    const c = calculate(a);
+    rows.push([
+      a.name,a.category,a.date,a.cost,c.annual,
+      c.accumulated,c.bookValue,a.location,a.serial
+    ]);
+  });
+
+  const csv = rows.map(row =>
+    row.map(value =>
+      '"' + String(value).replace(/"/g,'""') + '"'
+    ).join(",")
+  ).join("\n");
+
+  const blob = new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "OpenBooks-Fixed-Assets.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+render();
+</script>
+
+</body>
+</html>
