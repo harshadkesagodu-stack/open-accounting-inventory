@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Payslip Generator</title>
+<style>
+:root{--primary:#2563eb;--dark:#172554;--bg:#f1f5f9;--text:#1e293b;--muted:#64748b;--border:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+header{background:var(--dark);color:white;padding:20px 25px}
+header h1{margin:0;font-size:24px}
+header p{margin:6px 0 0;color:#cbd5e1}
+.container{max-width:1100px;margin:25px auto;padding:0 15px}
+.panel{background:white;border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+h2{margin:0 0 18px;font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+label{font-size:12px;font-weight:bold;color:var(--muted);display:block;margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;background:white}
+button{padding:11px 16px;border:0;border-radius:7px;background:var(--primary);color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#475569}
+button.light{background:#e2e8f0;color:#1e293b}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.notice{padding:12px;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-size:13px;margin-bottom:15px}
+.error{background:#fff1f2;color:#be123c}
+.payslip{max-width:850px;margin:auto;border:1px solid var(--border);padding:35px;background:white}
+.brand{display:flex;justify-content:space-between;gap:15px;border-bottom:3px solid var(--primary);padding-bottom:20px}
+.brand h1{margin:0;color:var(--primary);font-size:28px}
+.brand p{color:var(--muted);font-size:13px}
+.tag{background:#eff6ff;color:#1d4ed8;padding:8px 14px;border-radius:7px;font-weight:bold;height:max-content}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:25px 0}
+.info div{padding:12px;background:#f8fafc;border-radius:7px;font-size:13px}
+.info strong{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+table{width:100%;border-collapse:collapse;margin:15px 0}
+th,td{padding:12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+th{background:#f1f5f9}
+td:last-child,th:last-child{text-align:right}
+.total{margin-top:20px;background:#eff6ff;padding:18px;border-radius:8px}
+.total div{display:flex;justify-content:space-between;padding:6px 0}
+.total .net{font-size:22px;font-weight:bold;color:#1d4ed8;border-top:1px solid #bfdbfe;padding-top:12px;margin-top:8px}
+.footer{margin-top:30px;display:flex;justify-content:space-between;gap:20px;font-size:12px;color:var(--muted)}
+@media(max-width:600px){.payslip{padding:18px}.brand{flex-direction:column}.info{grid-template-columns:1fr}}
+@media print{
+body{background:white}
+header,.controls,.no-print{display:none!important}
+.container{max-width:none;margin:0;padding:0}
+.panel{border:0;padding:0;margin:0}
+.payslip{border:0;padding:15px;max-width:none}
+button{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Employee Payslip Generator</p>
+</header>
+
+<div class="container">
+
+<div class="panel controls">
+<h2>Generate Employee Payslip</h2>
+
+<div class="notice" id="notice">
+Payslips are generated from payroll-management.html records saved in this browser.
+</div>
+
+<div class="grid">
+<div>
+<label>Payroll Month</label>
+<select id="month"><option value="">All Months</option></select>
+</div>
+<div>
+<label>Employee</label>
+<select id="employee"><option value="">Select Employee</option></select>
+</div>
+<div>
+<label>Company Name</label>
+<input id="company" value="OpenBooks Company">
+</div>
+<div>
+<label>Company Address</label>
+<input id="address" placeholder="Company address">
+</div>
+<div>
+<label>Company Email / Phone</label>
+<input id="contact" placeholder="Email or phone">
+</div>
+<div>
+<label>Currency</label>
+<select id="currency">
+<option value="INR">INR - ₹</option>
+<option value="AED">AED</option>
+<option value="USD">USD</option>
+<option value="SAR">SAR</option>
+</select>
+</div>
+</div>
+
+<div class="actions">
+<button onclick="generate()">Generate Payslip</button>
+<button class="secondary" onclick="window.print()">Print / Save PDF</button>
+<button class="light" onclick="loadPayroll()">Refresh Payroll Data</button>
+</div>
+</div>
+
+<div class="panel">
+<div class="payslip" id="payslip">
+<div style="text-align:center;padding:50px 10px;color:#64748b">
+<h2>Employee Payslip</h2>
+Select a payroll month and employee, then click Generate Payslip.
+</div>
+</div>
+</div>
+
+</div>
+
+<script>
+const STORAGE_KEY="openbooks_payroll";
+let payroll=[];
+
+function money(value){
+const currency=document.getElementById("currency").value;
+const amount=Number(value)||0;
+try{
+return new Intl.NumberFormat("en-IN",{
+style:"currency",
+currency:currency,
+maximumFractionDigits:2
+}).format(amount);
+}catch(e){
+return currency+" "+amount.toFixed(2);
+}
+}
+
+function safe(value){
+return String(value??"").replace(/[&<>"']/g,function(c){
+return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+});
+}
+
+function getGross(row){
+return ["basic","hra","allowances","overtime","bonus"]
+.reduce((sum,key)=>sum+(Number(row[key])||0),0);
+}
+
+function getDeductions(row){
+return ["pf","esi","tds","recovery","otherDeductions"]
+.reduce((sum,key)=>sum+(Number(row[key])||0),0);
+}
+
+function loadPayroll(){
+const notice=document.getElementById("notice");
+
+try{
+const raw=localStorage.getItem(STORAGE_KEY);
+payroll=raw?JSON.parse(raw):[];
+
+if(!Array.isArray(payroll))payroll=[];
+
+const months=[...new Set(payroll.map(r=>r.month).filter(Boolean))].sort().reverse();
+const monthSelect=document.getElementById("month");
+const currentMonth=monthSelect.value;
+
+monthSelect.innerHTML='<option value="">All Months</option>';
+
+months.forEach(m=>{
+const option=document.createElement("option");
+option.value=m;
+option.textContent=m;
+monthSelect.appendChild(option);
+});
+
+if(months.includes(currentMonth))monthSelect.value=currentMonth;
+
+updateEmployees();
+
+notice.className="notice";
+notice.textContent=payroll.length?
+"Loaded "+payroll.length+" payroll records from this browser.":
+"No payroll records found. Add employee payroll in payroll-management.html first.";
+
+}catch(e){
+payroll=[];
+notice.className="notice error";
+notice.textContent="Unable to read payroll data. Please check payroll-management.html.";
+}
+}
+
+function updateEmployees(){
+const selectedMonth=document.getElementById("month").value;
+const employeeSelect=document.getElementById("employee");
+const old=employeeSelect.value;
+
+let rows=payroll.filter(r=>!selectedMonth||r.month===selectedMonth);
+let employees=[...new Map(rows.map(r=>[r.employeeId||r.employeeName,r])).values()];
+
+employeeSelect.innerHTML='<option value="">Select Employee</option>';
+
+employees.forEach(r=>{
+const option=document.createElement("option");
+option.value=r.employeeId||r.employeeName;
+option.textContent=(r.employeeName||"Employee")+" ("+(r.employeeId||"No ID")+")";
+employeeSelect.appendChild(option);
+});
+
+if(employees.some(r=>(r.employeeId||r.employeeName)===old)){
+employeeSelect.value=old;
+}
+}
+
+document.getElementById("month").addEventListener("change",updateEmployees);
+
+function generate(){
+const selectedMonth=document.getElementById("month").value;
+const selectedEmployee=document.getElementById("employee").value;
+
+if(!selectedEmployee){
+alert("Please select an employee.");
+return;
+}
+
+const row=payroll.find(r=>
+(r.employeeId||r.employeeName)===selectedEmployee &&
+(!selectedMonth||r.month===selectedMonth)
+);
+
+if(!row){
+alert("Payroll record not found.");
+return;
+}
+
+const gross=getGross(row);
+const deductions=getDeductions(row);
+const net=gross-deductions;
+
+const company=document.getElementById("company").value;
+const address=document.getElementById("address").value;
+const contact=document.getElementById("contact").value;
+
+const earnings=[
+["Basic Salary",row.basic],
+["HRA",row.hra],
+["Allowances",row.allowances],
+["Overtime",row.overtime],
+["Bonus",row.bonus]
+];
+
+const deductionItems=[
+["Provident Fund (PF)",row.pf],
+["ESI",row.esi],
+["TDS",row.tds],
+["Recovery",row.recovery],
+["Other Deductions",row.otherDeductions]
+];
+
+function rowsHTML(items){
+return items.map(item=>
+"<tr><td>"+safe(item[0])+"</td><td>"+money(item[1])+"</td></tr>"
+).join("");
+}
+
+document.getElementById("payslip").innerHTML=`
+<div class="brand">
+<div>
+<h1>${safe(company)}</h1>
+<p>${safe(address)}<br>${safe(contact)}</p>
+</div>
+<div class="tag">SALARY PAYSLIP</div>
+</div>
+
+<h2 style="margin-top:25px">Payslip - ${safe(row.month||selectedMonth||"")}</h2>
+
+<div class="info">
+<div><strong>EMPLOYEE NAME</strong>${safe(row.employeeName)}</div>
+<div><strong>EMPLOYEE ID</strong>${safe(row.employeeId||"-")}</div>
+<div><strong>DEPARTMENT</strong>${safe(row.department||"-")}</div>
+<div><strong>DESIGNATION</strong>${safe(row.designation||"-")}</div>
+<div><strong>PAYMENT DATE</strong>${safe(row.paymentDate||"-")}</div>
+<div><strong>PAYMENT MODE</strong>${safe(row.paymentMode||"-")}</div>
+</div>
+
+<h3>Earnings</h3>
+<table>
+<thead><tr><th>Salary Component</th><th>Amount</th></tr></thead>
+<tbody>${rowsHTML(earnings)}
+<tr><th>Gross Salary</th><th>${money(gross)}</th></tr>
+</tbody>
+</table>
+
+<h3>Deductions</h3>
+<table>
+<thead><tr><th>Deduction Component</th><th>Amount</th></tr></thead>
+<tbody>${rowsHTML(deductionItems)}
+<tr><th>Total Deductions</th><th>${money(deductions)}</th></tr>
+</tbody>
+</table>
+
+<div class="total">
+<div><span>Gross Salary</span><strong>${money(gross)}</strong></div>
+<div><span>Total Deductions</span><strong>${money(deductions)}</strong></div>
+<div class="net"><span>Net Salary</span><span>${money(net)}</span></div>
+</div>
+
+<p style="margin-top:18px;font-size:13px">
+<strong>Amount in words:</strong> ${safe(money(net))} only
+</p>
+
+<p style="font-size:12px;color:#64748b">
+Transaction Reference: ${safe(row.transactionReference||"-")}<br>
+Remarks: ${safe(row.remarks||"-")}
+</p>
+
+<div class="footer">
+<div>Employee Signature<br><br>_____________________</div>
+<div>Authorized Signatory<br><br>_____________________</div>
+</div>
+
+<p style="text-align:center;margin-top:25px;font-size:11px;color:#64748b">
+This is a computer-generated payslip.
+</p>
+`;
+}
+
+loadPayroll();
+</script>
+</body>
+</html>
