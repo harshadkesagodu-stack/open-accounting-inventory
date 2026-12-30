@@ -1,0 +1,320 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Sales Management</title>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#f3f6fa;
+    color:#1e293b;
+}
+
+header {
+    background:#142b4a;
+    color:white;
+    padding:25px 7%;
+}
+
+header a { color:#b9d8ff; }
+
+.container {
+    max-width:1100px;
+    margin:30px auto;
+    padding:0 20px;
+}
+
+.cards {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:20px;
+}
+
+.card,.panel {
+    background:white;
+    padding:24px;
+    border-radius:12px;
+    margin-bottom:25px;
+    box-shadow:0 3px 12px #00000008;
+}
+
+.card p { color:#64748b; }
+.card h2 { color:#147d4b; }
+
+label { font-weight:bold; }
+
+input,select {
+    width:100%;
+    padding:12px;
+    margin:8px 0 18px;
+    border:1px solid #cbd5e1;
+    border-radius:7px;
+}
+
+button {
+    padding:12px 18px;
+    background:#176b45;
+    color:white;
+    border:0;
+    border-radius:7px;
+    cursor:pointer;
+}
+
+.delete { background:#c0392b; }
+
+.table-wrap { overflow-x:auto; }
+
+table {
+    width:100%;
+    min-width:650px;
+    border-collapse:collapse;
+}
+
+th,td {
+    text-align:left;
+    padding:13px;
+    border-bottom:1px solid #e2e8f0;
+}
+
+th { background:#f1f5f9; }
+
+footer {
+    text-align:center;
+    padding:25px;
+    color:#64748b;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Sales Management System</p>
+<a href="index.html">← Back to Expense Management</a>
+</header>
+
+<main class="container">
+
+<section class="cards">
+<div class="card">
+<p>Total Net Sales</p>
+<h2 id="total">₹0.00</h2>
+</div>
+
+<div class="card">
+<p>Sales Records</p>
+<h2 id="count">0</h2>
+</div>
+
+<div class="card">
+<p>Today's Sales</p>
+<h2 id="today">₹0.00</h2>
+</div>
+</section>
+
+<section class="panel">
+<h2>Record Daily Sales</h2>
+
+<form id="salesForm">
+
+<label>Sales Date</label>
+<input type="date" id="date" required>
+
+<label>Branch</label>
+<select id="branch">
+<option>Main Branch</option>
+<option>Branch 2</option>
+<option>Branch 3</option>
+</select>
+
+<label>Gross Sales (₹)</label>
+<input type="number" id="gross"
+min="0" step="0.01" required>
+
+<label>Discount (₹)</label>
+<input type="number" id="discount"
+min="0" step="0.01" value="0" required>
+
+<label>Payment Method</label>
+<select id="payment">
+<option>Cash</option>
+<option>UPI</option>
+<option>Card</option>
+<option>Bank Transfer</option>
+<option>Mixed Payment</option>
+</select>
+
+<label>Reference / Notes</label>
+<input type="text" id="notes"
+placeholder="Daily POS report or reference">
+
+<label>Net Sales (₹)</label>
+<input type="text" id="net" readonly value="0.00">
+
+<button type="submit">+ Save Sales Record</button>
+
+</form>
+</section>
+
+<section class="panel">
+<h2>Sales History</h2>
+
+<label>Filter Branch</label>
+<select id="filter">
+<option>All Branches</option>
+<option>Main Branch</option>
+<option>Branch 2</option>
+<option>Branch 3</option>
+</select>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Branch</th>
+<th>Gross</th>
+<th>Discount</th>
+<th>Net Sales</th>
+<th>Payment</th>
+<th>Notes</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</section>
+
+</main>
+
+<footer>
+OpenBooks | Open Source Accounting Software
+</footer>
+
+<script>
+let sales = JSON.parse(
+localStorage.getItem("openbooks_sales") || "[]"
+);
+
+const $ = id => document.getElementById(id);
+
+$("date").value = new Date().toISOString().slice(0,10);
+
+function money(n) {
+return "₹" + Number(n).toLocaleString("en-IN",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function calculate() {
+let gross = Number($("gross").value || 0);
+let discount = Number($("discount").value || 0);
+$("net").value = (gross-discount).toFixed(2);
+}
+
+$("gross").addEventListener("input",calculate);
+$("discount").addEventListener("input",calculate);
+
+function save() {
+localStorage.setItem("openbooks_sales",JSON.stringify(sales));
+}
+
+function render() {
+let filter = $("filter").value;
+
+let list = sales.filter(s =>
+filter === "All Branches" || s.branch === filter
+);
+
+$("total").textContent = money(
+list.reduce((sum,s)=>sum+s.net,0)
+);
+
+$("count").textContent = list.length;
+
+let today = new Date().toISOString().slice(0,10);
+
+$("today").textContent = money(
+list.filter(s=>s.date===today)
+.reduce((sum,s)=>sum+s.net,0)
+);
+
+$("records").innerHTML = "";
+
+list.slice().reverse().forEach(s=>{
+let row = document.createElement("tr");
+
+[s.date,s.branch,money(s.gross),
+money(s.discount),money(s.net),
+s.payment,s.notes].forEach(value=>{
+let td = document.createElement("td");
+td.textContent = value;
+row.appendChild(td);
+});
+
+let td = document.createElement("td");
+let btn = document.createElement("button");
+
+btn.textContent = "Delete";
+btn.className = "delete";
+
+btn.onclick = ()=>{
+if(confirm("Delete this sales record?")){
+sales = sales.filter(x=>x.id!==s.id);
+save();
+render();
+}
+};
+
+td.appendChild(btn);
+row.appendChild(td);
+$("records").appendChild(row);
+});
+}
+
+$("salesForm").addEventListener("submit",e=>{
+e.preventDefault();
+
+let gross = Number($("gross").value);
+let discount = Number($("discount").value);
+
+if(discount>gross){
+alert("Discount cannot exceed gross sales.");
+return;
+}
+
+sales.push({
+id:Date.now(),
+date:$("date").value,
+branch:$("branch").value,
+gross:gross,
+discount:discount,
+net:gross-discount,
+payment:$("payment").value,
+notes:$("notes").value
+});
+
+save();
+render();
+
+$("salesForm").reset();
+$("date").value=new Date().toISOString().slice(0,10);
+calculate();
+});
+
+$("filter").addEventListener("change",render);
+
+render();
+</script>
+
+</body>
+</html>
