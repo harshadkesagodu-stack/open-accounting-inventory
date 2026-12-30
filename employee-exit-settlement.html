@@ -1,0 +1,422 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenBooks | Employee Exit Settlement</title>
+<style>
+:root{--primary:#2563eb;--dark:#172554;--bg:#f1f5f9;--text:#1e293b;--muted:#64748b;--border:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+header{background:var(--dark);color:white;padding:22px}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#cbd5e1}
+.container{max-width:1200px;margin:25px auto;padding:0 15px}
+.panel{background:white;border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+label{display:block;font-size:12px;font-weight:bold;color:var(--muted);margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;background:white}
+textarea{min-height:75px}
+button{border:0;border-radius:7px;padding:11px 15px;background:var(--primary);color:white;font-weight:bold;cursor:pointer}
+.secondary{background:#475569}
+.danger{background:#dc2626}
+.light{background:#e2e8f0;color:#1e293b}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin-bottom:20px}
+.metric{background:white;border:1px solid var(--border);padding:18px;border-radius:10px}
+.metric small{color:var(--muted)}
+.metric h2{font-size:24px;margin:10px 0 0;color:var(--primary)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1000px}
+th,td{padding:12px;border-bottom:1px solid var(--border);font-size:13px;text-align:left}
+th{background:#f8fafc;color:#475569}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.Pending{background:#fef3c7;color:#92400e}
+.Paid{background:#dcfce7;color:#166534}
+.note{font-size:12px;color:var(--muted)}
+.statement{max-width:850px;margin:auto;border:1px solid var(--border);padding:25px;background:white}
+.statement h1{color:var(--primary)}
+.statement table{min-width:0}
+@media(max-width:600px){header h1{font-size:21px}.panel{padding:15px}}
+@media print{header,.controls,.no-print{display:none!important}body{background:white}.container{max-width:none;margin:0;padding:0}.panel{border:0;padding:0}.statement{border:0}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Employee Exit & Full and Final Settlement</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="metric"><small>Total Settlements</small><h2 id="mTotal">0</h2></div>
+<div class="metric"><small>Total Payable</small><h2 id="mPayable">₹0</h2></div>
+<div class="metric"><small>Total Deductions</small><h2 id="mDeduct">₹0</h2></div>
+<div class="metric"><small>Pending Payments</small><h2 id="mPending">0</h2></div>
+</div>
+
+<div class="panel controls">
+<h2>Employee Exit & Settlement Entry</h2>
+<div class="grid">
+<div><label>Settlement Reference *</label><input id="ref" placeholder="FNF-001"></div>
+<div><label>Employee ID *</label><input id="empId" placeholder="EMP001"></div>
+<div><label>Employee Name *</label><input id="empName" placeholder="Employee name"></div>
+<div><label>Department</label><input id="department" placeholder="Accounts"></div>
+<div><label>Designation</label><input id="designation" placeholder="Accountant"></div>
+<div><label>Exit Type</label><select id="exitType"><option>Resignation</option><option>Termination</option><option>Retirement</option><option>Contract Expiry</option><option>Other</option></select></div>
+<div><label>Joining Date</label><input id="joining" type="date"></div>
+<div><label>Resignation / Exit Date</label><input id="exitDate" type="date"></div>
+<div><label>Last Working Day *</label><input id="lastDay" type="date"></div>
+<div><label>Settlement Date</label><input id="settlementDate" type="date"></div>
+<div><label>Monthly Salary</label><input id="salary" type="number" min="0" step="0.01"></div>
+<div><label>Days Payable</label><input id="daysPayable" type="number" min="0" step="0.5" value="0"></div>
+<div><label>Notice Period Recovery</label><input id="noticeRecovery" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Notice Period Payable</label><input id="noticePay" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Leave Encashment</label><input id="leaveEncash" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Bonus / Incentives</label><input id="bonus" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Other Payables</label><input id="otherPay" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Employee Loan Recovery</label><input id="loanRecovery" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Salary Advance Recovery</label><input id="advanceRecovery" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Other Deductions</label><input id="otherDeduct" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Settlement Status</label><select id="status"><option>Pending</option><option>Paid</option></select></div>
+<div><label>Payment Date</label><input id="paymentDate" type="date"></div>
+<div><label>Payment Mode</label><select id="paymentMode"><option>Bank Transfer</option><option>Cash</option><option>UPI</option><option>Cheque</option><option>Other</option></select></div>
+<div><label>Transaction Reference</label><input id="transaction" placeholder="UTR / Cheque No."></div>
+</div>
+
+<div style="margin-top:15px"><label>Remarks</label><textarea id="remarks" placeholder="Exit reason or settlement notes"></textarea></div>
+
+<div class="actions">
+<button onclick="saveSettlement()">Save Settlement</button>
+<button class="secondary" onclick="calculate()">Calculate</button>
+<button class="light" onclick="clearForm()">Clear Form</button>
+<button class="light" onclick="window.print()">Print / Save PDF</button>
+</div>
+
+<div id="calculation" style="margin-top:20px"></div>
+</div>
+
+<div class="panel">
+<h2>Settlement Register</h2>
+<div class="grid">
+<div><label>Search Employee / Reference</label><input id="search" oninput="render()" placeholder="Search..."></div>
+<div><label>Filter Status</label><select id="filterStatus" onchange="render()"><option value="">All</option><option>Pending</option><option>Paid</option></select></div>
+</div>
+<div class="table-wrap" style="margin-top:15px">
+<table>
+<thead><tr><th>Reference</th><th>Employee</th><th>Department</th><th>Last Working Day</th><th>Total Earnings</th><th>Total Deductions</th><th>Net Settlement</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<h2>Data Management</h2>
+<p class="note">Settlement records are stored locally in this browser. Export backups regularly.</p>
+<div class="actions">
+<button onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="backup()">Download JSON Backup</button>
+<button class="light" onclick="document.getElementById('restoreFile').click()">Restore Backup</button>
+<input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreBackup(event)">
+<button class="danger" onclick="deleteAll()">Delete All Records</button>
+</div>
+</div>
+
+<div class="panel">
+<h2>Settlement Statement Preview</h2>
+<div id="statement" class="statement">
+<p>Select or calculate a settlement to view its statement.</p>
+</div>
+<div class="actions no-print">
+<button onclick="window.print()">Print / Save PDF</button>
+</div>
+</div>
+
+</div>
+
+<script>
+const KEY="openbooks_employee_exit_settlement";
+let records=JSON.parse(localStorage.getItem(KEY)||"[]");
+let editId=null;
+
+const today=new Date().toISOString().slice(0,10);
+document.getElementById("settlementDate").value=today;
+
+function esc(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function money(v){
+return "₹"+(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function uid(){
+return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+function value(id){
+return Number(document.getElementById(id).value)||0;
+}
+function getTotals(r){
+const salary=Number(r.salary)||0;
+const days=Number(r.daysPayable)||0;
+const dailySalary=salary/30;
+const earnedSalary=dailySalary*days;
+
+const earnings={
+"Pending Salary":earnedSalary,
+"Notice Period Payable":Number(r.noticePay)||0,
+"Leave Encashment":Number(r.leaveEncash)||0,
+"Bonus / Incentives":Number(r.bonus)||0,
+"Other Payables":Number(r.otherPay)||0
+};
+
+const deductions={
+"Notice Period Recovery":Number(r.noticeRecovery)||0,
+"Employee Loan Recovery":Number(r.loanRecovery)||0,
+"Salary Advance Recovery":Number(r.advanceRecovery)||0,
+"Other Deductions":Number(r.otherDeduct)||0
+};
+
+const totalEarnings=Object.values(earnings).reduce((a,b)=>a+b,0);
+const totalDeductions=Object.values(deductions).reduce((a,b)=>a+b,0);
+
+return {earnings,deductions,totalEarnings,totalDeductions,net:totalEarnings-totalDeductions};
+}
+
+function collect(){
+return {
+ref:document.getElementById("ref").value.trim(),
+empId:document.getElementById("empId").value.trim(),
+empName:document.getElementById("empName").value.trim(),
+department:document.getElementById("department").value,
+designation:document.getElementById("designation").value,
+exitType:document.getElementById("exitType").value,
+joining:document.getElementById("joining").value,
+exitDate:document.getElementById("exitDate").value,
+lastDay:document.getElementById("lastDay").value,
+settlementDate:document.getElementById("settlementDate").value,
+salary:value("salary"),
+daysPayable:value("daysPayable"),
+noticeRecovery:value("noticeRecovery"),
+noticePay:value("noticePay"),
+leaveEncash:value("leaveEncash"),
+bonus:value("bonus"),
+otherPay:value("otherPay"),
+loanRecovery:value("loanRecovery"),
+advanceRecovery:value("advanceRecovery"),
+otherDeduct:value("otherDeduct"),
+status:document.getElementById("status").value,
+paymentDate:document.getElementById("paymentDate").value,
+paymentMode:document.getElementById("paymentMode").value,
+transaction:document.getElementById("transaction").value,
+remarks:document.getElementById("remarks").value
+};
+}
+
+function calculate(){
+const r=collect();
+const t=getTotals(r);
+
+document.getElementById("calculation").innerHTML=`
+<div class="cards">
+<div class="metric"><small>Total Earnings</small><h2>${money(t.totalEarnings)}</h2></div>
+<div class="metric"><small>Total Deductions</small><h2>${money(t.totalDeductions)}</h2></div>
+<div class="metric"><small>Net Settlement</small><h2>${money(t.net)}</h2></div>
+</div>`;
+
+renderStatement(r,t);
+return {r,t};
+}
+
+function renderStatement(r,t){
+const earnings=Object.entries(t.earnings).map(([k,v])=>`<tr><td>${esc(k)}</td><td style="text-align:right">${money(v)}</td></tr>`).join("");
+const deductions=Object.entries(t.deductions).map(([k,v])=>`<tr><td>${esc(k)}</td><td style="text-align:right">${money(v)}</td></tr>`).join("");
+
+document.getElementById("statement").innerHTML=`
+<h1>OpenBooks</h1>
+<h2>Full & Final Settlement Statement</h2>
+<p><strong>Reference:</strong> ${esc(r.ref)}</p>
+<p><strong>Employee:</strong> ${esc(r.empName)} (${esc(r.empId)})</p>
+<p><strong>Department:</strong> ${esc(r.department)} | <strong>Designation:</strong> ${esc(r.designation)}</p>
+<p><strong>Exit Type:</strong> ${esc(r.exitType)} | <strong>Last Working Day:</strong> ${esc(r.lastDay)}</p>
+<p><strong>Settlement Date:</strong> ${esc(r.settlementDate)}</p>
+
+<h3>Earnings</h3>
+<table><tbody>${earnings}<tr><th>Total Earnings</th><th style="text-align:right">${money(t.totalEarnings)}</th></tr></tbody></table>
+
+<h3>Deductions</h3>
+<table><tbody>${deductions}<tr><th>Total Deductions</th><th style="text-align:right">${money(t.totalDeductions)}</th></tr></tbody></table>
+
+<div style="padding:18px;background:#eff6ff;border-radius:8px">
+<h2>Net Final Settlement: ${money(t.net)}</h2>
+<strong>Status:</strong> ${esc(r.status)}<br>
+<strong>Payment Date:</strong> ${esc(r.paymentDate||"-")}<br>
+<strong>Payment Mode:</strong> ${esc(r.paymentMode)}<br>
+<strong>Transaction Reference:</strong> ${esc(r.transaction||"-")}
+</div>
+<p><strong>Remarks:</strong> ${esc(r.remarks||"-")}</p>
+<br><br>
+<div style="display:flex;justify-content:space-between">
+<div>Employee Signature<br><br>__________________</div>
+<div>Authorized Signatory<br><br>__________________</div>
+</div>
+<p style="font-size:11px;color:#64748b">Computer-generated settlement statement. Verify applicable payroll, tax, statutory and employment requirements before payment.</p>
+`;
+}
+
+function saveSettlement(){
+const r=collect();
+
+if(!r.ref||!r.empId||!r.empName||!r.lastDay){
+alert("Settlement reference, employee ID, employee name and last working day are required.");
+return;
+}
+
+if(records.some(x=>x.ref.toLowerCase()===r.ref.toLowerCase()&&x.id!==editId)){
+alert("Settlement reference already exists.");
+return;
+}
+
+if(r.daysPayable<0||r.salary<0){
+alert("Salary and payable days cannot be negative.");
+return;
+}
+
+r.id=editId||uid();
+const t=getTotals(r);
+r.totalEarnings=t.totalEarnings;
+r.totalDeductions=t.totalDeductions;
+r.net=t.net;
+
+const index=records.findIndex(x=>x.id===r.id);
+if(index>=0)records[index]=r;
+else records.push(r);
+
+localStorage.setItem(KEY,JSON.stringify(records));
+editId=null;
+render();
+calculate();
+alert("Settlement saved successfully.");
+}
+
+function editRecord(id){
+const r=records.find(x=>x.id===id);
+if(!r)return;
+editId=id;
+
+Object.keys(r).forEach(k=>{
+const el=document.getElementById(k);
+if(el)el.value=r[k]??"";
+});
+
+calculate();
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteRecord(id){
+if(!confirm("Delete this settlement record?"))return;
+records=records.filter(r=>r.id!==id);
+localStorage.setItem(KEY,JSON.stringify(records));
+render();
+}
+
+function clearForm(){
+document.querySelectorAll(".controls input,.controls textarea").forEach(el=>el.value="");
+document.getElementById("settlementDate").value=today;
+document.getElementById("daysPayable").value=0;
+document.getElementById("status").value="Pending";
+document.getElementById("exitType").value="Resignation";
+document.getElementById("paymentMode").value="Bank Transfer";
+["noticeRecovery","noticePay","leaveEncash","bonus","otherPay","loanRecovery","advanceRecovery","otherDeduct"].forEach(k=>document.getElementById(k).value=0);
+editId=null;
+document.getElementById("calculation").innerHTML="";
+document.getElementById("statement").innerHTML="<p>Select or calculate a settlement to view its statement.</p>";
+}
+
+function render(){
+const search=document.getElementById("search").value.toLowerCase();
+const status=document.getElementById("filterStatus").value;
+const rows=records.filter(r=>
+(!search||(r.ref+" "+r.empId+" "+r.empName).toLowerCase().includes(search))&&
+(!status||r.status===status)
+);
+
+document.getElementById("table").innerHTML=rows.map(r=>{
+const t=getTotals(r);
+return `<tr>
+<td>${esc(r.ref)}</td>
+<td>${esc(r.empName)} (${esc(r.empId)})</td>
+<td>${esc(r.department)}</td>
+<td>${esc(r.lastDay)}</td>
+<td>${money(t.totalEarnings)}</td>
+<td>${money(t.totalDeductions)}</td>
+<td>${money(t.net)}</td>
+<td><span class="badge ${esc(r.status)}">${esc(r.status)}</span></td>
+<td><button class="light" onclick="editRecord('${r.id}')">Edit</button>
+<button class="danger" onclick="deleteRecord('${r.id}')">Delete</button></td>
+</tr>`;
+}).join("")||'<tr><td colspan="9">No settlements found.</td></tr>';
+
+document.getElementById("mTotal").textContent=records.length;
+document.getElementById("mPayable").textContent=money(records.reduce((s,r)=>s+getTotals(r).net,0));
+document.getElementById("mDeduct").textContent=money(records.reduce((s,r)=>s+getTotals(r).totalDeductions,0));
+document.getElementById("mPending").textContent=records.filter(r=>r.status==="Pending").length;
+}
+
+function exportCSV(){
+if(!records.length){alert("No records to export.");return;}
+const data=records.map(r=>{
+const t=getTotals(r);
+return {...r,totalEarnings:t.totalEarnings,totalDeductions:t.totalDeductions,netSettlement:t.net};
+});
+const keys=Object.keys(data[0]);
+const csv=[keys.join(","),...data.map(r=>keys.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
+download("openbooks-exit-settlement.csv","\uFEFF"+csv,"text/csv;charset=utf-8");
+}
+
+function backup(){
+download("openbooks-exit-settlement-backup.json",JSON.stringify(records,null,2),"application/json");
+}
+
+function download(filename,data,type){
+const blob=new Blob([data],{type});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download=filename;
+a.click();
+URL.revokeObjectURL(url);
+}
+
+function restoreBackup(event){
+const file=event.target.files[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=function(){
+try{
+const data=JSON.parse(reader.result);
+if(!Array.isArray(data))throw new Error();
+if(!confirm("Replace all settlement records with this backup?"))return;
+records=data;
+localStorage.setItem(KEY,JSON.stringify(records));
+render();
+alert("Backup restored.");
+}catch(e){alert("Invalid backup file.");}
+};
+reader.readAsText(file);
+event.target.value="";
+}
+
+function deleteAll(){
+if(!confirm("Delete all settlement records permanently?"))return;
+records=[];
+localStorage.setItem(KEY,JSON.stringify(records));
+render();
+}
+
+render();
+</script>
+</body>
+</html>
