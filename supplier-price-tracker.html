@@ -1,0 +1,308 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenBooks | Supplier Price Tracker</title>
+<style>
+:root{--bg:#f4f7fb;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Segoe UI,Arial,sans-serif}
+header{background:#111d35;color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:23px;margin:0}
+header p{margin:6px 0 0;color:#b9c6dc;font-size:13px}
+main{max-width:1250px;margin:24px auto;padding:0 18px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 3px 12px #15213a08}
+.metric span{font-size:12px;color:var(--muted)}
+.metric strong{display:block;font-size:25px;margin-top:8px}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:18px}
+.panel h2{font-size:17px;margin:0 0 14px}
+label{display:block;font-size:12px;font-weight:600;color:#475569;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:14px;background:white}
+button{border:0;border-radius:8px;padding:10px 13px;font-weight:600;cursor:pointer;background:var(--blue);color:white}
+button.secondary{background:#e8eef8;color:#1e3a8a}
+button.danger{background:#fee2e2;color:#991b1b}
+.actions,.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.toolbar{margin:0 0 12px}
+.toolbar input{max-width:280px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;color:#64748b}
+.table-wrap{overflow-x:auto}
+.badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700;background:#e0f2fe;color:#075985}
+.green{background:#dcfce7;color:#166534}
+.red{background:#fee2e2;color:#991b1b}
+.small{font-size:12px;color:var(--muted)}
+.empty{text-align:center;padding:28px;color:var(--muted)}
+.notice{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:12px;border-radius:8px;font-size:12px;margin:12px 0}
+footer{text-align:center;color:#7b8798;font-size:12px;padding:25px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:450px){.metrics{grid-template-columns:1fr 1fr}.metric strong{font-size:20px}}
+@media print{header button,.layout>section:first-child,.toolbar,.actions,td:last-child,th:last-child,footer{display:none!important}body{background:white}.panel,.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>OpenBooks · Supplier Price Tracker</h1>
+<p>Compare vendor prices and monitor item purchase cost changes</p>
+</div>
+<div class="actions">
+<button class="secondary" onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print</button>
+</div>
+</header>
+
+<main>
+<section class="metrics">
+<div class="card metric"><span>Price Records</span><strong id="mCount">0</strong></div>
+<div class="card metric"><span>Unique Items</span><strong id="mItems">0</strong></div>
+<div class="card metric"><span>Average Price Change</span><strong id="mChange">0%</strong></div>
+<div class="card metric"><span>Lowest Listed Price</span><strong id="mLowest">₹0.00</strong></div>
+</section>
+
+<div class="layout">
+<section class="panel">
+<h2 id="formTitle">Add Supplier Price</h2>
+
+<form id="frm">
+<input type="hidden" id="id">
+
+<label>Price Date *</label>
+<input type="date" id="date" required>
+
+<label>Item / Product Name *</label>
+<input id="item" required placeholder="e.g. Paper cup 250 ml">
+
+<label>Item Code / SKU</label>
+<input id="sku" placeholder="SKU-001">
+
+<label>Supplier Name *</label>
+<input id="supplier" required placeholder="Vendor name">
+
+<label>Unit *</label>
+<select id="unit">
+<option>Piece</option>
+<option>Kg</option>
+<option>Gram</option>
+<option>Liter</option>
+<option>ML</option>
+<option>Packet</option>
+<option>Box</option>
+<option>Carton</option>
+<option>Dozen</option>
+<option>Meter</option>
+<option>Other</option>
+</select>
+
+<label>Previous Price (₹ per unit)</label>
+<input type="number" id="previous" min="0" step="0.01" value="0">
+
+<label>Current Price (₹ per unit) *</label>
+<input type="number" id="current" min="0" step="0.01" value="0" required>
+
+<label>GST Rate (%)</label>
+<select id="gst">
+<option>0</option>
+<option>5</option>
+<option>12</option>
+<option selected>18</option>
+<option>28</option>
+</select>
+
+<label>Minimum Order Quantity</label>
+<input type="number" id="moq" min="0" step="0.01" value="0">
+
+<label>Remarks</label>
+<textarea id="remarks" rows="3" placeholder="Quotation reference, price validity, quality notes..."></textarea>
+
+<div class="notice">
+Price change is calculated using current price compared with previous price. Enter prices on the same unit and tax basis for a fair comparison.
+</div>
+
+<div class="actions">
+<button type="submit">Save Price Record</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear</button>
+</div>
+</form>
+</section>
+
+<section class="panel">
+<h2>Supplier Price List & Comparison</h2>
+
+<div class="toolbar">
+<input id="search" placeholder="Search item, SKU or supplier..." oninput="render()">
+<select id="sort" onchange="render()">
+<option value="date">Newest first</option>
+<option value="low">Lowest price first</option>
+<option value="high">Highest price first</option>
+<option value="change">Largest price increase</option>
+</select>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date / Item</th>
+<th>Supplier</th>
+<th>Previous</th>
+<th>Current</th>
+<th>Change</th>
+<th>Unit / MOQ</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+
+<div id="empty" class="empty" style="display:none">No supplier prices recorded yet.</div>
+<p class="small">Saved in this browser only. This standalone page does not sync automatically with Purchases or Inventory modules.</p>
+</section>
+</div>
+</main>
+
+<footer>OpenBooks · Supplier Price Tracker · Local browser storage</footer>
+
+<script>
+const KEY='openbooks_supplier_price_tracker';
+let data=JSON.parse(localStorage.getItem(KEY)||'[]');
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function change(r){
+return Number(r.previous)>0?
+(Number(r.current)-Number(r.previous))/Number(r.previous)*100:0;
+}
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(data));
+render();
+}
+
+function resetForm(){
+$('frm').reset();
+$('id').value='';
+$('date').value=new Date().toISOString().slice(0,10);
+$('previous').value=0;
+$('current').value=0;
+$('gst').value=18;
+$('moq').value=0;
+$('formTitle').textContent='Add Supplier Price';
+}
+
+$('frm').addEventListener('submit',e=>{
+e.preventDefault();
+
+let r={
+id:$('id').value||String(Date.now()),
+date:$('date').value,
+item:$('item').value.trim(),
+sku:$('sku').value.trim(),
+supplier:$('supplier').value.trim(),
+unit:$('unit').value,
+previous:+$('previous').value,
+current:+$('current').value,
+gst:+$('gst').value,
+moq:+$('moq').value,
+remarks:$('remarks').value.trim()
+};
+
+let i=data.findIndex(x=>x.id===r.id);
+if(i>=0)data[i]=r;
+else data.push(r);
+
+save();
+resetForm();
+});
+
+function edit(id){
+let r=data.find(x=>x.id===id);
+if(!r)return;
+
+Object.keys(r).forEach(k=>{
+if($(k))$(k).value=r[k];
+});
+
+$('id').value=r.id;
+$('formTitle').textContent='Edit Supplier Price';
+window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function del(id){
+if(confirm('Delete this price record?')){
+data=data.filter(x=>x.id!==id);
+save();
+}
+}
+
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+}
+
+function render(){
+let q=$('search').value.toLowerCase();
+let s=$('sort').value;
+
+let list=data.filter(r=>
+(r.item+' '+r.sku+' '+r.supplier).toLowerCase().includes(q)
+);
+
+list.sort((a,b)=>
+s==='low'?a.current-b.current:
+s==='high'?b.current-a.current:
+s==='change'?change(b)-change(a):
+b.date.localeCompare(a.date)
+);
+
+$('rows').innerHTML=list.map(r=>{
+let c=change(r);
+let cl=c>0?'red':c<0?'green':'';
+
+return `<tr>
+<td><b>${esc(r.item)}</b><br><span class="small">${esc(r.date)} · ${esc(r.sku)}</span></td>
+<td>${esc(r.supplier)}</td>
+<td>${money(r.previous)}</td>
+<td><b>${money(r.current)}</b><br><span class="small">GST ${r.gst}%</span></td>
+<td><span class="badge ${cl}">${r.previous>0?(c>0?'+':'')+c.toFixed(1)+'%':'New price'}</span></td>
+<td>${esc(r.unit)}<br><span class="small">MOQ ${r.moq}</span></td>
+<td><button class="secondary" onclick="edit('${r.id}')">Edit</button> <button class="danger" onclick="del('${r.id}')">Delete</button></td>
+</tr>`;
+}).join('');
+
+$('empty').style.display=list.length?'none':'block';
+$('mCount').textContent=data.length;
+$('mItems').textContent=new Set(data.map(r=>r.item.toLowerCase())).size;
+$('mChange').textContent=(data.length?data.reduce((a,r)=>a+change(r),0)/data.length:0).toFixed(1)+'%';
+$('mLowest').textContent=money(data.length?Math.min(...data.map(r=>r.current)):0);
+}
+
+function exportCSV(){
+let cols=['date','item','sku','supplier','unit','previous','current','gst','moq','remarks'];
+
+let csv=[
+cols.join(','),
+...data.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))
+].join('\n');
+
+let a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+a.download='openbooks-supplier-price-tracker.csv';
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+resetForm();
+render();
+</script>
+</body>
+</html>
