@@ -1,0 +1,681 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Stock Transfer</title>
+
+<style>
+:root {
+    --primary: #2563eb;
+    --dark: #1e293b;
+    --bg: #f1f5f9;
+    --border: #e2e8f0;
+    --green: #15803d;
+    --orange: #c2410c;
+    --red: #dc2626;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: var(--bg);
+    color: var(--dark);
+}
+
+header {
+    background: #0f172a;
+    color: white;
+    padding: 20px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 25px;
+}
+
+header p {
+    margin: 8px 0 0;
+    color: #cbd5e1;
+}
+
+.container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px #00000008;
+}
+
+.stat h3 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.stat strong {
+    font-size: 25px;
+}
+
+.card {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 5px #00000008;
+}
+
+h2 {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 7px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+textarea {
+    resize: vertical;
+}
+
+.full {
+    grid-column: 1 / -1;
+}
+
+button {
+    border: none;
+    padding: 10px 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 3px;
+}
+
+.primary {
+    background: var(--primary);
+    color: white;
+}
+
+.success {
+    background: #15803d;
+    color: white;
+}
+
+.danger {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.secondary {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 700px;
+}
+
+th, td {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+}
+
+th {
+    background: #f8fafc;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.status {
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.Pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.In-Transit {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.Received {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.Cancelled {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.filters {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.filters input, .filters select {
+    max-width: 300px;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+@media(max-width: 800px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .full {
+        grid-column: auto;
+    }
+
+    .filters {
+        flex-direction: column;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>📦 OpenBooks Stock Transfer</h1>
+    <p>Branch-to-branch inventory transfer management</p>
+</header>
+
+<div class="container">
+
+    <div class="stats">
+        <div class="stat">
+            <h3>Total Transfers</h3>
+            <strong id="total">0</strong>
+        </div>
+
+        <div class="stat">
+            <h3>Pending</h3>
+            <strong id="pending">0</strong>
+        </div>
+
+        <div class="stat">
+            <h3>In Transit</h3>
+            <strong id="transit">0</strong>
+        </div>
+
+        <div class="stat">
+            <h3>Received</h3>
+            <strong id="received">0</strong>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Create Stock Transfer</h2>
+
+        <form id="transferForm">
+
+            <div class="form-grid">
+
+                <div>
+                    <label>Transfer Date</label>
+                    <input type="date" id="date" required>
+                </div>
+
+                <div>
+                    <label>Transfer Reference</label>
+                    <input id="reference" readonly>
+                </div>
+
+                <div>
+                    <label>Product Name</label>
+                    <input id="product" placeholder="Enter product name" required>
+                </div>
+
+                <div>
+                    <label>SKU / Barcode</label>
+                    <input id="sku" placeholder="Enter SKU or barcode">
+                </div>
+
+                <div>
+                    <label>Quantity</label>
+                    <input type="number" id="quantity" min="0.001"
+                           step="any" required>
+                </div>
+
+                <div>
+                    <label>Unit</label>
+                    <select id="unit">
+                        <option>PCS</option>
+                        <option>KG</option>
+                        <option>GRAM</option>
+                        <option>LITRE</option>
+                        <option>BOX</option>
+                        <option>PACK</option>
+                        <option>DOZEN</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Source Branch</label>
+                    <input id="source" placeholder="From branch" required>
+                </div>
+
+                <div>
+                    <label>Destination Branch</label>
+                    <input id="destination" placeholder="To branch" required>
+                </div>
+
+                <div>
+                    <label>Transfer Status</label>
+                    <select id="status">
+                        <option>Pending</option>
+                        <option>In Transit</option>
+                        <option>Received</option>
+                    </select>
+                </div>
+
+                <div class="full">
+                    <label>Remarks</label>
+                    <textarea id="remarks" rows="3"
+                              placeholder="Reason for transfer or additional notes"></textarea>
+                </div>
+
+                <div class="full">
+                    <button type="submit" class="primary">
+                        Save Transfer
+                    </button>
+
+                    <button type="reset" class="secondary">
+                        Clear Form
+                    </button>
+                </div>
+
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Transfer History</h2>
+
+        <div class="filters">
+            <input id="search" placeholder="Search reference, product, branch or SKU">
+
+            <select id="filterStatus">
+                <option value="">All Statuses</option>
+                <option>Pending</option>
+                <option>In Transit</option>
+                <option>Received</option>
+                <option>Cancelled</option>
+            </select>
+
+            <button class="success" onclick="exportCSV()">
+                Export CSV
+            </button>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Date</th>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Quantity</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="records"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    OpenBooks Stock Transfer | Standalone HTML Module
+    <br>
+    Data stored locally in this browser
+</footer>
+
+<script>
+
+const STORAGE_KEY = "openbooks_stock_transfers";
+
+let transfers = JSON.parse(
+    localStorage.getItem(STORAGE_KEY) || "[]"
+);
+
+const $ = id => document.getElementById(id);
+
+function saveData() {
+    localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(transfers)
+    );
+}
+
+function newReference() {
+    return "ST-" + Date.now().toString().slice(-8);
+}
+
+function setDefaults() {
+    $("date").value = new Date().toISOString().slice(0, 10);
+    $("reference").value = newReference();
+}
+
+$("transferForm").addEventListener("submit", function(e) {
+
+    e.preventDefault();
+
+    const product = $("product").value.trim();
+    const source = $("source").value.trim();
+    const destination = $("destination").value.trim();
+    const quantity = Number($("quantity").value);
+
+    if (!product || !source || !destination || quantity <= 0) {
+        alert("Please enter valid transfer details.");
+        return;
+    }
+
+    if (source.toLowerCase() === destination.toLowerCase()) {
+        alert("Source and destination branches must be different.");
+        return;
+    }
+
+    const transfer = {
+        id: $("reference").value,
+        date: $("date").value,
+        product: product,
+        sku: $("sku").value.trim(),
+        quantity: quantity,
+        unit: $("unit").value,
+        source: source,
+        destination: destination,
+        status: $("status").value,
+        remarks: $("remarks").value.trim(),
+        createdAt: new Date().toISOString()
+    };
+
+    transfers.unshift(transfer);
+
+    saveData();
+    render();
+
+    alert("Stock transfer saved successfully!");
+
+    $("transferForm").reset();
+    setDefaults();
+
+});
+
+function changeStatus(id) {
+
+    const transfer = transfers.find(t => t.id === id);
+
+    if (!transfer) return;
+
+    const nextStatus = prompt(
+        "Enter status:\nPending\nIn Transit\nReceived\nCancelled",
+        transfer.status
+    );
+
+    if (!nextStatus) return;
+
+    const allowed = ["Pending", "In Transit", "Received", "Cancelled"];
+
+    if (!allowed.includes(nextStatus)) {
+        alert("Invalid status.");
+        return;
+    }
+
+    transfer.status = nextStatus;
+
+    saveData();
+    render();
+}
+
+function deleteTransfer(id) {
+
+    if (!confirm("Delete this transfer record?")) return;
+
+    transfers = transfers.filter(t => t.id !== id);
+
+    saveData();
+    render();
+}
+
+function printTransfer(id) {
+
+    const t = transfers.find(x => x.id === id);
+
+    if (!t) return;
+
+    const win = window.open("", "_blank");
+
+    if (!win) {
+        alert("Please allow pop-ups to print the voucher.");
+        return;
+    }
+
+    win.document.write(`
+        <html>
+        <head>
+        <title>Stock Transfer ${t.id}</title>
+        <style>
+        body { font-family: Arial; padding: 30px; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { border: 1px solid #ccc; padding: 10px; }
+        </style>
+        </head>
+        <body>
+        <h1>OpenBooks</h1>
+        <h2>Stock Transfer Voucher</h2>
+        <p>Reference: ${escapeHTML(t.id)}</p>
+        <p>Date: ${escapeHTML(t.date)}</p>
+        <p>From: ${escapeHTML(t.source)}</p>
+        <p>To: ${escapeHTML(t.destination)}</p>
+        <table>
+        <tr><th>Product</th><th>SKU</th><th>Quantity</th></tr>
+        <tr>
+        <td>${escapeHTML(t.product)}</td>
+        <td>${escapeHTML(t.sku)}</td>
+        <td>${t.quantity} ${escapeHTML(t.unit)}</td>
+        </tr>
+        </table>
+        <p>Status: ${escapeHTML(t.status)}</p>
+        <p>Remarks: ${escapeHTML(t.remarks)}</p>
+        <br><br>
+        <p>Prepared By: ______________</p>
+        <p>Received By: ______________</p>
+        <script>
+        window.onload = function() {
+            window.print();
+        };
+        <\/script>
+        </body>
+        </html>
+    `);
+
+    win.document.close();
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[char]));
+}
+
+function render() {
+
+    $("total").textContent = transfers.length;
+
+    $("pending").textContent =
+        transfers.filter(t => t.status === "Pending").length;
+
+    $("transit").textContent =
+        transfers.filter(t => t.status === "In Transit").length;
+
+    $("received").textContent =
+        transfers.filter(t => t.status === "Received").length;
+
+    const search = $("search").value.toLowerCase();
+    const status = $("filterStatus").value;
+
+    const filtered = transfers.filter(t => {
+
+        const matchesSearch = [
+            t.id, t.product, t.sku, t.source, t.destination
+        ].some(value => String(value).toLowerCase().includes(search));
+
+        const matchesStatus = !status || t.status === status;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    $("records").innerHTML = filtered.map(t => `
+
+        <tr>
+            <td>${escapeHTML(t.id)}</td>
+            <td>${escapeHTML(t.date)}</td>
+            <td>${escapeHTML(t.product)}</td>
+            <td>${escapeHTML(t.sku)}</td>
+            <td>${t.quantity} ${escapeHTML(t.unit)}</td>
+            <td>${escapeHTML(t.source)}</td>
+            <td>${escapeHTML(t.destination)}</td>
+
+            <td>
+                <span class="status ${t.status.replace(" ", "-")}">
+                    ${escapeHTML(t.status)}
+                </span>
+            </td>
+
+            <td>
+                <button class="primary"
+                    onclick="changeStatus('${t.id}')">
+                    Status
+                </button>
+
+                <button class="secondary"
+                    onclick="printTransfer('${t.id}')">
+                    Print
+                </button>
+
+                <button class="danger"
+                    onclick="deleteTransfer('${t.id}')">
+                    Delete
+                </button>
+            </td>
+        </tr>
+
+    `).join("");
+
+    if (filtered.length === 0) {
+        $("records").innerHTML =
+            '<tr><td colspan="9">No transfer records found.</td></tr>';
+    }
+}
+
+function exportCSV() {
+
+    const headers = [
+        "Reference", "Date", "Product", "SKU", "Quantity",
+        "Unit", "Source", "Destination", "Status", "Remarks"
+    ];
+
+    const rows = transfers.map(t => [
+        t.id, t.date, t.product, t.sku, t.quantity,
+        t.unit, t.source, t.destination, t.status, t.remarks
+    ]);
+
+    const csv = [headers, ...rows].map(row =>
+        row.map(value =>
+            '"' + String(value ?? "").replace(/"/g, '""') + '"'
+        ).join(",")
+    ).join("\n");
+
+    const blob = new Blob(
+        ["\uFEFF" + csv],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "openbooks-stock-transfers.csv";
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+
+$("search").addEventListener("input", render);
+$("filterStatus").addEventListener("change", render);
+
+setDefaults();
+render();
+
+</script>
+
+</body>
+</html>
