@@ -1,0 +1,377 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Customer Statement</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#1e293b;font-family:Arial,sans-serif}
+header{background:#142d4e;color:white;padding:23px 30px}
+header h1{margin:0;font-size:25px}
+header p{color:#cbd5e1;margin:8px 0 0}
+.container{max-width:1150px;margin:25px auto;padding:0 18px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 12px #00000008}
+h2{font-size:19px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px}
+button{padding:11px 17px;border:0;border-radius:7px;font-weight:bold;cursor:pointer}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e2e8f0;color:#1e293b}
+.danger{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.stat{background:#eff6ff;padding:20px;border-radius:10px}
+.stat span{font-size:13px;color:#64748b}
+.stat h3{font-size:24px;margin:10px 0 0}
+.green{color:#15803d}
+.red{color:#dc2626}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc}
+.empty{text-align:center;color:#64748b;padding:25px}
+.statement{border:1px solid #cbd5e1;padding:30px;border-radius:8px}
+.statement h2{text-align:center}
+.statementhead{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:25px}
+footer{text-align:center;padding:25px;color:#64748b;font-size:12px}
+@media print{
+ body{background:white}
+ header,.formcard,.actions,.noprint,footer{display:none!important}
+ .container{max-width:none;margin:0;padding:0}
+ .card{box-shadow:none;border:0;padding:0}
+ .statement{border:0}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks | Customer Statement of Account</h1>
+<p>Customer ledger, transaction history and outstanding balance</p>
+</header>
+
+<div class="container">
+
+<div class="card formcard">
+<h2>Customer Information</h2>
+<div class="grid">
+<div>
+<label>Business Name</label>
+<input id="business" placeholder="Your company name">
+</div>
+<div>
+<label>Customer Name</label>
+<input id="customer" placeholder="Customer / Company">
+</div>
+<div>
+<label>Customer Address</label>
+<input id="address" placeholder="Customer address">
+</div>
+<div>
+<label>Customer GSTIN</label>
+<input id="gstin" placeholder="GST number (optional)">
+</div>
+<div>
+<label>Statement From</label>
+<input id="from" type="date">
+</div>
+<div>
+<label>Statement To</label>
+<input id="to" type="date">
+</div>
+<div>
+<label>Opening Balance (₹)</label>
+<input id="opening" type="number" value="0">
+</div>
+</div>
+</div>
+
+<div class="card formcard">
+<h2>Add Ledger Transaction</h2>
+<div class="grid">
+<div>
+<label>Transaction Date</label>
+<input id="date" type="date">
+</div>
+<div>
+<label>Reference Number</label>
+<input id="ref" placeholder="INV-1001 / RCPT-001">
+</div>
+<div>
+<label>Transaction Type</label>
+<select id="type">
+<option value="invoice">Sales Invoice</option>
+<option value="receipt">Customer Receipt</option>
+<option value="credit">Credit Note</option>
+<option value="debit">Debit Note</option>
+<option value="adjustment">Adjustment</option>
+</select>
+</div>
+<div>
+<label>Description</label>
+<input id="description" placeholder="Transaction details">
+</div>
+<div>
+<label>Debit (₹)</label>
+<input id="debit" type="number" min="0" step="0.01" value="0">
+</div>
+<div>
+<label>Credit (₹)</label>
+<input id="credit" type="number" min="0" step="0.01" value="0">
+</div>
+</div>
+<div class="actions">
+<button class="primary" onclick="addEntry()">Add Transaction</button>
+</div>
+</div>
+
+<div class="card noprint">
+<h2>Statement Actions</h2>
+<div class="actions">
+<button class="primary" onclick="generate()">Generate Statement</button>
+<button class="secondary" onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print / Save PDF</button>
+<button class="danger" onclick="clearEntries()">Clear Transactions</button>
+</div>
+</div>
+
+<div class="card">
+<div class="statement" id="statement">
+
+<h2>STATEMENT OF ACCOUNT</h2>
+
+<div class="statementhead">
+<div>
+<strong id="businessName">Your Business</strong><br><br>
+<strong>Customer:</strong> <span id="custName">Customer Name</span><br>
+<strong>Address:</strong> <span id="custAddress">-</span><br>
+<strong>GSTIN:</strong> <span id="custGST">-</span>
+</div>
+<div>
+<strong>Statement Period</strong><br>
+<span id="period">-</span><br><br>
+<strong>Generated On</strong><br>
+<span id="generated">-</span>
+</div>
+</div>
+
+<div class="stats">
+<div class="stat">
+<span>Opening Balance</span>
+<h3 id="sOpening">₹0.00</h3>
+</div>
+<div class="stat">
+<span>Total Debit</span>
+<h3 id="sDebit">₹0.00</h3>
+</div>
+<div class="stat">
+<span>Total Credit</span>
+<h3 id="sCredit">₹0.00</h3>
+</div>
+<div class="stat">
+<span>Closing Balance</span>
+<h3 id="sClosing">₹0.00</h3>
+</div>
+</div>
+
+<br>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Reference</th>
+<th>Description</th>
+<th>Debit (₹)</th>
+<th>Credit (₹)</th>
+<th>Balance (₹)</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+
+<br>
+<p><strong>Closing Balance Due: </strong><span id="due">₹0.00</span></p>
+<p style="font-size:12px;color:#64748b">
+This statement is prepared for account reconciliation. Please contact us if any discrepancy is found.
+</p>
+
+</div>
+</div>
+
+</div>
+
+<footer>OpenBooks • Customer Statement of Account</footer>
+
+<script>
+const KEY="openbooks_customer_statement";
+let entries=[];
+
+function money(n){
+ return "₹"+Number(n).toLocaleString("en-IN",{
+ minimumFractionDigits:2,
+ maximumFractionDigits:2
+ });
+}
+
+function today(){
+ return new Date().toISOString().slice(0,10);
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+ }[c]));
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(entries));
+}
+
+function load(){
+ try{
+  entries=JSON.parse(localStorage.getItem(KEY))||[];
+ }catch(e){
+  entries=[];
+ }
+ document.getElementById("date").value=today();
+ document.getElementById("from").value=today().slice(0,8)+"01";
+ document.getElementById("to").value=today();
+ generate();
+}
+
+function addEntry(){
+ const date=document.getElementById("date").value;
+ const ref=document.getElementById("ref").value.trim();
+ const type=document.getElementById("type").value;
+ const description=document.getElementById("description").value.trim();
+ const debit=Number(document.getElementById("debit").value)||0;
+ const credit=Number(document.getElementById("credit").value)||0;
+
+ if(!date){
+  alert("Select transaction date.");
+  return;
+ }
+
+ if(debit<0||credit<0||debit+credit<=0){
+  alert("Enter a valid debit or credit amount.");
+  return;
+ }
+
+ if(debit>0&&credit>0){
+  alert("Enter debit or credit, not both in one entry.");
+  return;
+ }
+
+ entries.push({
+  id:Date.now(),
+  date,
+  ref,
+  type,
+  description:description||type,
+  debit,
+  credit
+ });
+
+ save();
+ generate();
+
+ document.getElementById("ref").value="";
+ document.getElementById("description").value="";
+ document.getElementById("debit").value=0;
+ document.getElementById("credit").value=0;
+}
+
+function generate(){
+ const business=document.getElementById("business").value||"Your Business";
+ const customer=document.getElementById("customer").value||"Customer Name";
+ const address=document.getElementById("address").value||"-";
+ const gstin=document.getElementById("gstin").value||"-";
+ const from=document.getElementById("from").value;
+ const to=document.getElementById("to").value;
+ const opening=Number(document.getElementById("opening").value)||0;
+
+ document.getElementById("businessName").textContent=business;
+ document.getElementById("custName").textContent=customer;
+ document.getElementById("custAddress").textContent=address;
+ document.getElementById("custGST").textContent=gstin;
+ document.getElementById("period").textContent=from+" to "+to;
+ document.getElementById("generated").textContent=today();
+
+ let filtered=entries.filter(e=>e.date>=from&&e.date<=to);
+ filtered.sort((a,b)=>a.date.localeCompare(b.date));
+
+ let debitTotal=0,creditTotal=0;
+ let balance=opening;
+ let html="";
+
+ filtered.forEach(e=>{
+  debitTotal+=e.debit;
+  creditTotal+=e.credit;
+  balance+=e.debit-e.credit;
+
+  html+=`<tr>
+  <td>${e.date}</td>
+  <td>${escapeHTML(e.ref)}</td>
+  <td>${escapeHTML(e.description)}</td>
+  <td>${e.debit?money(e.debit):"-"}</td>
+  <td>${e.credit?money(e.credit):"-"}</td>
+  <td>${money(balance)}</td>
+  </tr>`;
+ });
+
+ document.getElementById("rows").innerHTML=
+ html||'<tr><td colspan="6" class="empty">No transactions in selected period.</td></tr>';
+
+ document.getElementById("sOpening").textContent=money(opening);
+ document.getElementById("sDebit").textContent=money(debitTotal);
+ document.getElementById("sCredit").textContent=money(creditTotal);
+ document.getElementById("sClosing").textContent=money(balance);
+ document.getElementById("due").textContent=money(balance);
+}
+
+function exportCSV(){
+ const from=document.getElementById("from").value;
+ const to=document.getElementById("to").value;
+ const opening=Number(document.getElementById("opening").value)||0;
+
+ let filtered=entries.filter(e=>e.date>=from&&e.date<=to);
+ filtered.sort((a,b)=>a.date.localeCompare(b.date));
+
+ let balance=opening;
+ let csv="Date,Reference,Type,Description,Debit,Credit,Balance\n";
+
+ filtered.forEach(e=>{
+  balance+=e.debit-e.credit;
+  csv+=`${e.date},"${e.ref}","${e.type}","${e.description.replace(/"/g,'""')}",${e.debit},${e.credit},${balance}\n`;
+ });
+
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="openbooks-customer-statement.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function clearEntries(){
+ if(!confirm("Clear all customer statement transactions?"))return;
+ entries=[];
+ save();
+ generate();
+}
+
+load();
+</script>
+</body>
+</html>
