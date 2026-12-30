@@ -1,0 +1,519 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Business Settings</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    margin: 0;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.sidebar {
+    width: 220px;
+    background: #172b4d;
+    color: white;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    padding: 25px 15px;
+    overflow-y: auto;
+}
+
+.sidebar h2 {
+    margin-bottom: 5px;
+}
+
+.sidebar p {
+    color: #aab8cc;
+    font-size: 13px;
+}
+
+.sidebar a {
+    display: block;
+    padding: 12px;
+    margin-top: 8px;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+.sidebar a:hover {
+    background: #304568;
+}
+
+.main {
+    margin-left: 220px;
+    padding: 30px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.header h1 {
+    margin-top: 0;
+}
+
+.status {
+    background: #dcfce7;
+    color: #166534;
+    padding: 10px 15px;
+    border-radius: 20px;
+    font-size: 13px;
+    height: fit-content;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-top: 25px;
+    box-shadow: 0 3px 12px #00000008;
+}
+
+.card h2 {
+    margin-top: 0;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.field.full {
+    grid-column: 1 / -1;
+}
+
+label {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 14px;
+    background: white;
+}
+
+textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+button {
+    border: none;
+    padding: 12px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    margin: 8px 5px 8px 0;
+}
+
+.primary {
+    background: #3348c8;
+    color: white;
+}
+
+.secondary {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+.danger {
+    background: #b91c1c;
+    color: white;
+}
+
+.info {
+    background: #eff6ff;
+    border-left: 4px solid #3b82f6;
+    padding: 15px;
+    border-radius: 6px;
+    margin-top: 20px;
+    line-height: 1.6;
+}
+
+#message {
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+.preview {
+    background: #f8fafc;
+    padding: 20px;
+    border-radius: 8px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+@media(max-width: 750px) {
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+    }
+
+    .main {
+        margin-left: 0;
+        padding: 18px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .field.full {
+        grid-column: auto;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>📘 OpenBooks</h2>
+    <p>Open Accounting & Inventory</p>
+
+    <a href="app.html">🏠 Dashboard</a>
+    <a href="sales.html">🛒 Sales</a>
+    <a href="index.html">💸 Expenses</a>
+    <a href="inventory.html">📦 Inventory</a>
+    <a href="purchases.html">🧾 Purchases</a>
+    <a href="gst.html">🇮🇳 GST Management</a>
+    <a href="payroll.html">👥 Payroll</a>
+    <a href="ledger.html">📒 Customer & Vendor Ledger</a>
+    <a href="assets.html">🏢 Fixed Assets</a>
+    <a href="journal.html">📚 General Ledger</a>
+    <a href="reports.html">📊 Financial Reports</a>
+    <a href="backup.html">💾 Backup & Restore</a>
+    <a href="settings.html">⚙️ Business Settings</a>
+</div>
+
+<div class="main">
+
+    <div class="header">
+        <div>
+            <h1>Business Settings</h1>
+            <p>Configure your company profile and accounting preferences.</p>
+        </div>
+        <div class="status">Company Profile</div>
+    </div>
+
+    <div class="card">
+        <h2>🏢 Company Information</h2>
+
+        <form id="settingsForm">
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label for="businessName">Business / Company Name *</label>
+                    <input id="businessName" required placeholder="Enter company name">
+                </div>
+
+                <div class="field">
+                    <label for="businessType">Business Type</label>
+                    <select id="businessType">
+                        <option value="">Select business type</option>
+                        <option>Proprietorship</option>
+                        <option>Partnership</option>
+                        <option>LLP</option>
+                        <option>Private Limited Company</option>
+                        <option>Public Limited Company</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="ownerName">Owner / Contact Person</label>
+                    <input id="ownerName" placeholder="Contact person name">
+                </div>
+
+                <div class="field">
+                    <label for="phone">Business Phone</label>
+                    <input id="phone" type="tel" placeholder="Phone number">
+                </div>
+
+                <div class="field">
+                    <label for="email">Business Email</label>
+                    <input id="email" type="email" placeholder="business@example.com">
+                </div>
+
+                <div class="field">
+                    <label for="website">Website</label>
+                    <input id="website" type="url" placeholder="https://example.com">
+                </div>
+
+                <div class="field full">
+                    <label for="address">Business Address</label>
+                    <textarea id="address" placeholder="Street, building, area"></textarea>
+                </div>
+
+                <div class="field">
+                    <label for="city">City</label>
+                    <input id="city" placeholder="City">
+                </div>
+
+                <div class="field">
+                    <label for="state">State</label>
+                    <input id="state" placeholder="State">
+                </div>
+
+                <div class="field">
+                    <label for="pincode">PIN Code</label>
+                    <input id="pincode" maxlength="10" placeholder="PIN code">
+                </div>
+
+                <div class="field">
+                    <label for="country">Country</label>
+                    <input id="country" value="India">
+                </div>
+
+                <div class="field">
+                    <label for="gstin">GSTIN</label>
+                    <input id="gstin" maxlength="15" placeholder="GST identification number">
+                </div>
+
+                <div class="field">
+                    <label for="pan">PAN</label>
+                    <input id="pan" maxlength="10" placeholder="Business PAN">
+                </div>
+
+            </div>
+
+            <div class="info">
+                <strong>Accounting Preferences</strong><br>
+                Choose the financial year and currency used by your business.
+            </div>
+
+            <div class="form-grid" style="margin-top:20px">
+
+                <div class="field">
+                    <label for="financialYear">Financial Year Starts</label>
+                    <select id="financialYear">
+                        <option value="April">April (India: April to March)</option>
+                        <option value="January">January (January to December)</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="currency">Currency</label>
+                    <select id="currency">
+                        <option value="INR">INR - Indian Rupee ₹</option>
+                        <option value="AED">AED - UAE Dirham</option>
+                        <option value="USD">USD - US Dollar</option>
+                        <option value="EUR">EUR - Euro</option>
+                        <option value="GBP">GBP - British Pound</option>
+                        <option value="SAR">SAR - Saudi Riyal</option>
+                        <option value="QAR">QAR - Qatari Riyal</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="dateFormat">Date Format</label>
+                    <select id="dateFormat">
+                        <option value="DD-MM-YYYY">DD-MM-YYYY</option>
+                        <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                        <option value="MM-DD-YYYY">MM-DD-YYYY</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="taxSystem">Tax System</label>
+                    <select id="taxSystem">
+                        <option value="GST">GST - India</option>
+                        <option value="VAT">VAT</option>
+                        <option value="None">No Tax</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <br>
+
+            <button type="submit" class="primary">
+                💾 Save Business Settings
+            </button>
+
+            <button type="button" class="secondary" onclick="loadSettings()">
+                Reload Saved Settings
+            </button>
+
+            <button type="button" class="danger" onclick="resetSettings()">
+                Reset Settings
+            </button>
+
+        </form>
+
+        <div id="message"></div>
+    </div>
+
+    <div class="card">
+        <h2>📄 Company Profile Preview</h2>
+        <p>Your saved company details will appear here.</p>
+        <div class="preview" id="profilePreview">
+            No company settings saved yet.
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+const STORAGE_KEY = "openbooks_settings";
+
+const fields = [
+    "businessName",
+    "businessType",
+    "ownerName",
+    "phone",
+    "email",
+    "website",
+    "address",
+    "city",
+    "state",
+    "pincode",
+    "country",
+    "gstin",
+    "pan",
+    "financialYear",
+    "currency",
+    "dateFormat",
+    "taxSystem"
+];
+
+document.getElementById("settingsForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const settings = {};
+
+    fields.forEach(id => {
+        settings[id] = document.getElementById(id).value.trim();
+    });
+
+    settings.updatedAt = new Date().toISOString();
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+
+    document.getElementById("message").textContent =
+        "Business settings saved successfully.";
+
+    renderPreview(settings);
+});
+
+function loadSettings() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    if (!saved) {
+        document.getElementById("message").textContent =
+            "No saved settings found.";
+        return;
+    }
+
+    try {
+        const settings = JSON.parse(saved);
+
+        fields.forEach(id => {
+            document.getElementById(id).value = settings[id] || "";
+        });
+
+        document.getElementById("message").textContent =
+            "Saved settings loaded.";
+
+        renderPreview(settings);
+
+    } catch {
+        document.getElementById("message").textContent =
+            "Unable to read saved settings.";
+    }
+}
+
+function renderPreview(settings) {
+    const preview = document.getElementById("profilePreview");
+
+    preview.innerHTML = "";
+
+    function addLine(label, value) {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+
+        strong.textContent = label + ": ";
+        p.appendChild(strong);
+        p.appendChild(document.createTextNode(value || "Not provided"));
+
+        preview.appendChild(p);
+    }
+
+    addLine("Company", settings.businessName);
+    addLine("Business Type", settings.businessType);
+    addLine("Contact Person", settings.ownerName);
+    addLine("Phone", settings.phone);
+    addLine("Email", settings.email);
+    addLine("Address", settings.address);
+    addLine("City", settings.city);
+    addLine("State", settings.state);
+    addLine("Country", settings.country);
+    addLine("GSTIN", settings.gstin);
+    addLine("PAN", settings.pan);
+    addLine("Financial Year", settings.financialYear);
+    addLine("Currency", settings.currency);
+    addLine("Tax System", settings.taxSystem);
+}
+
+function resetSettings() {
+    const confirmed = confirm(
+        "Reset the saved business profile from this browser?"
+    );
+
+    if (!confirmed) return;
+
+    localStorage.removeItem(STORAGE_KEY);
+
+    fields.forEach(id => {
+        document.getElementById(id).value = "";
+    });
+
+    document.getElementById("country").value = "India";
+    document.getElementById("financialYear").value = "April";
+    document.getElementById("currency").value = "INR";
+    document.getElementById("dateFormat").value = "DD-MM-YYYY";
+    document.getElementById("taxSystem").value = "GST";
+
+    document.getElementById("profilePreview").textContent =
+        "No company settings saved yet.";
+
+    document.getElementById("message").textContent =
+        "Business settings reset.";
+}
+
+loadSettings();
+
+</script>
+
+</body>
+</html>
