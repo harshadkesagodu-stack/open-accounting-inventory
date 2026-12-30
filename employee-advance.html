@@ -1,0 +1,383 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>OpenBooks | Employee Advance Tracker</title>
+<style>
+:root{--primary:#2563eb;--dark:#0f172a;--bg:#f1f5f9;--border:#e2e8f0;--muted:#64748b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--dark)}
+header{background:var(--dark);color:white;padding:22px}
+header h1{margin:0;font-size:24px}
+header p{margin:7px 0 0;color:#cbd5e1;font-size:13px}
+.container{max-width:1250px;margin:auto;padding:22px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:20px}
+.metric,.card{background:white;border:1px solid var(--border);border-radius:12px;padding:18px}
+.metric small{color:var(--muted)}
+.metric h2{margin:10px 0 0;font-size:23px}
+.card{margin-bottom:20px}
+.card h3{margin:0 0 17px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:7px;font-size:14px;background:white}
+button{padding:10px 14px;border:0;border-radius:7px;background:var(--primary);color:white;font-weight:600;cursor:pointer}
+.secondary{background:#475569}.danger{background:#dc2626}.success{background:#15803d}
+.actions,.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.toolbar{margin-bottom:15px}
+.toolbar input,.toolbar select{max-width:250px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1000px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f8fafc;color:#475569}
+.badge{display:inline-block;padding:5px 8px;border-radius:20px;font-size:11px;font-weight:bold}
+.active{background:#dcfce7;color:#166534}
+.closed{background:#dbeafe;color:#1d4ed8}
+.overdue{background:#fee2e2;color:#b91c1c}
+.note{background:#eff6ff;padding:12px;border-radius:8px;color:#1e40af;font-size:13px;margin-bottom:15px}
+.muted{color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:550px){.container{padding:12px}.metrics,.grid{grid-template-columns:1fr}.metric h2{font-size:20px}}
+@media print{header,.form-card,.toolbar,.actions,.no-print,footer{display:none!important}body{background:white}.container{padding:0}.card,.metric{border:0}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks | Employee Advance & Recovery</h1>
+<p>Employee loans • Salary advances • Repayment tracking • Outstanding balances</p>
+</header>
+
+<div class="container">
+
+<div class="metrics">
+<div class="metric"><small>Total Advances Issued</small><h2 id="totalAdvances">₹0.00</h2></div>
+<div class="metric"><small>Total Recovered</small><h2 id="totalRecovered">₹0.00</h2></div>
+<div class="metric"><small>Outstanding Balance</small><h2 id="totalOutstanding">₹0.00</h2></div>
+<div class="metric"><small>Overdue Advances</small><h2 id="overdueCount">0</h2></div>
+</div>
+
+<div class="card form-card">
+<h3 id="formTitle">Record Employee Advance</h3>
+<div class="note">Enter the amount advanced and the planned recovery schedule. Use the repayment register below to record actual salary deductions or repayments.</div>
+
+<form id="advanceForm">
+<input type="hidden" id="recordId">
+
+<div class="grid">
+<div><label>Advance Date</label><input type="date" id="date" required></div>
+<div><label>Advance Reference</label><input id="reference" placeholder="ADV-1001" required></div>
+<div><label>Employee Name</label><input id="employee" placeholder="Employee name" required></div>
+<div><label>Employee ID</label><input id="employeeId" placeholder="EMP-001"></div>
+<div><label>Department / Branch</label><input id="department" placeholder="Accounts / Branch"></div>
+<div><label>Advance Type</label><select id="advanceType"><option>Salary Advance</option><option>Employee Loan</option><option>Emergency Advance</option><option>Travel Advance</option><option>Other</option></select></div>
+<div><label>Advance Amount (₹)</label><input type="number" id="amount" min="0.01" step="any" required></div>
+<div><label>Recovery Start Date</label><input type="date" id="startDate" required></div>
+<div><label>Monthly Recovery (₹)</label><input type="number" id="monthlyRecovery" min="0" step="any" required></div>
+<div><label>Expected Final Recovery Date</label><input type="date" id="endDate"></div>
+<div><label>Approved By</label><input id="approvedBy" placeholder="Manager / Director"></div>
+<div><label>Disbursement Method</label><select id="method"><option>Bank Transfer</option><option>Cash</option><option>UPI</option></select></div>
+<div><label>Status</label><select id="status"><option>Active</option><option>Closed</option></select></div>
+<div><label>Purpose</label><input id="purpose" placeholder="Reason for advance"></div>
+<div><label>Reference / Payment Details</label><input id="paymentRef" placeholder="UTR / Voucher number"></div>
+<div><label>Notes</label><input id="notes" placeholder="Additional details"></div>
+</div>
+
+<div class="actions">
+<button type="submit" id="saveBtn">Save Advance</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="card">
+<h3>Repayment / Recovery Entry</h3>
+<div class="grid">
+<div><label>Select Advance</label><select id="repayAdvance"></select></div>
+<div><label>Recovery Date</label><input type="date" id="repayDate"></div>
+<div><label>Recovery Amount (₹)</label><input type="number" id="repayAmount" min="0.01" step="any"></div>
+<div><label>Recovery Method</label><select id="repayMethod"><option>Salary Deduction</option><option>Cash</option><option>Bank Transfer</option><option>UPI</option><option>Other</option></select></div>
+<div><label>Voucher / Reference</label><input id="repayRef" placeholder="REC-001"></div>
+<div><label>Remarks</label><input id="repayNotes" placeholder="Installment details"></div>
+</div>
+<div class="actions">
+<button class="success" onclick="addRepayment()">Record Repayment</button>
+<button class="secondary" onclick="exportRepayments()">Export Repayments CSV</button>
+</div>
+</div>
+
+<div class="card">
+<h3>Employee Advance Register</h3>
+<div class="toolbar no-print">
+<input id="search" placeholder="Search employee, ID, reference..." oninput="render()">
+<select id="statusFilter" onchange="render()"><option value="">All Statuses</option><option>Active</option><option>Closed</option></select>
+<button class="success" onclick="exportCSV()">Export Advances CSV</button>
+<button class="secondary" onclick="window.print()">Print Report</button>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th><th>Reference</th><th>Employee</th><th>Employee ID</th><th>Type</th><th>Advance</th><th>Recovered</th><th>Outstanding</th><th>Monthly Recovery</th><th>Expected End</th><th>Status</th><th class="no-print">Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>Repayment History</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Date</th><th>Advance Reference</th><th>Employee</th><th>Recovery Amount</th><th>Method</th><th>Voucher</th><th>Remarks</th><th class="no-print">Action</th></tr>
+</thead>
+<tbody id="repaymentBody"></tbody>
+</table>
+</div>
+</div>
+
+<footer>OpenBooks Employee Advance Tracker • Standalone browser-based module</footer>
+</div>
+
+<script>
+const ADV_KEY="openbooks_employee_advances";
+const REP_KEY="openbooks_employee_advance_repayments";
+
+let advances=JSON.parse(localStorage.getItem(ADV_KEY)||"[]");
+let repayments=JSON.parse(localStorage.getItem(REP_KEY)||"[]");
+
+function money(n){
+return "₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function escapeHTML(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function saveData(){
+localStorage.setItem(ADV_KEY,JSON.stringify(advances));
+localStorage.setItem(REP_KEY,JSON.stringify(repayments));
+}
+function recovered(id){
+return repayments.filter(r=>r.advanceId===id).reduce((s,r)=>s+Number(r.amount),0);
+}
+function outstanding(a){
+return Math.max(0,Number(a.amount)-recovered(a.id));
+}
+function render(){
+const search=document.getElementById("search").value.toLowerCase();
+const statusFilter=document.getElementById("statusFilter").value;
+
+const filtered=advances.filter(a=>
+[a.employee,a.employeeId,a.reference,a.department].join(" ").toLowerCase().includes(search)&&
+(!statusFilter||a.status===statusFilter)
+);
+
+document.getElementById("tableBody").innerHTML=filtered.map(a=>{
+const paid=recovered(a.id);
+const balance=outstanding(a);
+return `<tr>
+<td>${escapeHTML(a.date)}</td>
+<td>${escapeHTML(a.reference)}</td>
+<td>${escapeHTML(a.employee)}</td>
+<td>${escapeHTML(a.employeeId)}</td>
+<td>${escapeHTML(a.advanceType)}</td>
+<td>${money(a.amount)}</td>
+<td>${money(paid)}</td>
+<td>${money(balance)}</td>
+<td>${money(a.monthlyRecovery)}</td>
+<td>${escapeHTML(a.endDate)}</td>
+<td><span class="badge ${balance<=0?"closed":"active"}">${balance<=0?"Closed":escapeHTML(a.status)}</span></td>
+<td class="no-print">
+<button class="secondary" onclick="editRecord('${a.id}')">Edit</button>
+<button class="danger" onclick="deleteRecord('${a.id}')">Delete</button>
+</td>
+</tr>`;
+}).join("");
+
+if(!filtered.length){
+document.getElementById("tableBody").innerHTML='<tr><td colspan="12" class="muted">No employee advances found.</td></tr>';
+}
+
+const total=advances.reduce((s,a)=>s+Number(a.amount),0);
+const paid=repayments.reduce((s,r)=>s+Number(r.amount),0);
+const balance=advances.reduce((s,a)=>s+outstanding(a),0);
+
+document.getElementById("totalAdvances").textContent=money(total);
+document.getElementById("totalRecovered").textContent=money(paid);
+document.getElementById("totalOutstanding").textContent=money(balance);
+
+const today=new Date().toISOString().slice(0,10);
+const overdue=advances.filter(a=>outstanding(a)>0&&a.endDate&&a.endDate<today&&a.status!=="Closed");
+document.getElementById("overdueCount").textContent=overdue.length;
+
+updateAdvanceSelect();
+renderRepayments();
+}
+function updateAdvanceSelect(){
+const select=document.getElementById("repayAdvance");
+const current=select.value;
+select.innerHTML=advances.filter(a=>outstanding(a)>0).map(a=>
+`<option value="${a.id}">${escapeHTML(a.reference)} - ${escapeHTML(a.employee)} (Balance ${money(outstanding(a))})</option>`
+).join("");
+if(current)select.value=current;
+if(!select.value&&select.options.length)select.selectedIndex=0;
+}
+function renderRepayments(){
+document.getElementById("repaymentBody").innerHTML=repayments.map(r=>{
+const a=advances.find(x=>x.id===r.advanceId);
+return `<tr>
+<td>${escapeHTML(r.date)}</td>
+<td>${escapeHTML(a?a.reference:"Deleted Advance")}</td>
+<td>${escapeHTML(a?a.employee:"")}</td>
+<td>${money(r.amount)}</td>
+<td>${escapeHTML(r.method)}</td>
+<td>${escapeHTML(r.reference)}</td>
+<td>${escapeHTML(r.notes)}</td>
+<td class="no-print"><button class="danger" onclick="deleteRepayment('${r.id}')">Delete</button></td>
+</tr>`;
+}).join("");
+if(!repayments.length){
+document.getElementById("repaymentBody").innerHTML='<tr><td colspan="8" class="muted">No repayments recorded yet.</td></tr>';
+}
+}
+document.getElementById("advanceForm").addEventListener("submit",e=>{
+e.preventDefault();
+
+const id=document.getElementById("recordId").value||crypto.randomUUID();
+const r={
+id,
+date:document.getElementById("date").value,
+reference:document.getElementById("reference").value.trim(),
+employee:document.getElementById("employee").value.trim(),
+employeeId:document.getElementById("employeeId").value.trim(),
+department:document.getElementById("department").value.trim(),
+advanceType:document.getElementById("advanceType").value,
+amount:Number(document.getElementById("amount").value),
+startDate:document.getElementById("startDate").value,
+monthlyRecovery:Number(document.getElementById("monthlyRecovery").value),
+endDate:document.getElementById("endDate").value,
+approvedBy:document.getElementById("approvedBy").value.trim(),
+method:document.getElementById("method").value,
+status:document.getElementById("status").value,
+purpose:document.getElementById("purpose").value.trim(),
+paymentRef:document.getElementById("paymentRef").value.trim(),
+notes:document.getElementById("notes").value.trim()
+};
+
+const alreadyRecovered=recovered(id);
+if(r.amount<alreadyRecovered){
+alert("Advance amount cannot be less than the repayments already recorded.");
+return;
+}
+
+const index=advances.findIndex(x=>x.id===id);
+if(index>=0)advances[index]=r;
+else advances.push(r);
+
+saveData();
+resetForm();
+render();
+});
+function addRepayment(){
+const advanceId=document.getElementById("repayAdvance").value;
+const date=document.getElementById("repayDate").value;
+const amount=Number(document.getElementById("repayAmount").value);
+
+const a=advances.find(x=>x.id===advanceId);
+if(!a){alert("Please select an advance.");return;}
+if(!date||amount<=0){alert("Enter recovery date and amount.");return;}
+if(amount>outstanding(a)){
+alert("Recovery amount cannot exceed the outstanding advance balance.");
+return;
+}
+
+repayments.push({
+id:crypto.randomUUID(),
+advanceId,
+date,
+amount,
+method:document.getElementById("repayMethod").value,
+reference:document.getElementById("repayRef").value.trim(),
+notes:document.getElementById("repayNotes").value.trim()
+});
+
+if(outstanding(a)-amount<0.005)a.status="Closed";
+
+saveData();
+document.getElementById("repayAmount").value="";
+document.getElementById("repayRef").value="";
+document.getElementById("repayNotes").value="";
+render();
+}
+function editRecord(id){
+const a=advances.find(x=>x.id===id);
+if(!a)return;
+Object.keys(a).forEach(k=>{
+const el=document.getElementById(k);
+if(el)el.value=a[k];
+});
+document.getElementById("formTitle").textContent="Edit Employee Advance";
+document.getElementById("saveBtn").textContent="Update Advance";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+function deleteRecord(id){
+if(repayments.some(r=>r.advanceId===id)){
+alert("This advance has repayment entries. Delete those repayments first.");
+return;
+}
+if(!confirm("Delete this employee advance?"))return;
+advances=advances.filter(a=>a.id!==id);
+saveData();
+render();
+}
+function deleteRepayment(id){
+if(!confirm("Delete this repayment entry?"))return;
+repayments=repayments.filter(r=>r.id!==id);
+advances.forEach(a=>{
+if(outstanding(a)>0&&a.status==="Closed")a.status="Active";
+});
+saveData();
+render();
+}
+function resetForm(){
+document.getElementById("advanceForm").reset();
+document.getElementById("recordId").value="";
+const today=new Date().toISOString().slice(0,10);
+document.getElementById("date").value=today;
+document.getElementById("startDate").value=today;
+document.getElementById("formTitle").textContent="Record Employee Advance";
+document.getElementById("saveBtn").textContent="Save Advance";
+}
+function downloadCSV(headers,rows,filename){
+const csv=[headers,...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;a.download=filename;a.click();
+URL.revokeObjectURL(url);
+}
+function exportCSV(){
+const headers=["Date","Reference","Employee","Employee ID","Department","Advance Type","Amount","Recovered","Outstanding","Monthly Recovery","Start Date","Expected End Date","Approver","Method","Status","Purpose","Payment Reference","Notes"];
+const rows=advances.map(a=>[
+a.date,a.reference,a.employee,a.employeeId,a.department,a.advanceType,a.amount,recovered(a.id),outstanding(a),a.monthlyRecovery,a.startDate,a.endDate,a.approvedBy,a.method,a.status,a.purpose,a.paymentRef,a.notes
+]);
+downloadCSV(headers,rows,"openbooks-employee-advances.csv");
+}
+function exportRepayments(){
+const headers=["Recovery Date","Advance Reference","Employee","Amount","Method","Voucher","Remarks"];
+const rows=repayments.map(r=>{
+const a=advances.find(x=>x.id===r.advanceId);
+return [r.date,a?a.reference:"",a?a.employee:"",r.amount,r.method,r.reference,r.notes];
+});
+downloadCSV(headers,rows,"openbooks-employee-repayments.csv");
+}
+document.getElementById("repayDate").value=new Date().toISOString().slice(0,10);
+resetForm();
+render();
+</script>
+</body>
+</html>
