@@ -1,0 +1,406 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Customer & Vendor Ledger</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#142b4a;color:white;padding:24px}
+header h1{margin:0}
+header p{color:#cbd5e1}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 10px #0000000b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:block;font-size:13px;margin-bottom:6px;color:#475569}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:11px 16px;border:0;border-radius:7px;cursor:pointer;font-weight:bold;margin:5px}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e2e8f0;color:#1e293b}
+.danger{background:#fee2e2;color:#991b1b}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:#eff6ff;padding:18px;border-radius:9px}
+.stat small{color:#64748b}
+.stat h3{margin:10px 0;color:#1d4ed8}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:11px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f1f5f9}
+.note{background:#fff7ed;color:#9a3412;padding:14px;border-radius:8px}
+footer{text-align:center;padding:20px;color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📒 OpenBooks Ledger</h1>
+<p>Customer & Vendor Account Management</p>
+</header>
+
+<main>
+
+<div class="card">
+<h2>Ledger Summary</h2>
+<div class="stats">
+<div class="stat"><small>Total Accounts</small><h3 id="accountCount">0</h3></div>
+<div class="stat"><small>Customer Receivables</small><h3 id="receivables">₹0</h3></div>
+<div class="stat"><small>Vendor Payables</small><h3 id="payables">₹0</h3></div>
+<div class="stat"><small>Total Transactions</small><h3 id="transactionCount">0</h3></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Create / Update Account</h2>
+<div class="grid">
+<div>
+<label>Account Type</label>
+<select id="accountType">
+<option value="Customer">Customer</option>
+<option value="Vendor">Vendor</option>
+</select>
+</div>
+<div>
+<label>Account Name</label>
+<input id="accountName" placeholder="Customer or vendor name">
+</div>
+<div>
+<label>Account ID</label>
+<input id="accountId" placeholder="CUS001 / VEN001">
+</div>
+<div>
+<label>Opening Balance (₹)</label>
+<input id="openingBalance" type="number" min="0" value="0">
+</div>
+</div>
+<br>
+<button class="primary" onclick="saveAccount()">Save Account</button>
+<button class="secondary" onclick="clearAccountForm()">Clear</button>
+</div>
+
+<div class="card">
+<h2>Record Ledger Transaction</h2>
+<div class="grid">
+<div>
+<label>Account</label>
+<select id="transactionAccount"></select>
+</div>
+<div>
+<label>Transaction Date</label>
+<input id="transactionDate" type="date">
+</div>
+<div>
+<label>Transaction Type</label>
+<select id="transactionType">
+<option value="Invoice">Invoice / Purchase</option>
+<option value="Payment">Payment Received / Paid</option>
+<option value="Credit Note">Credit Note</option>
+<option value="Adjustment">Adjustment</option>
+</select>
+</div>
+<div>
+<label>Reference / Invoice Number</label>
+<input id="reference" placeholder="INV-001">
+</div>
+<div>
+<label>Debit (₹)</label>
+<input id="debit" type="number" min="0" value="0">
+</div>
+<div>
+<label>Credit (₹)</label>
+<input id="credit" type="number" min="0" value="0">
+</div>
+<div>
+<label>Description</label>
+<input id="description" placeholder="Transaction details">
+</div>
+</div>
+<br>
+<button class="primary" onclick="saveTransaction()">Save Transaction</button>
+</div>
+
+<div class="card">
+<h2>Account Balances</h2>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Type</th><th>Account ID</th><th>Name</th>
+<th>Opening Balance</th><th>Debit</th><th>Credit</th>
+<th>Closing Balance</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="accountsTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>Transaction History</h2>
+<div class="grid">
+<div>
+<label>Filter Account</label>
+<select id="filterAccount" onchange="renderTransactions()">
+<option value="">All Accounts</option>
+</select>
+</div>
+<div>
+<label>Filter Month</label>
+<input type="month" id="filterMonth" onchange="renderTransactions()">
+</div>
+</div>
+<button class="primary" onclick="exportCSV()">Export Transactions CSV</button>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th><th>Account</th><th>Type</th><th>Reference</th>
+<th>Description</th><th>Debit</th><th>Credit</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="transactionsTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="note">
+<b>Ledger note:</b> This is a basic balance tracker. Debit and credit conventions differ
+between customer and vendor accounts. It is not a double-entry general ledger and does
+not automatically create journal entries or reconcile invoices and payments.
+</div>
+
+</main>
+
+<footer>OpenBooks | Open Source Accounting & Inventory Project</footer>
+
+<script>
+let accounts=JSON.parse(localStorage.getItem("openbooks_ledger_accounts")||"[]");
+let transactions=JSON.parse(localStorage.getItem("openbooks_ledger_transactions")||"[]");
+
+function money(n){
+ return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function saveData(){
+ localStorage.setItem("openbooks_ledger_accounts",JSON.stringify(accounts));
+ localStorage.setItem("openbooks_ledger_transactions",JSON.stringify(transactions));
+ render();
+}
+
+function saveAccount(){
+ const type=document.getElementById("accountType").value;
+ const name=document.getElementById("accountName").value.trim();
+ const accountId=document.getElementById("accountId").value.trim();
+ const opening=Number(document.getElementById("openingBalance").value)||0;
+
+ if(!name||!accountId){
+  alert("Please enter account name and ID.");
+  return;
+ }
+
+ if(accounts.some(a=>a.accountId.toLowerCase()===accountId.toLowerCase())){
+  alert("This account ID already exists.");
+  return;
+ }
+
+ if(opening<0){
+  alert("Opening balance cannot be negative.");
+  return;
+ }
+
+ accounts.push({id:Date.now(),type,name,accountId,opening});
+ saveData();
+ clearAccountForm();
+ alert("Account saved successfully.");
+}
+
+function clearAccountForm(){
+ document.getElementById("accountName").value="";
+ document.getElementById("accountId").value="";
+ document.getElementById("openingBalance").value="0";
+}
+
+function saveTransaction(){
+ const accountId=document.getElementById("transactionAccount").value;
+ const date=document.getElementById("transactionDate").value;
+ const type=document.getElementById("transactionType").value;
+ const reference=document.getElementById("reference").value.trim();
+ const debit=Number(document.getElementById("debit").value)||0;
+ const credit=Number(document.getElementById("credit").value)||0;
+ const description=document.getElementById("description").value.trim();
+
+ if(!accountId||!date){
+  alert("Please select an account and date.");
+  return;
+ }
+
+ if(debit<0||credit<0||((debit>0)&&(credit>0))||((debit===0)&&(credit===0))){
+  alert("Enter a positive amount in either Debit or Credit, not both.");
+  return;
+ }
+
+ transactions.push({
+  id:Date.now(),accountId,date,type,reference,debit,credit,description
+ });
+
+ saveData();
+
+ document.getElementById("reference").value="";
+ document.getElementById("debit").value="0";
+ document.getElementById("credit").value="0";
+ document.getElementById("description").value="";
+ alert("Transaction saved.");
+}
+
+function getAccount(id){
+ return accounts.find(a=>a.accountId===id);
+}
+
+function accountTotals(account){
+ const tx=transactions.filter(t=>t.accountId===account.accountId);
+ const debit=tx.reduce((s,t)=>s+t.debit,0);
+ const credit=tx.reduce((s,t)=>s+t.credit,0);
+ const closing=account.opening+debit-credit;
+ return {debit,credit,closing};
+}
+
+function render(){
+ const accountSelect=document.getElementById("transactionAccount");
+ const filterSelect=document.getElementById("filterAccount");
+
+ accountSelect.innerHTML="";
+ filterSelect.innerHTML='<option value="">All Accounts</option>';
+
+ accounts.forEach(a=>{
+  accountSelect.add(new Option(a.name+" ("+a.accountId+")",a.accountId));
+  filterSelect.add(new Option(a.name+" ("+a.accountId+")",a.accountId));
+ });
+
+ const tbody=document.getElementById("accountsTable");
+ tbody.innerHTML="";
+
+ let receivables=0;
+ let payables=0;
+
+ accounts.forEach(a=>{
+  const totals=accountTotals(a);
+
+  if(a.type==="Customer")receivables+=Math.max(0,totals.closing);
+  if(a.type==="Vendor")payables+=Math.max(0,totals.closing);
+
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${escapeHTML(a.type)}</td>
+   <td>${escapeHTML(a.accountId)}</td>
+   <td>${escapeHTML(a.name)}</td>
+   <td>${money(a.opening)}</td>
+   <td>${money(totals.debit)}</td>
+   <td>${money(totals.credit)}</td>
+   <td><b>${money(totals.closing)}</b></td>
+   <td><button class="danger" onclick="deleteAccount(${a.id})">Delete</button></td>
+  `;
+  tbody.appendChild(tr);
+ });
+
+ document.getElementById("accountCount").textContent=accounts.length;
+ document.getElementById("receivables").textContent=money(receivables);
+ document.getElementById("payables").textContent=money(payables);
+ document.getElementById("transactionCount").textContent=transactions.length;
+
+ renderTransactions();
+}
+
+function renderTransactions(){
+ const accountFilter=document.getElementById("filterAccount").value;
+ const monthFilter=document.getElementById("filterMonth").value;
+
+ const filtered=transactions.filter(t=>{
+  const matchAccount=!accountFilter||t.accountId===accountFilter;
+  const matchMonth=!monthFilter||t.date.startsWith(monthFilter);
+  return matchAccount&&matchMonth;
+ });
+
+ const tbody=document.getElementById("transactionsTable");
+ tbody.innerHTML="";
+
+ filtered.slice().reverse().forEach(t=>{
+  const account=getAccount(t.accountId);
+  const tr=document.createElement("tr");
+
+  tr.innerHTML=`
+   <td>${escapeHTML(t.date)}</td>
+   <td>${escapeHTML(account?account.name:t.accountId)}</td>
+   <td>${escapeHTML(t.type)}</td>
+   <td>${escapeHTML(t.reference)}</td>
+   <td>${escapeHTML(t.description)}</td>
+   <td>${money(t.debit)}</td>
+   <td>${money(t.credit)}</td>
+   <td><button class="danger" onclick="deleteTransaction(${t.id})">Delete</button></td>
+  `;
+
+  tbody.appendChild(tr);
+ });
+}
+
+function deleteTransaction(id){
+ if(confirm("Delete this transaction?")){
+  transactions=transactions.filter(t=>t.id!==id);
+  saveData();
+ }
+}
+
+function deleteAccount(id){
+ const account=accounts.find(a=>a.id===id);
+ if(!account)return;
+
+ if(transactions.some(t=>t.accountId===account.accountId)){
+  alert("This account has transactions. Delete its transactions first.");
+  return;
+ }
+
+ if(confirm("Delete this account?")){
+  accounts=accounts.filter(a=>a.id!==id);
+  saveData();
+ }
+}
+
+function exportCSV(){
+ if(!transactions.length){
+  alert("No transactions to export.");
+  return;
+ }
+
+ const rows=[["Date","Account ID","Account Name","Type","Reference","Description","Debit","Credit"]];
+
+ transactions.forEach(t=>{
+  const a=getAccount(t.accountId);
+  rows.push([t.date,t.accountId,a?a.name:"",t.type,t.reference,t.description,t.debit,t.credit]);
+ });
+
+ const csv=rows.map(row=>
+  row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")
+ ).join("\n");
+
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;
+ link.download="OpenBooks_Ledger.csv";
+ link.click();
+ URL.revokeObjectURL(url);
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+document.getElementById("transactionDate").value=new Date().toISOString().slice(0,10);
+render();
+</script>
+
+</body>
+</html>
