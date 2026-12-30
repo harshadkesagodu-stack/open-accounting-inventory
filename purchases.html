@@ -1,0 +1,333 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Purchases & Vendors</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f6fa;color:#1e293b}
+header{background:#142b4a;color:white;padding:25px 7%}
+header a{color:#b9d8ff}
+.container{max-width:1100px;margin:30px auto;padding:0 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}
+.card,.panel{background:white;padding:24px;border-radius:12px;margin-bottom:25px;box-shadow:0 3px 12px #00000008}
+.card p{color:#64748b}
+.card h2{color:#147d4b}
+label{font-weight:bold}
+input,select{width:100%;padding:12px;margin:8px 0 18px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:12px 18px;background:#176b45;color:white;border:0;border-radius:7px;cursor:pointer}
+.delete{background:#c0392b}
+.table-wrap{overflow-x:auto}
+table{width:100%;min-width:800px;border-collapse:collapse}
+th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}
+th{background:#f1f5f9}
+footer{text-align:center;padding:25px;color:#64748b}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Purchase & Vendor Management</p>
+<a href="dashboard.html">← Business Dashboard</a>
+</header>
+
+<main class="container">
+
+<section class="cards">
+<div class="card">
+<p>Total Purchases</p>
+<h2 id="total">₹0.00</h2>
+</div>
+<div class="card">
+<p>Total Paid</p>
+<h2 id="paid">₹0.00</h2>
+</div>
+<div class="card">
+<p>Vendor Outstanding</p>
+<h2 id="due">₹0.00</h2>
+</div>
+<div class="card">
+<p>Purchase Invoices</p>
+<h2 id="count">0</h2>
+</div>
+</section>
+
+<section class="panel">
+<h2>Register Vendor</h2>
+<form id="vendorForm">
+<label>Vendor Name</label>
+<input id="vendorName" required placeholder="Supplier name">
+
+<label>Contact Number</label>
+<input id="vendorPhone" placeholder="Phone number">
+
+<label>GSTIN (Optional)</label>
+<input id="vendorGST" placeholder="Vendor GST number">
+
+<label>Address</label>
+<input id="vendorAddress" placeholder="Vendor address">
+
+<button type="submit">+ Add Vendor</button>
+</form>
+</section>
+
+<section class="panel">
+<h2>Record Purchase Invoice</h2>
+
+<form id="purchaseForm">
+
+<label>Invoice Number</label>
+<input id="invoice" required placeholder="Supplier bill number">
+
+<label>Purchase Date</label>
+<input type="date" id="date" required>
+
+<label>Vendor</label>
+<select id="vendorSelect" required></select>
+
+<label>Branch</label>
+<select id="branch">
+<option>Main Branch</option>
+<option>Branch 2</option>
+<option>Branch 3</option>
+</select>
+
+<label>Invoice Amount (₹)</label>
+<input type="number" id="amount" min="0.01" step="0.01" required>
+
+<label>Amount Paid (₹)</label>
+<input type="number" id="amountPaid" min="0" step="0.01" value="0" required>
+
+<label>Payment Method</label>
+<select id="payment">
+<option>Bank Transfer</option>
+<option>UPI</option>
+<option>Cash</option>
+<option>Card</option>
+<option>Credit</option>
+</select>
+
+<label>Notes</label>
+<input id="notes" placeholder="Purchase details">
+
+<button type="submit">+ Save Purchase Invoice</button>
+</form>
+</section>
+
+<section class="panel">
+<h2>Vendor Ledger / Purchase History</h2>
+
+<label>Filter Vendor</label>
+<select id="filter">
+<option value="All">All Vendors</option>
+</select>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Invoice</th>
+<th>Vendor</th>
+<th>Branch</th>
+<th>Amount</th>
+<th>Paid</th>
+<th>Balance</th>
+<th>Status</th>
+<th>Notes</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h2>Registered Vendors</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Phone</th>
+<th>GSTIN</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody id="vendorRecords"></tbody>
+</table>
+</div>
+</section>
+
+</main>
+
+<footer>OpenBooks | Open Source Accounting Project</footer>
+
+<script>
+
+let vendors=JSON.parse(localStorage.getItem("openbooks_vendors")||"[]");
+let purchases=JSON.parse(localStorage.getItem("openbooks_purchases")||"[]");
+
+const $=id=>document.getElementById(id);
+
+$("date").value=new Date().toISOString().slice(0,10);
+
+function money(n){
+return "₹"+Number(n).toLocaleString("en-IN",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function save(){
+localStorage.setItem("openbooks_vendors",JSON.stringify(vendors));
+localStorage.setItem("openbooks_purchases",JSON.stringify(purchases));
+}
+
+function render(){
+
+let total=purchases.reduce((s,p)=>s+p.amount,0);
+let paid=purchases.reduce((s,p)=>s+p.paid,0);
+let due=purchases.reduce((s,p)=>s+p.balance,0);
+
+$("total").textContent=money(total);
+$("paid").textContent=money(paid);
+$("due").textContent=money(due);
+$("count").textContent=purchases.length;
+
+$("vendorSelect").innerHTML="";
+$("filter").innerHTML='<option value="All">All Vendors</option>';
+
+vendors.forEach(v=>{
+let o=document.createElement("option");
+o.value=v.id;
+o.textContent=v.name;
+$("vendorSelect").appendChild(o);
+
+let f=document.createElement("option");
+f.value=v.name;
+f.textContent=v.name;
+$("filter").appendChild(f);
+});
+
+$("vendorRecords").innerHTML="";
+vendors.forEach(v=>{
+let row=document.createElement("tr");
+[v.name,v.phone,v.gst,v.address].forEach(x=>{
+let td=document.createElement("td");
+td.textContent=x;
+row.appendChild(td);
+});
+$("vendorRecords").appendChild(row);
+});
+
+$("records").innerHTML="";
+
+let filter=$("filter").value;
+
+purchases.filter(p=>filter==="All"||p.vendor===filter)
+.slice().reverse().forEach(p=>{
+
+let row=document.createElement("tr");
+
+[p.date,p.invoice,p.vendor,p.branch,
+money(p.amount),money(p.paid),money(p.balance),
+p.balance===0?"Paid":p.paid>0?"Partial":"Unpaid",
+p.notes].forEach(x=>{
+let td=document.createElement("td");
+td.textContent=x;
+row.appendChild(td);
+});
+
+let action=document.createElement("td");
+let btn=document.createElement("button");
+btn.textContent="Delete";
+btn.className="delete";
+
+btn.onclick=()=>{
+if(confirm("Delete this purchase invoice?")){
+purchases=purchases.filter(x=>x.id!==p.id);
+save();
+render();
+}
+};
+
+action.appendChild(btn);
+row.appendChild(action);
+$("records").appendChild(row);
+});
+}
+
+$("vendorForm").addEventListener("submit",e=>{
+e.preventDefault();
+
+let name=$("vendorName").value.trim();
+
+if(vendors.some(v=>v.name.toLowerCase()===name.toLowerCase())){
+alert("Vendor already registered.");
+return;
+}
+
+vendors.push({
+id:Date.now(),
+name:name,
+phone:$("vendorPhone").value,
+gst:$("vendorGST").value,
+address:$("vendorAddress").value
+});
+
+save();
+render();
+e.target.reset();
+});
+
+$("purchaseForm").addEventListener("submit",e=>{
+e.preventDefault();
+
+let amount=Number($("amount").value);
+let paid=Number($("amountPaid").value);
+
+if(paid>amount){
+alert("Paid amount cannot exceed invoice amount.");
+return;
+}
+
+let vendor=vendors.find(v=>v.id===Number($("vendorSelect").value));
+
+if(!vendor){
+alert("Please register a vendor first.");
+return;
+}
+
+purchases.push({
+id:Date.now(),
+invoice:$("invoice").value,
+date:$("date").value,
+vendor:vendor.name,
+branch:$("branch").value,
+amount:amount,
+paid:paid,
+balance:amount-paid,
+payment:$("payment").value,
+notes:$("notes").value
+});
+
+save();
+render();
+e.target.reset();
+$("date").value=new Date().toISOString().slice(0,10);
+});
+
+$("filter").addEventListener("change",render);
+
+render();
+
+</script>
+</body>
+</html>
