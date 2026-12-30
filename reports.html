@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Financial Reports</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#142b4a;color:white;padding:24px}
+header h1{margin:0}
+header p{color:#cbd5e1}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 10px #0000000b}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.stat{padding:20px;background:#eff6ff;border-radius:10px}
+.stat small{color:#64748b}
+.stat h2{margin-bottom:0;color:#1d4ed8}
+input,select{padding:11px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:11px 16px;border:0;border-radius:7px;cursor:pointer;font-weight:bold;margin:5px}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e2e8f0}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#f1f5f9}
+.note{background:#fff7ed;padding:14px;border-radius:8px;color:#9a3412}
+footer{text-align:center;padding:20px;color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📊 OpenBooks Financial Reports</h1>
+<p>Sales, Expenses & Profitability Dashboard</p>
+</header>
+
+<main>
+
+<div class="card">
+<h2>Report Period</h2>
+<label>Month:</label>
+<input type="month" id="month">
+<button class="primary" onclick="render()">Generate Report</button>
+<button class="secondary" onclick="showAll()">Show All Records</button>
+<button class="secondary" onclick="exportCSV()">Export CSV</button>
+</div>
+
+<div class="card">
+<h2>Financial Summary</h2>
+<div class="stats">
+<div class="stat"><small>Total Sales</small><h2 id="sales">₹0</h2></div>
+<div class="stat"><small>Total Expenses</small><h2 id="expenses">₹0</h2></div>
+<div class="stat"><small>Estimated Profit / Loss</small><h2 id="profit">₹0</h2></div>
+<div class="stat"><small>Profit Margin</small><h2 id="margin">0%</h2></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Financial Records</h2>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Date</th>
+<th>Description</th>
+<th>Amount</th>
+</tr>
+</thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>Monthly Report</h2>
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Month</th><th>Sales</th><th>Expenses</th><th>Profit / Loss</th></tr>
+</thead>
+<tbody id="monthly"></tbody>
+</table>
+</div>
+</div>
+
+<div class="note">
+<b>Important:</b> This is a basic management report, not a statutory financial statement.
+It uses locally stored browser records and may not include inventory cost, GST, refunds,
+tax adjustments or other accounting entries. Verify totals before making financial decisions.
+</div>
+
+</main>
+
+<footer>OpenBooks | Open Source Accounting & Inventory Project</footer>
+
+<script>
+const salesData = JSON.parse(localStorage.getItem("openbooks_sales") || "[]");
+const expenseData = JSON.parse(localStorage.getItem("openbooks_expenses") || "[]");
+
+let allRecords = [];
+let filteredRecords = [];
+let selectedMonth = "";
+
+function money(n){
+ return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function getAmount(obj){
+ const keys=["amount","total","totalAmount","netAmount","saleAmount","expenseAmount","grandTotal","value"];
+ for(const key of keys){
+  if(obj[key]!==undefined && obj[key]!==null && !isNaN(Number(obj[key]))){
+   return Number(obj[key]);
+  }
+ }
+ return 0;
+}
+
+function getDate(obj){
+ return obj.date || obj.invoiceDate || obj.saleDate || obj.expenseDate || obj.createdAt || "";
+}
+
+function getDescription(obj){
+ return obj.description || obj.name || obj.item || obj.category || obj.customer || obj.vendor || "Record";
+}
+
+function buildRecords(){
+ allRecords=[];
+
+ salesData.forEach(item=>{
+  allRecords.push({
+   type:"Sale",
+   date:getDate(item),
+   description:getDescription(item),
+   amount:getAmount(item)
+  });
+ });
+
+ expenseData.forEach(item=>{
+  allRecords.push({
+   type:"Expense",
+   date:getDate(item),
+   description:getDescription(item),
+   amount:getAmount(item)
+  });
+ });
+}
+
+function filterRecords(){
+ selectedMonth=document.getElementById("month").value;
+ filteredRecords=allRecords.filter(r=>{
+  if(!selectedMonth)return true;
+  return String(r.date).startsWith(selectedMonth);
+ });
+}
+
+function render(){
+ buildRecords();
+ filterRecords();
+
+ const totalSales=filteredRecords
+  .filter(r=>r.type==="Sale")
+  .reduce((s,r)=>s+r.amount,0);
+
+ const totalExpenses=filteredRecords
+  .filter(r=>r.type==="Expense")
+  .reduce((s,r)=>s+r.amount,0);
+
+ const profit=totalSales-totalExpenses;
+ const margin=totalSales ? (profit/totalSales*100) : 0;
+
+ document.getElementById("sales").textContent=money(totalSales);
+ document.getElementById("expenses").textContent=money(totalExpenses);
+
+ const profitElement=document.getElementById("profit");
+ profitElement.textContent=money(profit);
+ profitElement.style.color=profit<0?"#dc2626":"#15803d";
+
+ document.getElementById("margin").textContent=margin.toFixed(2)+"%";
+
+ const tbody=document.getElementById("records");
+ tbody.innerHTML="";
+
+ filteredRecords.forEach(r=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${escapeHTML(r.type)}</td>
+   <td>${escapeHTML(r.date)}</td>
+   <td>${escapeHTML(r.description)}</td>
+   <td>${money(r.amount)}</td>
+  `;
+  tbody.appendChild(tr);
+ });
+
+ renderMonthly();
+}
+
+function renderMonthly(){
+ const months={};
+
+ allRecords.forEach(r=>{
+  const m=String(r.date).slice(0,7);
+  if(!m)return;
+
+  if(!months[m])months[m]={sales:0,expenses:0};
+
+  if(r.type==="Sale")months[m].sales+=r.amount;
+  else months[m].expenses+=r.amount;
+ });
+
+ const tbody=document.getElementById("monthly");
+ tbody.innerHTML="";
+
+ Object.keys(months).sort().reverse().forEach(m=>{
+  const x=months[m];
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${escapeHTML(m)}</td>
+   <td>${money(x.sales)}</td>
+   <td>${money(x.expenses)}</td>
+   <td>${money(x.sales-x.expenses)}</td>
+  `;
+  tbody.appendChild(tr);
+ });
+}
+
+function showAll(){
+ document.getElementById("month").value="";
+ render();
+}
+
+function exportCSV(){
+ if(!filteredRecords.length){
+  alert("No records available for export.");
+  return;
+ }
+
+ const rows=[["Type","Date","Description","Amount"]];
+
+ filteredRecords.forEach(r=>{
+  rows.push([r.type,r.date,r.description,r.amount]);
+ });
+
+ const csv=rows.map(row=>
+  row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")
+ ).join("\n");
+
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="OpenBooks_Financial_Report.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+document.getElementById("month").value=new Date().toISOString().slice(0,7);
+render();
+</script>
+
+</body>
+</html>
