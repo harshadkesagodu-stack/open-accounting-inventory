@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Employee Master</title>
+<style>
+:root{--primary:#2563eb;--dark:#172554;--bg:#f1f5f9;--text:#1e293b;--muted:#64748b;--border:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+header{background:var(--dark);color:white;padding:22px}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#cbd5e1}
+.container{max-width:1250px;margin:25px auto;padding:0 15px}
+.panel{background:white;border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+label{display:block;font-size:12px;font-weight:bold;color:var(--muted);margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;background:white}
+textarea{min-height:75px}
+button{border:0;border-radius:7px;padding:11px 15px;background:var(--primary);color:white;font-weight:bold;cursor:pointer}
+.secondary{background:#475569}
+.danger{background:#dc2626}
+.light{background:#e2e8f0;color:#1e293b}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin-bottom:20px}
+.metric{background:white;border:1px solid var(--border);padding:18px;border-radius:10px}
+.metric small{color:var(--muted)}
+.metric h2{font-size:26px;margin:10px 0 0;color:var(--primary)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1100px}
+th,td{padding:12px;border-bottom:1px solid var(--border);font-size:13px;text-align:left}
+th{background:#f8fafc;color:#475569}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.Active{background:#dcfce7;color:#166534}
+.Inactive{background:#fee2e2;color:#991b1b}
+.Resigned{background:#fef3c7;color:#92400e}
+.note{font-size:12px;color:var(--muted)}
+@media(max-width:600px){header h1{font-size:21px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Employee Master Register | HR & Payroll Reference</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="metric"><small>Total Employees</small><h2 id="mTotal">0</h2></div>
+<div class="metric"><small>Active Employees</small><h2 id="mActive">0</h2></div>
+<div class="metric"><small>Inactive Employees</small><h2 id="mInactive">0</h2></div>
+<div class="metric"><small>Departments</small><h2 id="mDepartments">0</h2></div>
+</div>
+
+<div class="panel">
+<h2>Employee Registration</h2>
+
+<div class="grid">
+<div><label>Employee ID *</label><input id="empId" placeholder="EMP001"></div>
+<div><label>Full Name *</label><input id="name" placeholder="Employee name"></div>
+<div><label>Department</label><input id="department" placeholder="Accounts"></div>
+<div><label>Designation</label><input id="designation" placeholder="Accountant"></div>
+<div><label>Joining Date</label><input id="joining" type="date"></div>
+<div><label>Employment Type</label>
+<select id="employmentType">
+<option>Permanent</option><option>Contract</option><option>Temporary</option><option>Intern</option><option>Part Time</option>
+</select></div>
+<div><label>Employment Status</label>
+<select id="status"><option>Active</option><option>Inactive</option><option>Resigned</option></select></div>
+<div><label>Date of Birth</label><input id="dob" type="date"></div>
+<div><label>Phone</label><input id="phone" type="tel"></div>
+<div><label>Email</label><input id="email" type="email"></div>
+<div><label>Monthly Basic Salary</label><input id="salary" type="number" min="0" step="0.01"></div>
+<div><label>Monthly Gross Salary</label><input id="gross" type="number" min="0" step="0.01"></div>
+<div><label>Bank Name</label><input id="bank" placeholder="Bank name"></div>
+<div><label>Bank Account Number</label><input id="account" placeholder="Account number"></div>
+<div><label>IFSC Code</label><input id="ifsc" placeholder="IFSC"></div>
+<div><label>Emergency Contact</label><input id="emergency" placeholder="Contact person and number"></div>
+</div>
+
+<div style="margin-top:15px">
+<label>Address</label>
+<textarea id="address" placeholder="Employee address"></textarea>
+</div>
+
+<div style="margin-top:15px">
+<label>Remarks</label>
+<textarea id="remarks" placeholder="Additional notes"></textarea>
+</div>
+
+<div class="actions">
+<button onclick="saveEmployee()">Save Employee</button>
+<button class="light" onclick="clearForm()">Clear Form</button>
+<button class="secondary" onclick="exportCSV()">Export Employee CSV</button>
+<button class="light" onclick="backup()">Download Backup</button>
+</div>
+<p class="note">Employee ID must be unique. This register stores records in your current browser.</p>
+</div>
+
+<div class="panel">
+<h2>Employee Directory</h2>
+
+<div class="grid">
+<div><label>Search</label><input id="search" oninput="render()" placeholder="Search ID, name, department..."></div>
+<div><label>Department Filter</label><select id="filterDepartment" onchange="render()"><option value="">All Departments</option></select></div>
+<div><label>Status Filter</label><select id="filterStatus" onchange="render()"><option value="">All Statuses</option><option>Active</option><option>Inactive</option><option>Resigned</option></select></div>
+</div>
+
+<div class="table-wrap" style="margin-top:15px">
+<table>
+<thead>
+<tr>
+<th>Employee ID</th><th>Name</th><th>Department</th><th>Designation</th><th>Joining Date</th><th>Employment Type</th><th>Phone</th><th>Email</th><th>Basic Salary</th><th>Gross Salary</th><th>Status</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<h2>Backup Restore</h2>
+<p class="note">Restore an earlier JSON backup. This replaces the employee data currently stored in this browser.</p>
+<input type="file" id="restoreFile" accept=".json">
+<div class="actions">
+<button class="secondary" onclick="restoreBackup()">Restore Backup</button>
+<button class="danger" onclick="deleteAll()">Delete All Employees</button>
+</div>
+</div>
+
+</div>
+
+<script>
+const KEY="openbooks_employee_master";
+let employees=JSON.parse(localStorage.getItem(KEY)||"[]");
+let editId=null;
+
+function esc(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function money(v){
+return "₹"+(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(employees));
+}
+
+function saveEmployee(){
+const empId=document.getElementById("empId").value.trim();
+const name=document.getElementById("name").value.trim();
+
+if(!empId||!name){
+alert("Employee ID and Full Name are required.");
+return;
+}
+
+const duplicate=employees.some(e=>e.empId.toLowerCase()===empId.toLowerCase()&&e.id!==editId);
+if(duplicate){
+alert("This Employee ID already exists.");
+return;
+}
+
+const employee={
+id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+empId,name,
+department:document.getElementById("department").value,
+designation:document.getElementById("designation").value,
+joining:document.getElementById("joining").value,
+employmentType:document.getElementById("employmentType").value,
+status:document.getElementById("status").value,
+dob:document.getElementById("dob").value,
+phone:document.getElementById("phone").value,
+email:document.getElementById("email").value,
+salary:Number(document.getElementById("salary").value)||0,
+gross:Number(document.getElementById("gross").value)||0,
+bank:document.getElementById("bank").value,
+account:document.getElementById("account").value,
+ifsc:document.getElementById("ifsc").value,
+emergency:document.getElementById("emergency").value,
+address:document.getElementById("address").value,
+remarks:document.getElementById("remarks").value
+};
+
+const index=employees.findIndex(e=>e.id===employee.id);
+if(index>=0)employees[index]=employee;
+else employees.push(employee);
+
+save();
+clearForm();
+render();
+alert("Employee saved successfully.");
+}
+
+function editEmployee(id){
+const e=employees.find(e=>e.id===id);
+if(!e)return;
+
+editId=e.id;
+const fields={
+empId:e.empId,name:e.name,department:e.department,designation:e.designation,
+joining:e.joining,employmentType:e.employmentType,status:e.status,dob:e.dob,
+phone:e.phone,email:e.email,salary:e.salary,gross:e.gross,bank:e.bank,
+account:e.account,ifsc:e.ifsc,emergency:e.emergency,address:e.address,remarks:e.remarks
+};
+
+Object.keys(fields).forEach(k=>document.getElementById(k).value=fields[k]??"");
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteEmployee(id){
+if(!confirm("Delete this employee record?"))return;
+employees=employees.filter(e=>e.id!==id);
+save();
+render();
+}
+
+function clearForm(){
+document.querySelectorAll(".panel input,.panel textarea").forEach(el=>{
+if(el.type!=="file")el.value="";
+});
+document.getElementById("employmentType").value="Permanent";
+document.getElementById("status").value="Active";
+editId=null;
+}
+
+function render(){
+const search=document.getElementById("search").value.toLowerCase();
+const dept=document.getElementById("filterDepartment").value;
+const status=document.getElementById("filterStatus").value;
+
+const rows=employees.filter(e=>
+(!search||(e.empId+" "+e.name+" "+e.department+" "+e.designation).toLowerCase().includes(search))&&
+(!dept||e.department===dept)&&
+(!status||e.status===status)
+);
+
+document.getElementById("table").innerHTML=rows.map(e=>`
+<tr>
+<td>${esc(e.empId)}</td>
+<td>${esc(e.name)}</td>
+<td>${esc(e.department)}</td>
+<td>${esc(e.designation)}</td>
+<td>${esc(e.joining)}</td>
+<td>${esc(e.employmentType)}</td>
+<td>${esc(e.phone)}</td>
+<td>${esc(e.email)}</td>
+<td>${money(e.salary)}</td>
+<td>${money(e.gross)}</td>
+<td><span class="badge ${esc(e.status)}">${esc(e.status)}</span></td>
+<td>
+<button class="light" onclick="editEmployee('${e.id}')">Edit</button>
+<button class="danger" onclick="deleteEmployee('${e.id}')">Delete</button>
+</td>
+</tr>`).join("")||'<tr><td colspan="12">No employees found.</td></tr>';
+
+document.getElementById("mTotal").textContent=employees.length;
+document.getElementById("mActive").textContent=employees.filter(e=>e.status==="Active").length;
+document.getElementById("mInactive").textContent=employees.filter(e=>e.status!=="Active").length;
+document.getElementById("mDepartments").textContent=new Set(employees.map(e=>e.department).filter(Boolean)).size;
+
+const filter=document.getElementById("filterDepartment");
+const old=filter.value;
+filter.innerHTML='<option value="">All Departments</option>';
+[...new Set(employees.map(e=>e.department).filter(Boolean))].sort().forEach(d=>{
+const option=document.createElement("option");
+option.value=d;
+option.textContent=d;
+filter.appendChild(option);
+});
+filter.value=old;
+}
+
+function exportCSV(){
+if(!employees.length){alert("No employees to export.");return;}
+const keys=Object.keys(employees[0]);
+const csv=[keys.join(","),...employees.map(e=>keys.map(k=>'"'+String(e[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
+download("openbooks-employee-master.csv","\uFEFF"+csv,"text/csv;charset=utf-8");
+}
+
+function backup(){
+download("openbooks-employee-backup.json",JSON.stringify(employees,null,2),"application/json");
+}
+
+function download(filename,data,type){
+const blob=new Blob([data],{type});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download=filename;
+a.click();
+URL.revokeObjectURL(url);
+}
+
+function restoreBackup(){
+const file=document.getElementById("restoreFile").files[0];
+if(!file){alert("Choose a backup file first.");return;}
+const reader=new FileReader();
+reader.onload=function(){
+try{
+const data=JSON.parse(reader.result);
+if(!Array.isArray(data))throw new Error();
+if(!confirm("Replace existing employee records with this backup?"))return;
+employees=data;
+save();
+render();
+alert("Backup restored successfully.");
+}catch(e){alert("Invalid backup file.");}
+};
+reader.readAsText(file);
+}
+
+function deleteAll(){
+if(!confirm("Delete all employee records permanently?"))return;
+employees=[];
+save();
+render();
+}
+
+render();
+</script>
+
+</body>
+</html>
