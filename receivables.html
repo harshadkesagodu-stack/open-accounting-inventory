@@ -1,0 +1,434 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenBooks | Receivables</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#14243a;color:white;padding:22px}
+header h2{margin:0}
+main{max-width:1150px;margin:25px auto;padding:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.card,form{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 8px #0001}
+.stat{font-size:25px;font-weight:bold;color:#1769d2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+label{font-size:13px;font-weight:bold}
+input,select{width:100%;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:10px 14px;border:0;border-radius:7px;background:#1769d2;color:white;cursor:pointer;margin:4px}
+.delete{background:#dc2626}
+.secondary{background:#64748b}
+.green{color:#15803d}
+.red{color:#dc2626}
+.badge{padding:5px 9px;border-radius:20px;font-size:12px;background:#fef3c7;color:#92400e}
+.badge.paid{background:#dcfce7;color:#166534}
+.badge.overdue{background:#fee2e2;color:#991b1b}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:white;margin-top:15px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}
+th{background:#eaf0f7}
+small{color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h2>💰 OpenBooks | Customer Receivables</h2>
+<p>Manage customer invoices, collections and outstanding balances</p>
+</header>
+
+<main>
+
+<div class="cards">
+<div class="card">
+<h3>Total Invoiced</h3>
+<div class="stat" id="totalInvoiced">₹0.00</div>
+</div>
+<div class="card">
+<h3>Total Received</h3>
+<div class="stat green" id="totalReceived">₹0.00</div>
+</div>
+<div class="card">
+<h3>Total Outstanding</h3>
+<div class="stat red" id="totalOutstanding">₹0.00</div>
+</div>
+<div class="card">
+<h3>Overdue Outstanding</h3>
+<div class="stat red" id="overdueTotal">₹0.00</div>
+</div>
+</div>
+
+<div class="card">
+<h3>Invoice Register</h3>
+<p><small>Invoices are imported from your OpenBooks Invoice Generator storage.</small></p>
+<button onclick="importInvoices()">Import / Refresh Invoices</button>
+<button class="secondary" onclick="exportCSV()">Export CSV</button>
+<input id="search" placeholder="Search invoice, customer or status">
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Invoice</th>
+<th>Date</th>
+<th>Customer</th>
+<th>Due Date</th>
+<th>Invoice Total</th>
+<th>Received</th>
+<th>Outstanding</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+
+<form id="paymentForm">
+<h3>Record Customer Receipt</h3>
+<div class="grid">
+<div>
+<label>Invoice</label>
+<select id="invoiceSelect" required>
+<option value="">Select Invoice</option>
+</select>
+</div>
+<div>
+<label>Receipt Date</label>
+<input type="date" id="receiptDate" required>
+</div>
+<div>
+<label>Amount Received (₹)</label>
+<input type="number" id="receiptAmount" min="0.01" step="0.01" required>
+</div>
+<div>
+<label>Payment Method</label>
+<select id="method">
+<option>Bank Transfer</option>
+<option>UPI</option>
+<option>Cash</option>
+<option>Cheque</option>
+<option>Card</option>
+<option>Other</option>
+</select>
+</div>
+<div>
+<label>Reference / UTR</label>
+<input id="reference" placeholder="Transaction reference">
+</div>
+<div>
+<label>Received In</label>
+<select id="account">
+<option>Bank</option>
+<option>Cash</option>
+</select>
+</div>
+</div>
+<button type="submit">Save Receipt</button>
+</form>
+
+<div class="card">
+<h3>Receipt History</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Invoice</th>
+<th>Customer</th>
+<th>Method</th>
+<th>Reference</th>
+<th>Amount</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="paymentRows"></tbody>
+</table>
+</div>
+</div>
+
+</main>
+
+<script>
+const INVOICE_KEY="openbooks_invoices";
+const PAYMENT_KEY="openbooks_receivables_payments";
+const IMPORT_KEY="openbooks_receivables_imported";
+
+function money(n){
+return "₹"+Number(n).toLocaleString("en-IN",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function readArray(key){
+try{
+const x=JSON.parse(localStorage.getItem(key));
+return Array.isArray(x)?x:[];
+}catch(e){return []}
+}
+
+let invoices=readArray(IMPORT_KEY);
+let payments=readArray(PAYMENT_KEY);
+
+function savePayments(){
+localStorage.setItem(PAYMENT_KEY,JSON.stringify(payments));
+}
+
+function saveInvoices(){
+localStorage.setItem(IMPORT_KEY,JSON.stringify(invoices));
+}
+
+function receivedFor(id){
+return payments
+.filter(p=>p.invoiceId===id)
+.reduce((sum,p)=>sum+Number(p.amount),0);
+}
+
+function outstanding(inv){
+return Math.max(0,Number(inv.total)-receivedFor(inv.id));
+}
+
+function status(inv){
+const balance=outstanding(inv);
+if(balance<=0.005)return "Paid";
+if(inv.dueDate && inv.dueDate<today())return "Overdue";
+return "Pending";
+}
+
+function today(){
+return new Date().toISOString().slice(0,10);
+}
+
+function importInvoices(){
+const source=readArray(INVOICE_KEY);
+let added=0;
+
+source.forEach(inv=>{
+if(!inv.id||!inv.invoiceNo)return;
+
+const exists=invoices.some(x=>x.id===inv.id);
+
+if(!exists){
+invoices.push({
+id:inv.id,
+invoiceNo:inv.invoiceNo,
+invoiceDate:inv.invoiceDate||"",
+dueDate:inv.dueDate||"",
+customer:inv.customer||"Unknown Customer",
+total:Number(inv.total)||0
+});
+added++;
+}else{
+const saved=invoices.find(x=>x.id===inv.id);
+saved.invoiceNo=inv.invoiceNo;
+saved.invoiceDate=inv.invoiceDate||saved.invoiceDate;
+saved.dueDate=inv.dueDate||saved.dueDate;
+saved.customer=inv.customer||saved.customer;
+saved.total=Number(inv.total)||0;
+}
+});
+
+saveInvoices();
+render();
+alert("Invoice import complete. New invoices imported: "+added);
+}
+
+function renderSelect(){
+const select=document.getElementById("invoiceSelect");
+select.innerHTML='<option value="">Select Invoice</option>';
+
+invoices.forEach(inv=>{
+if(outstanding(inv)<=0.005)return;
+
+const op=document.createElement("option");
+op.value=inv.id;
+op.textContent=inv.invoiceNo+" | "+inv.customer+" | Balance "+money(outstanding(inv));
+select.appendChild(op);
+});
+}
+
+function render(){
+let invoiced=0,received=0,out=0,overdue=0;
+
+invoices.forEach(inv=>{
+const r=receivedFor(inv.id);
+const balance=outstanding(inv);
+invoiced+=Number(inv.total);
+received+=r;
+out+=balance;
+if(status(inv)==="Overdue")overdue+=balance;
+});
+
+document.getElementById("totalInvoiced").textContent=money(invoiced);
+document.getElementById("totalReceived").textContent=money(received);
+document.getElementById("totalOutstanding").textContent=money(out);
+document.getElementById("overdueTotal").textContent=money(overdue);
+
+const rows=document.getElementById("rows");
+rows.innerHTML="";
+const search=document.getElementById("search").value.toLowerCase();
+
+invoices.slice().reverse().forEach(inv=>{
+const r=receivedFor(inv.id);
+const balance=outstanding(inv);
+const st=status(inv);
+
+const text=(inv.invoiceNo+" "+inv.customer+" "+st).toLowerCase();
+if(!text.includes(search))return;
+
+const tr=document.createElement("tr");
+
+[
+inv.invoiceNo,
+inv.invoiceDate,
+inv.customer,
+inv.dueDate||"-",
+money(inv.total),
+money(r),
+money(balance)
+].forEach(v=>{
+const td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+
+const statusTd=document.createElement("td");
+const badge=document.createElement("span");
+badge.className="badge"+(st==="Paid"?" paid":st==="Overdue"?" overdue":"");
+badge.textContent=st;
+statusTd.appendChild(badge);
+tr.appendChild(statusTd);
+
+const action=document.createElement("td");
+const btn=document.createElement("button");
+btn.textContent="Receive";
+btn.disabled=balance<=0.005;
+btn.onclick=()=>{
+document.getElementById("invoiceSelect").value=inv.id;
+document.getElementById("receiptAmount").value=balance.toFixed(2);
+document.getElementById("paymentForm").scrollIntoView({behavior:"smooth"});
+};
+action.appendChild(btn);
+tr.appendChild(action);
+
+rows.appendChild(tr);
+});
+
+renderSelect();
+renderPaymentHistory();
+}
+
+document.getElementById("paymentForm").onsubmit=e=>{
+e.preventDefault();
+
+const invoiceId=document.getElementById("invoiceSelect").value;
+const inv=invoices.find(x=>x.id===invoiceId);
+
+if(!inv){
+alert("Select a valid invoice.");
+return;
+}
+
+const amount=Number(document.getElementById("receiptAmount").value);
+const balance=outstanding(inv);
+
+if(!Number.isFinite(amount)||amount<=0){
+alert("Enter a valid receipt amount.");
+return;
+}
+
+if(amount>balance+0.005){
+alert("Receipt exceeds the outstanding balance of "+money(balance));
+return;
+}
+
+payments.push({
+id:Date.now().toString(),
+invoiceId:inv.id,
+invoiceNo:inv.invoiceNo,
+customer:inv.customer,
+date:document.getElementById("receiptDate").value,
+amount:amount,
+method:document.getElementById("method").value,
+reference:document.getElementById("reference").value.trim(),
+account:document.getElementById("account").value
+});
+
+savePayments();
+render();
+
+e.target.reset();
+document.getElementById("receiptDate").value=today();
+alert("Receipt saved successfully!");
+};
+
+function renderPaymentHistory(){
+const tbody=document.getElementById("paymentRows");
+tbody.innerHTML="";
+
+payments.slice().reverse().forEach(p=>{
+const tr=document.createElement("tr");
+
+[p.date,p.invoiceNo,p.customer,p.method,p.reference||"-",money(p.amount)].forEach(v=>{
+const td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+
+const td=document.createElement("td");
+const btn=document.createElement("button");
+btn.textContent="Delete";
+btn.className="delete";
+
+btn.onclick=()=>{
+if(confirm("Delete this receipt? The invoice balance will increase.")){
+payments=payments.filter(x=>x.id!==p.id);
+savePayments();
+render();
+}
+};
+
+td.appendChild(btn);
+tr.appendChild(td);
+tbody.appendChild(tr);
+});
+}
+
+function exportCSV(){
+const data=[
+["Invoice","Date","Customer","Due Date","Invoice Total","Received","Outstanding","Status"],
+...invoices.map(inv=>[
+inv.invoiceNo,
+inv.invoiceDate,
+inv.customer,
+inv.dueDate,
+inv.total,
+receivedFor(inv.id),
+outstanding(inv),
+status(inv)
+])
+];
+
+const csv=data.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="openbooks_receivables.csv";
+a.click();
+URL.revokeObjectURL(url);
+}
+
+document.getElementById("search").addEventListener("input",render);
+
+document.getElementById("receiptDate").value=today();
+
+importInvoices();
+render();
+</script>
+
+</body>
+</html>
