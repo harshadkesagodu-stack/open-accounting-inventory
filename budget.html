@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Budget Management</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#0f172a;color:white;padding:22px}
+header h1{margin:0}
+header p{color:#cbd5e1}
+.container{max-width:1200px;margin:auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.card,.panel{background:white;padding:20px;border-radius:12px;box-shadow:0 3px 10px #0001}
+.card small{color:#64748b}
+.card h2{margin:12px 0 0;color:#2563eb}
+.panel{margin-top:20px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+label{font-size:13px;font-weight:bold}
+input,select{width:100%;padding:11px;margin-top:7px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:11px 16px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+.primary{background:#2563eb;color:white}
+.green{background:#059669;color:white}
+.danger{background:#fee2e2;color:#991b1b}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.tablewrap{overflow-x:auto}
+table{width:100%;min-width:850px;border-collapse:collapse}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc}
+.over{color:#dc2626;font-weight:bold}
+.good{color:#059669;font-weight:bold}
+footer{text-align:center;color:#64748b;padding:25px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>OpenBooks | Budget Management</h1>
+<p>Budget Planning & Budget vs Actual Analysis</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="card">
+<small>Total Budget</small>
+<h2 id="totalBudget">₹0.00</h2>
+</div>
+
+<div class="card">
+<small>Total Actual</small>
+<h2 id="totalActual">₹0.00</h2>
+</div>
+
+<div class="card">
+<small>Budget Remaining</small>
+<h2 id="remaining">₹0.00</h2>
+</div>
+
+<div class="card">
+<small>Over Budget Items</small>
+<h2 id="overCount">0</h2>
+</div>
+</div>
+
+<div class="panel">
+<h2>Create Budget Entry</h2>
+
+<form id="budgetForm">
+
+<label>
+Financial Period
+<input type="month" id="period" required>
+</label>
+
+<label>
+Entry Type
+<select id="type">
+<option value="Expense">Expense</option>
+<option value="Income">Income</option>
+</select>
+</label>
+
+<label>
+Category
+<input id="category" required placeholder="Rent, Salary, Sales">
+</label>
+
+<label>
+Description
+<input id="description" placeholder="Monthly office rent">
+</label>
+
+<label>
+Budget Amount (₹)
+<input type="number" id="budgetAmount" min="0" step="0.01" required>
+</label>
+
+<label>
+Actual Amount (₹)
+<input type="number" id="actualAmount" min="0" step="0.01" value="0" required>
+</label>
+
+<div>
+<button class="primary" type="submit">+ Save Budget</button>
+</div>
+
+</form>
+</div>
+
+<div class="panel">
+<h2>Budget vs Actual Report</h2>
+
+<div class="toolbar">
+<input type="month" id="filterMonth" style="max-width:200px">
+<select id="filterType" style="max-width:200px">
+<option value="All">All Types</option>
+<option value="Expense">Expenses</option>
+<option value="Income">Income</option>
+</select>
+<input id="search" placeholder="Search category..." style="max-width:250px">
+<button class="green" onclick="exportCSV()">Export CSV</button>
+<button class="danger" onclick="clearAll()">Clear All</button>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Period</th>
+<th>Type</th>
+<th>Category</th>
+<th>Description</th>
+<th>Budget</th>
+<th>Actual</th>
+<th>Variance</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="budgetRows"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<footer>OpenBooks Budget Management</footer>
+
+<script>
+const STORAGE_KEY = "openbooks_budget_records";
+
+let records = [];
+
+try{
+  records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+}catch(e){
+  records = [];
+}
+
+function money(value){
+  return "₹" + Number(value).toLocaleString("en-IN",{
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  });
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[char]));
+}
+
+function save(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(records));
+}
+
+function variance(record){
+  return Number(record.budget)-Number(record.actual);
+}
+
+function status(record){
+  const v = variance(record);
+
+  if(record.type === "Expense"){
+    return v < 0 ? "Over Budget" : "Within Budget";
+  }
+
+  return v < 0 ? "Below Budget" : "Budget Achieved";
+}
+
+function render(){
+  const month = document.getElementById("filterMonth").value;
+  const type = document.getElementById("filterType").value;
+  const search = document.getElementById("search").value.toLowerCase();
+
+  const filtered = records.filter(r=>{
+    return (!month || r.period === month) &&
+      (type === "All" || r.type === type) &&
+      r.category.toLowerCase().includes(search);
+  });
+
+  const totalBudget = filtered.reduce((s,r)=>s+Number(r.budget),0);
+  const totalActual = filtered.reduce((s,r)=>s+Number(r.actual),0);
+
+  document.getElementById("totalBudget").textContent = money(totalBudget);
+  document.getElementById("totalActual").textContent = money(totalActual);
+  document.getElementById("remaining").textContent = money(totalBudget-totalActual);
+
+  document.getElementById("overCount").textContent =
+    filtered.filter(r=>variance(r)<0).length;
+
+  document.getElementById("budgetRows").innerHTML = filtered.map(r=>{
+    const v = variance(r);
+    const st = status(r);
+
+    return `
+    <tr>
+      <td>${escapeHTML(r.period)}</td>
+      <td>${escapeHTML(r.type)}</td>
+      <td><b>${escapeHTML(r.category)}</b></td>
+      <td>${escapeHTML(r.description)}</td>
+      <td>${money(r.budget)}</td>
+      <td>${money(r.actual)}</td>
+      <td class="${v<0?'over':'good'}">${money(v)}</td>
+      <td class="${v<0?'over':'good'}">${escapeHTML(st)}</td>
+      <td><button class="danger" onclick="deleteRecord('${r.id}')">Delete</button></td>
+    </tr>`;
+  }).join("");
+}
+
+document.getElementById("budgetForm").addEventListener("submit",function(e){
+  e.preventDefault();
+
+  const budget = Number(document.getElementById("budgetAmount").value);
+  const actual = Number(document.getElementById("actualAmount").value);
+
+  if(budget < 0 || actual < 0){
+    alert("Amounts cannot be negative.");
+    return;
+  }
+
+  const record = {
+    id:Date.now().toString(),
+    period:document.getElementById("period").value,
+    type:document.getElementById("type").value,
+    category:document.getElementById("category").value.trim(),
+    description:document.getElementById("description").value.trim(),
+    budget,
+    actual
+  };
+
+  records.push(record);
+  save();
+  render();
+  this.reset();
+
+  document.getElementById("actualAmount").value = 0;
+});
+
+function deleteRecord(id){
+  if(confirm("Delete this budget record?")){
+    records = records.filter(r=>r.id !== id);
+    save();
+    render();
+  }
+}
+
+function clearAll(){
+  if(confirm("Delete ALL budget records?")){
+    records = [];
+    save();
+    render();
+  }
+}
+
+function exportCSV(){
+  const rows = [
+    ["Period","Type","Category","Description","Budget","Actual","Variance","Status"]
+  ];
+
+  records.forEach(r=>{
+    rows.push([
+      r.period,
+      r.type,
+      r.category,
+      r.description,
+      r.budget,
+      r.actual,
+      variance(r),
+      status(r)
+    ]);
+  });
+
+  const csv = rows.map(row=>
+    row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")
+  ).join("\n");
+
+  const blob = new Blob(["\uFEFF"+csv],{
+    type:"text/csv;charset=utf-8;"
+  });
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "OpenBooks-Budget-Report.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+document.getElementById("filterMonth").addEventListener("change",render);
+document.getElementById("filterType").addEventListener("change",render);
+document.getElementById("search").addEventListener("input",render);
+
+document.getElementById("period").value =
+  new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0");
+
+render();
+</script>
+
+</body>
+</html>
