@@ -1,0 +1,400 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Supplier Aging</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f1f5f9;
+  color:#1e293b;
+}
+header{
+  background:#0f172a;
+  color:white;
+  padding:22px;
+}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;color:#cbd5e1}
+.container{max-width:1200px;margin:auto;padding:22px}
+.card{
+  background:white;
+  padding:20px;
+  border-radius:12px;
+  box-shadow:0 3px 12px #00000008;
+  margin-bottom:20px;
+}
+.metrics{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:15px;
+}
+.metric small{color:#64748b}
+.metric h2{margin:12px 0 0;font-size:25px}
+label{display:block;font-size:13px;margin-bottom:6px;color:#475569}
+input,select,button{
+  padding:10px;
+  border:1px solid #cbd5e1;
+  border-radius:7px;
+  font-size:14px;
+  width:100%;
+}
+button{
+  background:#2563eb;
+  color:white;
+  border:none;
+  cursor:pointer;
+}
+button:hover{background:#1d4ed8}
+.formgrid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:12px;
+}
+.actions{display:flex;gap:10px;margin-top:15px}
+.actions button{width:auto}
+.secondary{background:#475569}
+.danger{background:#dc2626}
+table{
+  width:100%;
+  border-collapse:collapse;
+  min-width:850px;
+}
+th,td{
+  padding:12px;
+  border-bottom:1px solid #e2e8f0;
+  text-align:left;
+  font-size:13px;
+}
+th{background:#f8fafc;color:#475569}
+.tablewrap{overflow-x:auto}
+.badge{
+  padding:5px 9px;
+  border-radius:20px;
+  font-size:12px;
+  background:#dcfce7;
+  color:#166534;
+}
+.overdue{background:#fee2e2;color:#991b1b}
+.warning{background:#fef3c7;color:#92400e}
+h3{margin-top:0}
+.search{max-width:350px;margin-bottom:15px}
+footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
+@media print{
+  button,.formcard,.search{display:none}
+  body{background:white}
+  .card{box-shadow:none}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>OpenBooks</h1>
+  <p>Supplier Aging & Payables Dashboard</p>
+</header>
+
+<div class="container">
+
+  <div class="metrics">
+    <div class="card metric">
+      <small>Total Payables</small>
+      <h2 id="total">₹0.00</h2>
+    </div>
+    <div class="card metric">
+      <small>Overdue Amount</small>
+      <h2 id="overdue">₹0.00</h2>
+    </div>
+    <div class="card metric">
+      <small>Due Within 7 Days</small>
+      <h2 id="dueSoon">₹0.00</h2>
+    </div>
+    <div class="card metric">
+      <small>Open Bills</small>
+      <h2 id="billCount">0</h2>
+    </div>
+  </div>
+
+  <div class="card formcard">
+    <h3>Add Supplier Bill</h3>
+
+    <form id="billForm">
+      <div class="formgrid">
+        <div>
+          <label>Supplier Name</label>
+          <input id="supplier" required>
+        </div>
+        <div>
+          <label>Bill Number</label>
+          <input id="billNo" required>
+        </div>
+        <div>
+          <label>Bill Date</label>
+          <input type="date" id="billDate" required>
+        </div>
+        <div>
+          <label>Due Date</label>
+          <input type="date" id="dueDate" required>
+        </div>
+        <div>
+          <label>Bill Amount (₹)</label>
+          <input type="number" id="amount" min="0.01" step="0.01" required>
+        </div>
+        <div>
+          <label>Amount Paid (₹)</label>
+          <input type="number" id="paid" min="0" step="0.01" value="0" required>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit">Save Bill</button>
+        <button type="button" class="secondary" onclick="resetForm()">Clear</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Payables Aging Summary</h3>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Not Due</th>
+            <th>1–30 Days</th>
+            <th>31–60 Days</th>
+            <th>61–90 Days</th>
+            <th>90+ Days</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td id="bucket0">₹0</td>
+            <td id="bucket1">₹0</td>
+            <td id="bucket2">₹0</td>
+            <td id="bucket3">₹0</td>
+            <td id="bucket4">₹0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Supplier Bills</h3>
+    <input class="search" id="search" placeholder="Search supplier or bill number...">
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Supplier</th>
+            <th>Bill No</th>
+            <th>Bill Date</th>
+            <th>Due Date</th>
+            <th>Bill Amount</th>
+            <th>Paid</th>
+            <th>Balance</th>
+            <th>Days Overdue</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="billTable"></tbody>
+      </table>
+    </div>
+
+    <div class="actions">
+      <button onclick="exportCSV()">Export CSV</button>
+      <button class="secondary" onclick="window.print()">Print Report</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>OpenBooks Supplier Aging • Browser Local Storage</footer>
+
+<script>
+const STORAGE_KEY = "openbooks_supplier_aging";
+let bills = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+const money = n => "₹" + Number(n).toLocaleString("en-IN", {
+  minimumFractionDigits:2,
+  maximumFractionDigits:2
+});
+
+function save(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(bills));
+  render();
+}
+
+function daysBetween(a,b){
+  const d1=new Date(a+"T00:00:00");
+  const d2=new Date(b+"T00:00:00");
+  return Math.floor((d2-d1)/86400000);
+}
+
+function render(){
+  const today=new Date();
+  const todayStr=today.getFullYear()+"-"+
+    String(today.getMonth()+1).padStart(2,"0")+"-"+
+    String(today.getDate()).padStart(2,"0");
+
+  let total=0,overdue=0,dueSoon=0;
+  let buckets=[0,0,0,0,0];
+
+  bills.forEach(b=>{
+    const balance=Math.max(0,Number(b.amount)-Number(b.paid));
+    const days=daysBetween(b.dueDate,todayStr);
+
+    total+=balance;
+
+    if(days>0) overdue+=balance;
+    if(days>=0 && days<=7) dueSoon+=balance;
+
+    if(days<=0)buckets[0]+=balance;
+    else if(days<=30)buckets[1]+=balance;
+    else if(days<=60)buckets[2]+=balance;
+    else if(days<=90)buckets[3]+=balance;
+    else buckets[4]+=balance;
+  });
+
+  document.getElementById("total").textContent=money(total);
+  document.getElementById("overdue").textContent=money(overdue);
+  document.getElementById("dueSoon").textContent=money(dueSoon);
+  document.getElementById("billCount").textContent=
+    bills.filter(b=>Number(b.amount)>Number(b.paid)).length;
+
+  buckets.forEach((v,i)=>{
+    document.getElementById("bucket"+i).textContent=money(v);
+  });
+
+  const search=document.getElementById("search").value.toLowerCase();
+  const tbody=document.getElementById("billTable");
+  tbody.innerHTML="";
+
+  bills.forEach((b,i)=>{
+    if(!(b.supplier.toLowerCase().includes(search) ||
+         b.billNo.toLowerCase().includes(search)))return;
+
+    const balance=Math.max(0,Number(b.amount)-Number(b.paid));
+    const days=daysBetween(b.dueDate,todayStr);
+    let status="Not Due",badge="badge";
+
+    if(balance<=0)status="Paid";
+    else if(days>0){status="Overdue";badge="badge overdue";}
+    else if(days>=-7){status="Due Soon";badge="badge warning";}
+
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${escapeHTML(b.supplier)}</td>
+      <td>${escapeHTML(b.billNo)}</td>
+      <td>${b.billDate}</td>
+      <td>${b.dueDate}</td>
+      <td>${money(b.amount)}</td>
+      <td>${money(b.paid)}</td>
+      <td>${money(balance)}</td>
+      <td>${days>0?days:0}</td>
+      <td><span class="${badge}">${status}</span></td>
+      <td>
+        <button onclick="editBill(${i})">Edit</button>
+        <button class="danger" onclick="deleteBill(${i})">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+document.getElementById("billForm").addEventListener("submit",e=>{
+  e.preventDefault();
+
+  const bill={
+    supplier:document.getElementById("supplier").value.trim(),
+    billNo:document.getElementById("billNo").value.trim(),
+    billDate:document.getElementById("billDate").value,
+    dueDate:document.getElementById("dueDate").value,
+    amount:Number(document.getElementById("amount").value),
+    paid:Number(document.getElementById("paid").value)
+  };
+
+  if(bill.paid>bill.amount){
+    alert("Paid amount cannot exceed bill amount.");
+    return;
+  }
+
+  if(!bill.supplier || !bill.billNo){
+    alert("Please enter supplier and bill number.");
+    return;
+  }
+
+  bills.push(bill);
+  save();
+  resetForm();
+});
+
+function editBill(i){
+  const b=bills[i];
+  document.getElementById("supplier").value=b.supplier;
+  document.getElementById("billNo").value=b.billNo;
+  document.getElementById("billDate").value=b.billDate;
+  document.getElementById("dueDate").value=b.dueDate;
+  document.getElementById("amount").value=b.amount;
+  document.getElementById("paid").value=b.paid;
+
+  bills.splice(i,1);
+  save();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteBill(i){
+  if(confirm("Delete this supplier bill?")){
+    bills.splice(i,1);
+    save();
+  }
+}
+
+function resetForm(){
+  document.getElementById("billForm").reset();
+  document.getElementById("paid").value=0;
+}
+
+document.getElementById("search").addEventListener("input",render);
+
+function exportCSV(){
+  const rows=[
+    ["Supplier","Bill No","Bill Date","Due Date","Bill Amount","Paid","Balance"]
+  ];
+
+  bills.forEach(b=>{
+    rows.push([
+      b.supplier,b.billNo,b.billDate,b.dueDate,
+      b.amount,b.paid,Math.max(0,b.amount-b.paid)
+    ]);
+  });
+
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="supplier-aging.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+render();
+</script>
+
+</body>
+</html>
