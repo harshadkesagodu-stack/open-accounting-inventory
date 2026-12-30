@@ -1,0 +1,379 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Cash Flow Forecast</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#1e293b}
+header{background:#142d4e;color:white;padding:22px 30px}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;color:#cbd5e1}
+.container{max-width:1200px;margin:25px auto;padding:0 18px}
+.card{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 12px #0000000b;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 18px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+label{font-size:13px;font-weight:bold;display:block;margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px}
+button{border:0;border-radius:7px;padding:11px 17px;font-weight:bold;cursor:pointer}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e2e8f0;color:#1e293b}
+.danger{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.stat{padding:19px;border-radius:10px;background:#eff6ff}
+.stat span{font-size:13px;color:#64748b}
+.stat h3{font-size:24px;margin:10px 0 0}
+.green{color:#15803d}
+.red{color:#dc2626}
+table{width:100%;border-collapse:collapse;min-width:750px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc}
+.tablewrap{overflow-x:auto}
+.empty{text-align:center;color:#64748b;padding:25px}
+.notice{padding:13px;border-radius:8px;background:#fff7ed;color:#9a3412;margin-bottom:15px}
+footer{text-align:center;color:#64748b;font-size:12px;padding:25px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks | Cash Flow Forecast</h1>
+<p>Plan upcoming receipts, payments and projected cash balances</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Forecast Setup</h2>
+<div class="formgrid">
+<div>
+<label>Opening Cash & Bank Balance (₹)</label>
+<input id="opening" type="number" value="100000">
+</div>
+<div>
+<label>Forecast Start Date</label>
+<input id="start" type="date">
+</div>
+</div>
+<div class="actions">
+<button class="primary" onclick="saveOpening()">Save Forecast Settings</button>
+<button class="secondary" onclick="resetAll()">Reset All Data</button>
+</div>
+</div>
+
+<div class="stats">
+<div class="stat">
+<span>Opening Balance</span>
+<h3 id="sOpening">₹0.00</h3>
+</div>
+<div class="stat">
+<span>Total Expected Inflow</span>
+<h3 class="green" id="sInflow">₹0.00</h3>
+</div>
+<div class="stat">
+<span>Total Planned Outflow</span>
+<h3 class="red" id="sOutflow">₹0.00</h3>
+</div>
+<div class="stat">
+<span>Projected Closing Balance</span>
+<h3 id="sClosing">₹0.00</h3>
+</div>
+</div>
+
+<div class="card" style="margin-top:20px">
+<h2>Add Forecast Transaction</h2>
+<div class="formgrid">
+<div>
+<label>Transaction Date</label>
+<input id="date" type="date">
+</div>
+<div>
+<label>Type</label>
+<select id="type">
+<option value="in">Expected Receipt (Inflow)</option>
+<option value="out">Planned Payment (Outflow)</option>
+</select>
+</div>
+<div>
+<label>Category</label>
+<select id="category">
+<option>Customer Collection</option>
+<option>Supplier Payment</option>
+<option>Salary</option>
+<option>Rent</option>
+<option>Loan EMI</option>
+<option>Tax Payment</option>
+<option>Utilities</option>
+<option>Other Income</option>
+<option>Other Expense</option>
+</select>
+</div>
+<div>
+<label>Description</label>
+<input id="description" placeholder="e.g. Customer ABC payment">
+</div>
+<div>
+<label>Amount (₹)</label>
+<input id="amount" type="number" min="0.01" step="0.01" placeholder="Amount">
+</div>
+<div>
+<label>Status</label>
+<select id="status">
+<option>Expected</option>
+<option>Confirmed</option>
+</select>
+</div>
+</div>
+<div class="actions">
+<button class="primary" onclick="addTransaction()">Add Transaction</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Cash Flow Forecast</h2>
+<div id="warning"></div>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Type</th>
+<th>Category</th>
+<th>Description</th>
+<th>Inflow (₹)</th>
+<th>Outflow (₹)</th>
+<th>Balance (₹)</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>Monthly Forecast Summary</h2>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Month</th>
+<th>Opening Balance (₹)</th>
+<th>Inflow (₹)</th>
+<th>Outflow (₹)</th>
+<th>Closing Balance (₹)</th>
+</tr>
+</thead>
+<tbody id="monthly"></tbody>
+</table>
+</div>
+</div>
+
+<div class="actions">
+<button class="primary" onclick="exportCSV()">Export Forecast CSV</button>
+</div>
+
+</div>
+
+<footer>OpenBooks • Cash Flow Planning Tool</footer>
+
+<script>
+const KEY="openbooks_cashflow_forecast";
+
+let transactions=[];
+let opening=100000;
+let startDate=new Date().toISOString().slice(0,10);
+
+function money(n){
+ return "₹"+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function loadData(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(KEY));
+  if(saved){
+   transactions=saved.transactions||[];
+   opening=Number(saved.opening)||0;
+   startDate=saved.startDate||startDate;
+  }
+ }catch(e){}
+ document.getElementById("opening").value=opening;
+ document.getElementById("start").value=startDate;
+ document.getElementById("date").value=startDate;
+ render();
+}
+
+function saveData(){
+ localStorage.setItem(KEY,JSON.stringify({
+  transactions,opening,startDate
+ }));
+}
+
+function saveOpening(){
+ opening=Number(document.getElementById("opening").value)||0;
+ startDate=document.getElementById("start").value||startDate;
+ saveData();
+ render();
+ alert("Forecast settings saved");
+}
+
+function addTransaction(){
+ const date=document.getElementById("date").value;
+ const amount=Number(document.getElementById("amount").value);
+ const description=document.getElementById("description").value.trim();
+
+ if(!date||!amount||amount<=0){
+  alert("Enter a valid date and amount");
+  return;
+ }
+
+ transactions.push({
+  id:Date.now(),
+  date,
+  type:document.getElementById("type").value,
+  category:document.getElementById("category").value,
+  description:description||"No description",
+  amount,
+  status:document.getElementById("status").value
+ });
+
+ saveData();
+ document.getElementById("description").value="";
+ document.getElementById("amount").value="";
+ render();
+}
+
+function deleteTransaction(id){
+ if(!confirm("Delete this forecast transaction?"))return;
+ transactions=transactions.filter(t=>t.id!==id);
+ saveData();
+ render();
+}
+
+function render(){
+ transactions.sort((a,b)=>a.date.localeCompare(b.date));
+
+ let balance=opening;
+ let inflow=0;
+ let outflow=0;
+ let html="";
+ let monthData={};
+
+ const start=new Date(startDate+"T00:00:00");
+
+ transactions.forEach(t=>{
+  const d=new Date(t.date+"T00:00:00");
+  if(d<start)return;
+
+  const month=t.date.slice(0,7);
+
+  if(!monthData[month]){
+   monthData[month]={
+    opening:balance,
+    inflow:0,
+    outflow:0,
+    closing:balance
+   };
+  }
+
+  if(t.type==="in"){
+   balance+=t.amount;
+   inflow+=t.amount;
+   monthData[month].inflow+=t.amount;
+  }else{
+   balance-=t.amount;
+   outflow+=t.amount;
+   monthData[month].outflow+=t.amount;
+  }
+
+  monthData[month].closing=balance;
+
+  html+=`
+  <tr>
+  <td>${t.date}</td>
+  <td>${t.type==="in"?"Receipt":"Payment"}</td>
+  <td>${t.category}</td>
+  <td>${escapeHTML(t.description)}</td>
+  <td class="green">${t.type==="in"?money(t.amount):"-"}</td>
+  <td class="red">${t.type==="out"?money(t.amount):"-"}</td>
+  <td class="${balance<0?"red":"green"}">${money(balance)}</td>
+  <td>${t.status}</td>
+  <td><button class="danger" onclick="deleteTransaction(${t.id})">Delete</button></td>
+  </tr>`;
+ });
+
+ document.getElementById("rows").innerHTML=
+ html||'<tr><td colspan="9" class="empty">No forecast transactions added yet.</td></tr>';
+
+ document.getElementById("sOpening").textContent=money(opening);
+ document.getElementById("sInflow").textContent=money(inflow);
+ document.getElementById("sOutflow").textContent=money(outflow);
+
+ const closing=opening+inflow-outflow;
+ document.getElementById("sClosing").textContent=money(closing);
+ document.getElementById("sClosing").className=closing<0?"red":"green";
+
+ document.getElementById("warning").innerHTML=
+ closing<0
+ ?'<div class="notice">Warning: Your projected closing cash balance is negative. Review upcoming payments and expected receipts.</div>'
+ :'';
+
+ let mhtml="";
+ Object.keys(monthData).sort().forEach(m=>{
+  const x=monthData[m];
+  mhtml+=`<tr>
+  <td>${m}</td>
+  <td>${money(x.opening)}</td>
+  <td class="green">${money(x.inflow)}</td>
+  <td class="red">${money(x.outflow)}</td>
+  <td class="${x.closing<0?"red":"green"}">${money(x.closing)}</td>
+  </tr>`;
+ });
+
+ document.getElementById("monthly").innerHTML=
+ mhtml||'<tr><td colspan="5" class="empty">Monthly data will appear after transactions are added.</td></tr>';
+}
+
+function escapeHTML(text){
+ return String(text).replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+ }[c]));
+}
+
+function exportCSV(){
+ let csv="Date,Type,Category,Description,Inflow,Outflow,Status\n";
+
+ transactions.forEach(t=>{
+  csv+=`${t.date},${t.type==="in"?"Receipt":"Payment"},${t.category},"${t.description.replace(/"/g,'""')}",${t.type==="in"?t.amount:0},${t.type==="out"?t.amount:0},${t.status}\n`;
+ });
+
+ const blob=new Blob([csv],{type:"text/csv"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="openbooks-cash-flow-forecast.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function resetAll(){
+ if(!confirm("Delete all cash flow forecast data?"))return;
+ transactions=[];
+ opening=0;
+ startDate=new Date().toISOString().slice(0,10);
+ saveData();
+ loadData();
+}
+
+loadData();
+</script>
+</body>
+</html>
