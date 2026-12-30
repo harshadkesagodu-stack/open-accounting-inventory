@@ -1,0 +1,524 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks - Quotations & Sales Orders</title>
+
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9;color:#1e293b}
+.sidebar{width:220px;background:#172b4d;color:white;position:fixed;top:0;bottom:0;padding:25px 15px;overflow-y:auto}
+.sidebar h2{margin-bottom:5px}
+.sidebar p{color:#aab8cc;font-size:13px}
+.sidebar a{display:block;padding:12px;margin-top:8px;color:white;text-decoration:none;border-radius:6px}
+.sidebar a:hover{background:#304568}
+.main{margin-left:220px;padding:30px}
+.header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:15px}
+.header h1{margin-top:0}
+.status{background:#dcfce7;color:#166534;padding:10px 15px;border-radius:20px;font-size:13px;height:fit-content}
+.card{background:white;padding:25px;border-radius:12px;margin-top:25px;box-shadow:0 3px 12px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+.stat{background:#f8fafc;padding:20px;border-radius:8px}
+.stat h3{color:#64748b;font-size:14px}
+.stat p{font-size:25px;font-weight:bold;margin-bottom:0}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field.full{grid-column:1/-1}
+label{font-weight:bold;font-size:14px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px}
+textarea{min-height:75px}
+button{border:none;padding:11px 16px;border-radius:7px;cursor:pointer;font-size:14px;margin:6px 5px 6px 0}
+.primary{background:#3348c8;color:white}
+.secondary{background:#e2e8f0;color:#1e293b}
+.danger{background:#b91c1c;color:white}
+.success{background:#15803d;color:white}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:800px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0;font-size:14px}
+th{background:#f8fafc}
+.search{max-width:400px;margin:10px 0 20px}
+#message{margin-top:15px;font-weight:bold}
+.small{font-size:12px;color:#64748b}
+.totalbox{background:#f8fafc;padding:20px;border-radius:8px;max-width:350px;margin:20px 0 0 auto}
+.totalbox div{display:flex;justify-content:space-between;margin:10px 0}
+.iteminput{min-width:130px}
+@media(max-width:750px){.sidebar{position:relative;width:100%;height:auto}.main{margin-left:0;padding:18px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<h2>📘 OpenBooks</h2>
+<p>Open Accounting & Inventory</p>
+<a href="app.html">🏠 Dashboard</a>
+<a href="settings.html">⚙️ Business Settings</a>
+<a href="customers.html">👤 Customers</a>
+<a href="suppliers.html">🏭 Suppliers & Vendors</a>
+<a href="quotations.html">📝 Quotations & Orders</a>
+<a href="sales.html">🛒 Sales</a>
+<a href="index.html">💸 Expenses</a>
+<a href="inventory.html">📦 Inventory</a>
+<a href="purchases.html">🧾 Purchases</a>
+<a href="gst.html">🇮🇳 GST Management</a>
+<a href="payroll.html">👥 Payroll</a>
+<a href="ledger.html">📒 Customer & Vendor Ledger</a>
+<a href="assets.html">🏢 Fixed Assets</a>
+<a href="journal.html">📚 General Ledger</a>
+<a href="reports.html">📊 Financial Reports</a>
+<a href="backup.html">💾 Backup & Restore</a>
+</div>
+
+<div class="main">
+
+<div class="header">
+<div>
+<h1>Quotations & Sales Orders</h1>
+<p>Prepare quotations, estimate pricing and track customer acceptance.</p>
+</div>
+<div class="status">Sales Pipeline</div>
+</div>
+
+<div class="grid">
+<div class="stat">
+<h3>Total Quotations</h3>
+<p id="totalQuotes">0</p>
+</div>
+<div class="stat">
+<h3>Pending Quotations</h3>
+<p id="pendingQuotes">0</p>
+</div>
+<div class="stat">
+<h3>Accepted Value</h3>
+<p id="acceptedValue">₹0.00</p>
+</div>
+</div>
+
+<div class="card">
+<h2 id="formTitle">➕ Create Quotation</h2>
+
+<form id="quoteForm">
+
+<input type="hidden" id="quoteId">
+
+<div class="form-grid">
+<div class="field">
+<label>Quotation Number *</label>
+<input id="quoteNo" required>
+</div>
+
+<div class="field">
+<label>Quotation Date *</label>
+<input id="quoteDate" type="date" required>
+</div>
+
+<div class="field">
+<label>Customer Name *</label>
+<input id="customer" required placeholder="Customer or company">
+</div>
+
+<div class="field">
+<label>Valid Until</label>
+<input id="validUntil" type="date">
+</div>
+
+<div class="field">
+<label>Status</label>
+<select id="status">
+<option>Draft</option>
+<option>Sent</option>
+<option>Accepted</option>
+<option>Rejected</option>
+<option>Expired</option>
+<option>Converted to Order</option>
+</select>
+</div>
+
+<div class="field">
+<label>Tax Rate (%)</label>
+<input id="taxRate" type="number" min="0" max="100" step="0.01" value="0">
+</div>
+</div>
+
+<h3>Quotation Items</h3>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Item / Description</th>
+<th>Quantity</th>
+<th>Unit Price (₹)</th>
+<th>Amount (₹)</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="itemsTable"></tbody>
+</table>
+</div>
+
+<button type="button" class="secondary" onclick="addItem()">➕ Add Item</button>
+
+<div class="totalbox">
+<div><span>Subtotal</span><strong id="subtotal">₹0.00</strong></div>
+<div><span>Tax</span><strong id="taxAmount">₹0.00</strong></div>
+<div><span>Grand Total</span><strong id="grandTotal">₹0.00</strong></div>
+</div>
+
+<div class="field" style="margin-top:20px">
+<label>Terms & Notes</label>
+<textarea id="notes" placeholder="Payment terms, delivery details, quotation conditions..."></textarea>
+</div>
+
+<br>
+<button type="submit" class="primary">💾 Save Quotation</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+<button type="button" class="success" onclick="printQuote()">🖨️ Print Quotation</button>
+
+</form>
+
+<div id="message"></div>
+</div>
+
+<div class="card">
+<h2>📋 Quotation Register</h2>
+
+<input class="search" id="search" placeholder="Search quotation number or customer..." oninput="renderQuotes()">
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Quotation No.</th>
+<th>Date</th>
+<th>Customer</th>
+<th>Status</th>
+<th>Total</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="quoteTable"></tbody>
+</table>
+</div>
+<p class="small">This module saves quotations locally. Accepted quotations are not automatically posted to Sales, Inventory or Accounting.</p>
+</div>
+
+</div>
+
+<script>
+
+const STORAGE_KEY = "openbooks_quotations";
+
+let quotes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+function money(value){
+    return Number(value || 0).toLocaleString("en-IN",{
+        style:"currency",
+        currency:"INR"
+    });
+}
+
+function generateQuoteNo(){
+    return "QT-" + new Date().getFullYear() + "-" + String(Date.now()).slice(-6);
+}
+
+function addItem(description="",qty=1,price=0){
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+        <td><input class="iteminput description" placeholder="Item description"></td>
+        <td><input class="iteminput qty" type="number" min="0" step="0.01" value="1"></td>
+        <td><input class="iteminput price" type="number" min="0" step="0.01" value="0"></td>
+        <td class="amount">₹0.00</td>
+        <td><button type="button" class="danger">Remove</button></td>
+    `;
+
+    tr.querySelector(".description").value = description;
+    tr.querySelector(".qty").value = qty;
+    tr.querySelector(".price").value = price;
+
+    tr.querySelectorAll("input").forEach(input => {
+        input.addEventListener("input",calculateTotals);
+    });
+
+    tr.querySelector("button").onclick = function(){
+        tr.remove();
+        calculateTotals();
+    };
+
+    document.getElementById("itemsTable").appendChild(tr);
+    calculateTotals();
+}
+
+function getItems(){
+    return [...document.querySelectorAll("#itemsTable tr")].map(tr => ({
+        description:tr.querySelector(".description").value.trim(),
+        quantity:Number(tr.querySelector(".qty").value || 0),
+        price:Number(tr.querySelector(".price").value || 0),
+        amount:Number(tr.querySelector(".qty").value || 0) *
+               Number(tr.querySelector(".price").value || 0)
+    }));
+}
+
+function calculateTotals(){
+    const items = getItems();
+
+    let subtotal = 0;
+
+    items.forEach((item,index) => {
+        subtotal += item.amount;
+
+        const row = document.querySelectorAll("#itemsTable tr")[index];
+        row.querySelector(".amount").textContent = money(item.amount);
+    });
+
+    const taxRate = Number(document.getElementById("taxRate").value || 0);
+    const tax = subtotal * taxRate / 100;
+    const total = subtotal + tax;
+
+    document.getElementById("subtotal").textContent = money(subtotal);
+    document.getElementById("taxAmount").textContent = money(tax);
+    document.getElementById("grandTotal").textContent = money(total);
+
+    return {subtotal,tax,total};
+}
+
+document.getElementById("taxRate").addEventListener("input",calculateTotals);
+
+document.getElementById("quoteForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    const items = getItems();
+
+    if(items.length === 0 || items.some(item => !item.description)){
+        alert("Please add at least one item with a description.");
+        return;
+    }
+
+    const totals = calculateTotals();
+    const id = document.getElementById("quoteId").value || String(Date.now());
+
+    const quote = {
+        id,
+        quoteNo:document.getElementById("quoteNo").value.trim(),
+        quoteDate:document.getElementById("quoteDate").value,
+        customer:document.getElementById("customer").value.trim(),
+        validUntil:document.getElementById("validUntil").value,
+        status:document.getElementById("status").value,
+        taxRate:Number(document.getElementById("taxRate").value || 0),
+        items,
+        subtotal:totals.subtotal,
+        tax:totals.tax,
+        total:totals.total,
+        notes:document.getElementById("notes").value.trim(),
+        updatedAt:new Date().toISOString()
+    };
+
+    const index = quotes.findIndex(q => q.id === id);
+
+    if(index >= 0){
+        quotes[index] = quote;
+    } else {
+        quotes.push(quote);
+    }
+
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(quotes));
+
+    renderQuotes();
+    resetForm();
+
+    document.getElementById("message").textContent =
+        "Quotation saved successfully.";
+});
+
+function renderQuotes(){
+    const search = document.getElementById("search").value.toLowerCase();
+
+    const filtered = quotes.filter(q =>
+        (q.quoteNo + " " + q.customer).toLowerCase().includes(search)
+    );
+
+    const table = document.getElementById("quoteTable");
+    table.innerHTML = "";
+
+    filtered.forEach(q => {
+        const tr = document.createElement("tr");
+
+        [q.quoteNo,q.quoteDate,q.customer,q.status,money(q.total)]
+        .forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+
+        const actions = document.createElement("td");
+
+        const edit = document.createElement("button");
+        edit.className = "secondary";
+        edit.textContent = "Edit";
+        edit.onclick = () => editQuote(q.id);
+
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "Delete";
+        del.onclick = () => deleteQuote(q.id);
+
+        actions.appendChild(edit);
+        actions.appendChild(del);
+        tr.appendChild(actions);
+
+        table.appendChild(tr);
+    });
+
+    document.getElementById("totalQuotes").textContent = quotes.length;
+
+    document.getElementById("pendingQuotes").textContent =
+        quotes.filter(q => q.status === "Draft" || q.status === "Sent").length;
+
+    const accepted = quotes
+        .filter(q => q.status === "Accepted" || q.status === "Converted to Order")
+        .reduce((sum,q) => sum + Number(q.total || 0),0);
+
+    document.getElementById("acceptedValue").textContent = money(accepted);
+}
+
+function editQuote(id){
+    const q = quotes.find(q => q.id === id);
+    if(!q) return;
+
+    document.getElementById("quoteId").value = q.id;
+    document.getElementById("quoteNo").value = q.quoteNo;
+    document.getElementById("quoteDate").value = q.quoteDate;
+    document.getElementById("customer").value = q.customer;
+    document.getElementById("validUntil").value = q.validUntil || "";
+    document.getElementById("status").value = q.status;
+    document.getElementById("taxRate").value = q.taxRate;
+    document.getElementById("notes").value = q.notes || "";
+
+    document.getElementById("itemsTable").innerHTML = "";
+
+    q.items.forEach(item => {
+        addItem(item.description,item.quantity,item.price);
+    });
+
+    document.getElementById("formTitle").textContent = "✏️ Edit Quotation";
+
+    calculateTotals();
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteQuote(id){
+    if(!confirm("Delete this quotation?")) return;
+
+    quotes = quotes.filter(q => q.id !== id);
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(quotes));
+    renderQuotes();
+
+    document.getElementById("message").textContent =
+        "Quotation deleted.";
+}
+
+function resetForm(){
+    document.getElementById("quoteForm").reset();
+    document.getElementById("quoteId").value = "";
+    document.getElementById("quoteNo").value = generateQuoteNo();
+    document.getElementById("quoteDate").value = new Date().toISOString().slice(0,10);
+    document.getElementById("taxRate").value = "0";
+    document.getElementById("itemsTable").innerHTML = "";
+    document.getElementById("formTitle").textContent = "➕ Create Quotation";
+
+    addItem();
+    calculateTotals();
+}
+
+function printQuote(){
+    const items = getItems();
+
+    if(!document.getElementById("customer").value.trim()){
+        alert("Enter a customer name before printing.");
+        return;
+    }
+
+    const totals = calculateTotals();
+
+    const quoteNo = document.getElementById("quoteNo").value;
+    const date = document.getElementById("quoteDate").value;
+    const customer = document.getElementById("customer").value;
+    const validUntil = document.getElementById("validUntil").value;
+    const notes = document.getElementById("notes").value;
+
+    const rows = items.map(item => `
+        <tr>
+            <td>${escapeHTML(item.description)}</td>
+            <td>${item.quantity}</td>
+            <td>${money(item.price)}</td>
+            <td>${money(item.amount)}</td>
+        </tr>
+    `).join("");
+
+    const printWindow = window.open("","_blank");
+
+    if(!printWindow){
+        alert("Please allow pop-ups to print the quotation.");
+        return;
+    }
+
+    printWindow.document.write(`
+        <html>
+        <head>
+        <title>Quotation ${escapeHTML(quoteNo)}</title>
+        <style>
+        body{font-family:Arial;padding:30px;color:#222}
+        h1{color:#263b80}
+        table{width:100%;border-collapse:collapse;margin-top:25px}
+        th,td{padding:12px;border:1px solid #ddd;text-align:left}
+        th{background:#f1f5f9}
+        .total{text-align:right;margin-top:25px;line-height:1.8}
+        </style>
+        </head>
+        <body>
+        <h1>QUOTATION</h1>
+        <p><strong>Quotation No:</strong> ${escapeHTML(quoteNo)}</p>
+        <p><strong>Date:</strong> ${escapeHTML(date)}</p>
+        <p><strong>Customer:</strong> ${escapeHTML(customer)}</p>
+        <p><strong>Valid Until:</strong> ${escapeHTML(validUntil)}</p>
+        <table>
+        <thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+        <tbody>${rows}</tbody>
+        </table>
+        <div class="total">
+        Subtotal: ${money(totals.subtotal)}<br>
+        Tax (${document.getElementById("taxRate").value}%): ${money(totals.tax)}<br>
+        <strong>Grand Total: ${money(totals.total)}</strong>
+        </div>
+        <p><strong>Terms & Notes:</strong><br>${escapeHTML(notes).replace(/\n/g,"<br>")}</p>
+        <p>Thank you for your business.</p>
+        <script>window.onload=function(){window.print();}<\/script>
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+}
+
+function escapeHTML(value){
+    return String(value).replace(/[&<>"']/g,function(char){
+        return {
+            "&":"&amp;",
+            "<":"&lt;",
+            ">":"&gt;",
+            '"':"&quot;",
+            "'":"&#39;"
+        }[char];
+    });
+}
+
+resetForm();
+renderQuotes();
+
+</script>
+
+</body>
+</html>
