@@ -1,0 +1,273 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Cash & Bank Book</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5f9;color:#172033}
+header{background:#14243a;color:white;padding:20px}
+header h2{margin:0}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.card{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px #0001}
+.card h3{font-size:14px;color:#64748b;margin-top:0}
+.amount{font-size:25px;font-weight:bold}
+form{background:white;padding:20px;border-radius:12px;margin:20px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{font-size:13px;font-weight:bold}
+input,select{width:100%;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:11px 16px;border:0;border-radius:7px;background:#1769d2;color:white;cursor:pointer;margin-top:12px}
+.delete{background:#dc2626}
+table{width:100%;border-collapse:collapse;background:white;margin-top:20px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#eaf0f7}
+.tablewrap{overflow-x:auto}
+.green{color:#15803d}.red{color:#dc2626}
+</style>
+</head>
+<body>
+
+<header>
+<h2>📒 OpenBooks | Cash & Bank Book</h2>
+<p>Manage daily cash and bank transactions</p>
+</header>
+
+<main>
+<div class="cards">
+<div class="card">
+<h3>Cash Balance</h3>
+<div class="amount" id="cashBalance">₹0.00</div>
+</div>
+<div class="card">
+<h3>Bank Balance</h3>
+<div class="amount" id="bankBalance">₹0.00</div>
+</div>
+<div class="card">
+<h3>Total Receipts</h3>
+<div class="amount green" id="totalIn">₹0.00</div>
+</div>
+<div class="card">
+<h3>Total Payments</h3>
+<div class="amount red" id="totalOut">₹0.00</div>
+</div>
+</div>
+
+<form id="openingForm">
+<h3>Opening Balances</h3>
+<div class="grid">
+<div>
+<label>Cash Opening Balance</label>
+<input type="number" id="openingCash" min="0" step="0.01" required>
+</div>
+<div>
+<label>Bank Opening Balance</label>
+<input type="number" id="openingBank" min="0" step="0.01" required>
+</div>
+</div>
+<button type="submit">Save Opening Balances</button>
+</form>
+
+<form id="transactionForm">
+<h3>New Transaction</h3>
+<div class="grid">
+<div>
+<label>Date</label>
+<input type="date" id="date" required>
+</div>
+<div>
+<label>Account</label>
+<select id="account">
+<option value="Cash">Cash</option>
+<option value="Bank">Bank</option>
+</select>
+</div>
+<div>
+<label>Transaction Type</label>
+<select id="type">
+<option value="Receipt">Receipt (Money In)</option>
+<option value="Payment">Payment (Money Out)</option>
+</select>
+</div>
+<div>
+<label>Category</label>
+<select id="category">
+<option>Sales Receipt</option>
+<option>Customer Collection</option>
+<option>Supplier Payment</option>
+<option>Office Expense</option>
+<option>Salary</option>
+<option>Rent</option>
+<option>Bank Deposit</option>
+<option>Bank Withdrawal</option>
+<option>Other</option>
+</select>
+</div>
+<div>
+<label>Party / Description</label>
+<input id="description" placeholder="Customer, supplier or details" required>
+</div>
+<div>
+<label>Reference Number</label>
+<input id="reference" placeholder="Receipt / UTR / Voucher No.">
+</div>
+<div>
+<label>Amount (₹)</label>
+<input type="number" id="amount" min="0.01" step="0.01" required>
+</div>
+</div>
+<button type="submit">Save Transaction</button>
+</form>
+
+<div class="card">
+<h3>Transaction History</h3>
+<input id="search" placeholder="Search transactions...">
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Account</th>
+<th>Type</th>
+<th>Description</th>
+<th>Reference</th>
+<th>Amount</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+
+</main>
+
+<script>
+const KEY="openbooks_cashbook";
+const money=n=>"₹"+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function load(){
+try{
+const d=JSON.parse(localStorage.getItem(KEY));
+return d&&Array.isArray(d.transactions)?d:{cash:0,bank:0,transactions:[]};
+}catch(e){
+return {cash:0,bank:0,transactions:[]};
+}
+}
+
+let data=load();
+
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+document.getElementById("openingCash").value=data.cash;
+document.getElementById("openingBank").value=data.bank;
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(data));
+render();
+}
+
+function render(){
+let cash=data.cash;
+let bank=data.bank;
+let incoming=0;
+let outgoing=0;
+
+data.transactions.forEach(t=>{
+let value=Number(t.amount);
+if(t.type==="Receipt"){
+incoming+=value;
+if(t.account==="Cash")cash+=value;
+else bank+=value;
+}else{
+outgoing+=value;
+if(t.account==="Cash")cash-=value;
+else bank-=value;
+}
+});
+
+document.getElementById("cashBalance").textContent=money(cash);
+document.getElementById("bankBalance").textContent=money(bank);
+document.getElementById("totalIn").textContent=money(incoming);
+document.getElementById("totalOut").textContent=money(outgoing);
+
+let search=document.getElementById("search").value.toLowerCase();
+
+document.getElementById("rows").innerHTML="";
+
+data.transactions.slice().reverse().forEach(t=>{
+let text=(t.date+" "+t.account+" "+t.type+" "+t.description+" "+t.reference+" "+t.category).toLowerCase();
+if(!text.includes(search))return;
+
+let tr=document.createElement("tr");
+
+[t.date,t.account,t.type,t.description,t.reference].forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v||"-";
+tr.appendChild(td);
+});
+
+let amount=document.createElement("td");
+amount.textContent=(t.type==="Receipt"?"+":"-")+money(t.amount);
+amount.className=t.type==="Receipt"?"green":"red";
+tr.appendChild(amount);
+
+let action=document.createElement("td");
+let btn=document.createElement("button");
+btn.textContent="Delete";
+btn.className="delete";
+btn.onclick=()=>{
+if(confirm("Delete this transaction?")){
+data.transactions=data.transactions.filter(x=>x.id!==t.id);
+save();
+}
+};
+action.appendChild(btn);
+tr.appendChild(action);
+
+document.getElementById("rows").appendChild(tr);
+});
+}
+
+document.getElementById("openingForm").onsubmit=e=>{
+e.preventDefault();
+data.cash=Number(document.getElementById("openingCash").value);
+data.bank=Number(document.getElementById("openingBank").value);
+save();
+alert("Opening balances saved!");
+};
+
+document.getElementById("transactionForm").onsubmit=e=>{
+e.preventDefault();
+
+let amount=Number(document.getElementById("amount").value);
+
+if(!Number.isFinite(amount)||amount<=0){
+alert("Enter a valid transaction amount.");
+return;
+}
+
+data.transactions.push({
+id:Date.now().toString(),
+date:document.getElementById("date").value,
+account:document.getElementById("account").value,
+type:document.getElementById("type").value,
+category:document.getElementById("category").value,
+description:document.getElementById("description").value.trim(),
+reference:document.getElementById("reference").value.trim(),
+amount:amount
+});
+
+save();
+e.target.reset();
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+alert("Transaction saved successfully!");
+};
+
+document.getElementById("search").addEventListener("input",render);
+render();
+</script>
+
+</body>
+</html>
