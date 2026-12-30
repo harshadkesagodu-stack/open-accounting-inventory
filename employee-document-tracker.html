@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Employee Document Tracker</title>
+<style>
+:root {
+  --bg:#f4f7fb;--card:#fff;--text:#172033;--muted:#718096;
+  --primary:#4f46e5;--border:#e5eaf2;--green:#15803d;
+  --red:#dc2626;--orange:#d97706;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:#111827;color:white;padding:22px 28px}
+header h1{margin:0;font-size:24px}
+header p{margin:7px 0 0;color:#cbd5e1;font-size:13px}
+.container{max-width:1200px;margin:auto;padding:24px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:20px}
+.metric,.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+.metric small{color:var(--muted)}
+.metric h2{margin:12px 0 0;font-size:27px}
+.card{margin-bottom:20px}
+.card h3{margin-top:0}
+.form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--border);border-radius:7px;font-size:14px;background:white}
+textarea{resize:vertical}
+button{padding:10px 15px;border:0;border-radius:7px;cursor:pointer;font-weight:600;background:var(--primary);color:white}
+button.secondary{background:#e5e7eb;color:#1f2937}
+button.danger{background:#fee2e2;color:#991b1b}
+button.small{padding:6px 9px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input{max-width:320px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f8fafc;color:#64748b}
+.badge{padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.valid{background:#dcfce7;color:#166534}
+.expiring{background:#fef3c7;color:#92400e}
+.expired{background:#fee2e2;color:#991b1b}
+.pending{background:#e0e7ff;color:#3730a3}
+.notice{font-size:12px;color:var(--muted);margin-top:12px}
+@media(max-width:800px){.metrics{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:repeat(2,1fr)}.container{padding:14px}}
+@media(max-width:480px){.form-grid{grid-template-columns:1fr}.metrics{gap:8px}.metric{padding:13px}}
+</style>
+</head>
+<body>
+<header>
+<h1>📁 OpenBooks — Employee Document Tracker</h1>
+<p>HR document management, compliance and expiry monitoring</p>
+</header>
+
+<div class="container">
+<div class="metrics">
+<div class="metric"><small>Total Documents</small><h2 id="total">0</h2></div>
+<div class="metric"><small>Valid Documents</small><h2 id="validCount">0</h2></div>
+<div class="metric"><small>Expiring in 30 Days</small><h2 id="expiringCount">0</h2></div>
+<div class="metric"><small>Expired Documents</small><h2 id="expiredCount">0</h2></div>
+</div>
+
+<div class="card">
+<h3 id="formTitle">Add Employee Document</h3>
+<form id="docForm">
+<input type="hidden" id="editId">
+<div class="form-grid">
+<div><label>Employee ID *</label><input id="employeeId" required placeholder="EMP001"></div>
+<div><label>Employee Name *</label><input id="employeeName" required placeholder="Employee name"></div>
+<div><label>Department</label><input id="department" placeholder="Accounts / HR / Sales"></div>
+<div><label>Document Type *</label>
+<select id="docType" required>
+<option value="">Select document</option>
+<option>Aadhaar / National ID</option>
+<option>PAN Card</option>
+<option>Passport</option>
+<option>Visa</option>
+<option>Work Permit</option>
+<option>Employment Contract</option>
+<option>Education Certificate</option>
+<option>Experience Certificate</option>
+<option>Driving Licence</option>
+<option>Bank Details Proof</option>
+<option>Other</option>
+</select></div>
+<div><label>Document Number</label><input id="docNumber" placeholder="Optional"></div>
+<div><label>Issue Date</label><input id="issueDate" type="date"></div>
+<div><label>Expiry Date</label><input id="expiryDate" type="date"></div>
+<div><label>Document Status</label>
+<select id="docStatus">
+<option>Received</option>
+<option>Pending</option>
+<option>Verified</option>
+<option>Rejected</option>
+</select></div>
+<div><label>Issued By</label><input id="issuedBy" placeholder="Issuing authority"></div>
+<div><label>Reminder Days</label><input id="reminderDays" type="number" value="30" min="0"></div>
+<div style="grid-column:span 2"><label>Remarks</label><input id="remarks" placeholder="Additional information"></div>
+</div>
+<div class="actions">
+<button type="submit">Save Document</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="card">
+<h3>Employee Document Register</h3>
+<div class="toolbar">
+<input id="search" placeholder="Search employee, ID or document..." oninput="render()">
+<select id="filter" onchange="render()" style="max-width:220px">
+<option value="">All Documents</option>
+<option value="Valid">Valid</option>
+<option value="Expiring">Expiring Soon</option>
+<option value="Expired">Expired</option>
+<option value="Pending">Pending</option>
+</select>
+<button onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print</button>
+<button class="secondary" onclick="backup()">Backup JSON</button>
+<button class="secondary" onclick="document.getElementById('restoreFile').click()">Restore Backup</button>
+<input type="file" id="restoreFile" accept=".json" hidden onchange="restore(event)">
+</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Employee</th><th>Department</th><th>Document</th><th>Number</th>
+<th>Issue Date</th><th>Expiry Date</th><th>Status</th><th>Alert</th><th>Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+<p class="notice">Expiry status is calculated from today's date. Documents without an expiry date are marked as No Expiry.</p>
+</div>
+</div>
+
+<script>
+const KEY="openbooks_employee_documents";
+let documents=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+function save(){localStorage.setItem(KEY,JSON.stringify(documents));render();}
+
+function expiryState(doc){
+ if(doc.docStatus==="Pending")return "Pending";
+ if(!doc.expiryDate)return "No Expiry";
+ const today=new Date();today.setHours(0,0,0,0);
+ const exp=new Date(doc.expiryDate+"T00:00:00");
+ const days=Math.ceil((exp-today)/86400000);
+ if(days<0)return "Expired";
+ if(days<=Number(doc.reminderDays||30))return "Expiring";
+ return "Valid";
+}
+
+function badge(status){
+ let cls=status==="Valid"||status==="No Expiry"?"valid":
+ status==="Expiring"?"expiring":status==="Expired"?"expired":"pending";
+ return `<span class="badge ${cls}">${status}</span>`;
+}
+
+document.getElementById("docForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const id=document.getElementById("editId").value;
+ const doc={
+ id:id||Date.now().toString(),
+ employeeId:employeeId.value.trim(),
+ employeeName:employeeName.value.trim(),
+ department:department.value.trim(),
+ docType:docType.value,
+ docNumber:docNumber.value.trim(),
+ issueDate:issueDate.value,
+ expiryDate:expiryDate.value,
+ docStatus:docStatus.value,
+ issuedBy:issuedBy.value.trim(),
+ reminderDays:reminderDays.value,
+ remarks:remarks.value.trim()
+ };
+ if(id){documents=documents.map(x=>x.id===id?doc:x);}
+ else documents.unshift(doc);
+ save();resetForm();
+});
+
+function render(){
+ const q=search.value.toLowerCase();
+ const filterValue=filter.value;
+ const list=documents.filter(d=>{
+ const status=expiryState(d);
+ const matches=[d.employeeId,d.employeeName,d.department,d.docType,d.docNumber].join(" ").toLowerCase().includes(q);
+ return matches&&(!filterValue||status===filterValue);
+ });
+ tableBody.innerHTML=list.map(d=>`
+ <tr>
+ <td><b>${esc(d.employeeName)}</b><br>${esc(d.employeeId)}</td>
+ <td>${esc(d.department)}</td>
+ <td>${esc(d.docType)}</td>
+ <td>${esc(d.docNumber)}</td>
+ <td>${esc(d.issueDate)}</td>
+ <td>${esc(d.expiryDate)}</td>
+ <td>${badge(d.docStatus)}</td>
+ <td>${badge(expiryState(d))}</td>
+ <td>
+ <button class="small" onclick="editDoc('${d.id}')">Edit</button>
+ <button class="small danger" onclick="deleteDoc('${d.id}')">Delete</button>
+ </td>
+ </tr>`).join("");
+ if(!list.length)tableBody.innerHTML='<tr><td colspan="9">No documents found.</td></tr>';
+ total.textContent=documents.length;
+ validCount.textContent=documents.filter(d=>expiryState(d)==="Valid"||expiryState(d)==="No Expiry").length;
+ expiringCount.textContent=documents.filter(d=>expiryState(d)==="Expiring").length;
+ expiredCount.textContent=documents.filter(d=>expiryState(d)==="Expired").length;
+}
+
+function editDoc(id){
+ const d=documents.find(x=>x.id===id);if(!d)return;
+ editId.value=d.id;
+ employeeId.value=d.employeeId;employeeName.value=d.employeeName;
+ department.value=d.department;docType.value=d.docType;
+ docNumber.value=d.docNumber;issueDate.value=d.issueDate;
+ expiryDate.value=d.expiryDate;docStatus.value=d.docStatus;
+ issuedBy.value=d.issuedBy;reminderDays.value=d.reminderDays;
+ remarks.value=d.remarks;
+ formTitle.textContent="Edit Employee Document";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteDoc(id){
+ if(confirm("Delete this document record?")){
+ documents=documents.filter(x=>x.id!==id);save();
+ }
+}
+
+function resetForm(){
+ docForm.reset();editId.value="";
+ reminderDays.value=30;formTitle.textContent="Add Employee Document";
+}
+
+function esc(value){
+ return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function exportCSV(){
+ const rows=[["Employee ID","Employee Name","Department","Document Type","Document Number","Issue Date","Expiry Date","Document Status","Expiry Alert","Issued By","Remarks"]];
+ documents.forEach(d=>rows.push([d.employeeId,d.employeeName,d.department,d.docType,d.docNumber,d.issueDate,d.expiryDate,d.docStatus,expiryState(d),d.issuedBy,d.remarks]));
+ const csv=rows.map(r=>r.map(v=>'"'+String(v||"").replace(/"/g,'""')+'"').join(",")).join("\n");
+ download("employee-documents.csv",csv,"text/csv");
+}
+
+function backup(){
+ download("openbooks-employee-documents-backup.json",JSON.stringify(documents,null,2),"application/json");
+}
+
+function restore(e){
+ const file=e.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+ try{
+ const data=JSON.parse(reader.result);
+ if(!Array.isArray(data))throw new Error();
+ if(confirm("Replace existing records with backup data?")){
+ documents=data;save();
+ }
+ }catch{alert("Invalid backup file.");}
+ e.target.value="";
+ };
+ reader.readAsText(file);
+}
+
+function download(name,content,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download=name;a.click();
+ URL.revokeObjectURL(url);
+}
+
+render();
+</script>
+</body>
+</html>
