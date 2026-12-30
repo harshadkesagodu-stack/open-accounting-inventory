@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Expense Approval Workflow</title>
+<style>
+:root{--primary:#2563eb;--dark:#0f172a;--bg:#f1f5f9;--border:#e2e8f0;--muted:#64748b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--dark)}
+header{background:var(--dark);color:white;padding:22px}
+header h1{margin:0;font-size:24px}
+header p{margin:7px 0 0;color:#cbd5e1;font-size:13px}
+.container{max-width:1250px;margin:auto;padding:22px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:20px}
+.metric,.card{background:white;border:1px solid var(--border);border-radius:12px;padding:18px}
+.metric small{color:var(--muted)}
+.metric h2{margin:10px 0 0;font-size:23px}
+.card{margin-bottom:20px}
+.card h3{margin:0 0 17px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:7px;font-size:14px;background:white}
+textarea{min-height:75px;resize:vertical}
+button{padding:10px 14px;border:0;border-radius:7px;background:var(--primary);color:white;font-weight:600;cursor:pointer}
+.secondary{background:#475569}.danger{background:#dc2626}.success{background:#15803d}
+.actions,.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.toolbar{margin-bottom:15px}
+.toolbar input,.toolbar select{max-width:250px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1100px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{background:#f8fafc;color:#475569}
+.badge{display:inline-block;padding:5px 8px;border-radius:20px;font-size:11px;font-weight:bold}
+.pending{background:#fef3c7;color:#92400e}
+.approved{background:#dcfce7;color:#166534}
+.rejected{background:#fee2e2;color:#b91c1c}
+.paid{background:#dbeafe;color:#1d4ed8}
+.muted{color:var(--muted)}
+.note{background:#eff6ff;padding:12px;border-radius:8px;color:#1e40af;font-size:13px;margin-bottom:15px}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:550px){.container{padding:12px}.metrics,.grid{grid-template-columns:1fr}.metric h2{font-size:20px}}
+@media print{header,.form-card,.toolbar,.actions,.no-print,footer{display:none!important}body{background:white}.container{padding:0}.card,.metric{border:0}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks | Expense Approval Workflow</h1>
+<p>Expense request submission • Approval tracking • Payment status management</p>
+</header>
+
+<div class="container">
+
+<div class="metrics">
+<div class="metric"><small>Total Requests</small><h2 id="totalRequests">0</h2></div>
+<div class="metric"><small>Pending Approval</small><h2 id="pendingTotal">₹0.00</h2></div>
+<div class="metric"><small>Approved Expenses</small><h2 id="approvedTotal">₹0.00</h2></div>
+<div class="metric"><small>Paid Expenses</small><h2 id="paidTotal">₹0.00</h2></div>
+</div>
+
+<div class="card form-card">
+<h3 id="formTitle">Submit Expense Request</h3>
+<div class="note">Submit an expense request, assign an approver, and update its status as it moves through the approval and payment process.</div>
+
+<form id="expenseForm">
+<input type="hidden" id="recordId">
+
+<div class="grid">
+<div><label>Request Date</label><input type="date" id="date" required></div>
+<div><label>Request / Claim Number</label><input id="requestNo" placeholder="EXP-1001" required></div>
+<div><label>Employee / Requester</label><input id="employee" placeholder="Employee name" required></div>
+<div><label>Department / Branch</label><input id="department" placeholder="Accounts / Branch"></div>
+<div><label>Expense Category</label>
+<select id="category">
+<option>Travel</option><option>Food & Refreshments</option><option>Office Supplies</option><option>Transport</option><option>Repairs & Maintenance</option><option>Marketing</option><option>Accommodation</option><option>Internet & Phone</option><option>Professional Fees</option><option>Other</option>
+</select>
+</div>
+<div><label>Expense Amount (₹)</label><input type="number" id="amount" min="0.01" step="any" required></div>
+<div><label>Expense Date</label><input type="date" id="expenseDate" required></div>
+<div><label>Approver</label><input id="approver" placeholder="Manager / Director"></div>
+<div><label>Approval Status</label>
+<select id="status">
+<option>Pending</option><option>Approved</option><option>Rejected</option><option>Paid</option>
+</select>
+</div>
+<div><label>Payment Method</label>
+<select id="paymentMethod"><option>Bank Transfer</option><option>Cash</option><option>UPI</option><option>Company Card</option><option>Not Paid</option></select>
+</div>
+<div><label>Bill / Receipt Reference</label><input id="billRef" placeholder="Bill number"></div>
+<div><label>Approval / Payment Date</label><input type="date" id="approvalDate"></div>
+<div><label>Notes / Business Purpose</label><input id="purpose" placeholder="Expense details"></div>
+<div><label>Approver Comments</label><input id="comments" placeholder="Approval remarks"></div>
+</div>
+
+<div class="actions">
+<button type="submit" id="saveBtn">Save Expense Request</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="card">
+<h3>Expense Request Register</h3>
+<div class="toolbar no-print">
+<input id="search" placeholder="Search request, employee, branch..." oninput="render()">
+<select id="statusFilter" onchange="render()">
+<option value="">All Statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option><option>Paid</option>
+</select>
+<select id="categoryFilter" onchange="render()">
+<option value="">All Categories</option><option>Travel</option><option>Food & Refreshments</option><option>Office Supplies</option><option>Transport</option><option>Repairs & Maintenance</option><option>Marketing</option><option>Accommodation</option><option>Internet & Phone</option><option>Professional Fees</option><option>Other</option>
+</select>
+<button class="success" onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print Report</button>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th><th>Request No.</th><th>Employee</th><th>Department</th><th>Category</th><th>Expense Date</th><th>Amount</th><th>Approver</th><th>Status</th><th>Bill Ref.</th><th class="no-print">Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+
+<footer>OpenBooks Expense Approval Workflow • Browser-based accounting utility</footer>
+</div>
+
+<script>
+const STORAGE_KEY="openbooks_expense_approval";
+let records=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+
+function money(n){
+return "₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function escapeHTML(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function saveData(){
+localStorage.setItem(STORAGE_KEY,JSON.stringify(records));
+}
+function render(){
+const search=document.getElementById("search").value.toLowerCase();
+const statusFilter=document.getElementById("statusFilter").value;
+const categoryFilter=document.getElementById("categoryFilter").value;
+
+const filtered=records.filter(r=>
+[r.requestNo,r.employee,r.department,r.category,r.approver,r.billRef].join(" ").toLowerCase().includes(search)&&
+(!statusFilter||r.status===statusFilter)&&
+(!categoryFilter||r.category===categoryFilter)
+);
+
+document.getElementById("tableBody").innerHTML=filtered.map(r=>{
+const cls=r.status.toLowerCase();
+return `<tr>
+<td>${escapeHTML(r.date)}</td>
+<td>${escapeHTML(r.requestNo)}</td>
+<td>${escapeHTML(r.employee)}</td>
+<td>${escapeHTML(r.department)}</td>
+<td>${escapeHTML(r.category)}</td>
+<td>${escapeHTML(r.expenseDate)}</td>
+<td>${money(r.amount)}</td>
+<td>${escapeHTML(r.approver)}</td>
+<td><span class="badge ${cls}">${escapeHTML(r.status)}</span></td>
+<td>${escapeHTML(r.billRef)}</td>
+<td class="no-print">
+<button class="secondary" onclick="editRecord('${r.id}')">Edit</button>
+<button class="danger" onclick="deleteRecord('${r.id}')">Delete</button>
+</td>
+</tr>`;
+}).join("");
+
+if(!filtered.length){
+document.getElementById("tableBody").innerHTML='<tr><td colspan="11" class="muted">No expense requests found.</td></tr>';
+}
+
+const sum=status=>records.filter(r=>r.status===status).reduce((s,r)=>s+Number(r.amount),0);
+
+document.getElementById("totalRequests").textContent=records.length;
+document.getElementById("pendingTotal").textContent=money(sum("Pending"));
+document.getElementById("approvedTotal").textContent=money(sum("Approved"));
+document.getElementById("paidTotal").textContent=money(sum("Paid"));
+}
+document.getElementById("expenseForm").addEventListener("submit",e=>{
+e.preventDefault();
+
+const id=document.getElementById("recordId").value||crypto.randomUUID();
+const r={
+id,
+date:document.getElementById("date").value,
+requestNo:document.getElementById("requestNo").value.trim(),
+employee:document.getElementById("employee").value.trim(),
+department:document.getElementById("department").value.trim(),
+category:document.getElementById("category").value,
+amount:Number(document.getElementById("amount").value),
+expenseDate:document.getElementById("expenseDate").value,
+approver:document.getElementById("approver").value.trim(),
+status:document.getElementById("status").value,
+paymentMethod:document.getElementById("paymentMethod").value,
+billRef:document.getElementById("billRef").value.trim(),
+approvalDate:document.getElementById("approvalDate").value,
+purpose:document.getElementById("purpose").value.trim(),
+comments:document.getElementById("comments").value.trim()
+};
+
+const index=records.findIndex(x=>x.id===id);
+if(index>=0)records[index]=r;
+else records.push(r);
+
+saveData();
+resetForm();
+render();
+});
+function editRecord(id){
+const r=records.find(x=>x.id===id);
+if(!r)return;
+Object.keys(r).forEach(k=>{
+const el=document.getElementById(k);
+if(el)el.value=r[k];
+});
+document.getElementById("formTitle").textContent="Edit Expense Request";
+document.getElementById("saveBtn").textContent="Update Expense";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+function deleteRecord(id){
+if(!confirm("Delete this expense request?"))return;
+records=records.filter(r=>r.id!==id);
+saveData();
+render();
+}
+function resetForm(){
+document.getElementById("expenseForm").reset();
+document.getElementById("recordId").value="";
+const today=new Date().toISOString().slice(0,10);
+document.getElementById("date").value=today;
+document.getElementById("expenseDate").value=today;
+document.getElementById("formTitle").textContent="Submit Expense Request";
+document.getElementById("saveBtn").textContent="Save Expense Request";
+}
+function exportCSV(){
+const headers=["Request Date","Request No","Employee","Department","Category","Amount","Expense Date","Approver","Status","Payment Method","Bill Reference","Approval Date","Purpose","Comments"];
+const rows=records.map(r=>[r.date,r.requestNo,r.employee,r.department,r.category,r.amount,r.expenseDate,r.approver,r.status,r.paymentMethod,r.billRef,r.approvalDate,r.purpose,r.comments]);
+const csv=[headers,...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;a.download="openbooks-expense-approval.csv";a.click();
+URL.revokeObjectURL(url);
+}
+resetForm();
+render();
+</script>
+</body>
+</html>
