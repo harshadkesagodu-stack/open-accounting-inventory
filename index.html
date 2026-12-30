@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Accounting Dashboard</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    color: #202938;
+}
+
+header {
+    background: #142b4a;
+    color: white;
+    padding: 24px 7%;
+}
+
+header h1 { margin: 0; }
+header p { color: #b9cce4; }
+
+.container {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.card, .panel {
+    background: white;
+    padding: 24px;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px #00000008;
+}
+
+.card p { color: #697586; }
+.card h2 { color: #157347; }
+
+.panel { margin-bottom: 25px; }
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0 18px;
+    border: 1px solid #d4dce5;
+    border-radius: 7px;
+    background: white;
+}
+
+label { font-weight: bold; }
+
+button {
+    padding: 12px 18px;
+    background: #176b45;
+    color: white;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+button:hover { background: #105535; }
+
+.delete {
+    background: #c0392b;
+    padding: 7px 10px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+th, td {
+    text-align: left;
+    padding: 14px;
+    border-bottom: 1px solid #e8edf2;
+}
+
+th { background: #f4f7fa; }
+
+.table-wrap { overflow-x: auto; }
+
+footer {
+    text-align: center;
+    padding: 30px;
+    color: #7a8696;
+}
+
+@media(max-width:600px) {
+    header { padding: 20px; }
+    .container { padding: 0 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>OpenBooks</h1>
+    <p>Accounting & Expense Management System</p>
+</header>
+
+<main class="container">
+
+<section class="cards">
+    <div class="card">
+        <p>Total Expenses</p>
+        <h2 id="total">₹0.00</h2>
+    </div>
+
+    <div class="card">
+        <p>Expense Records</p>
+        <h2 id="count">0</h2>
+    </div>
+
+    <div class="card">
+        <p>This Month</p>
+        <h2 id="monthly">₹0.00</h2>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Add New Expense</h2>
+
+    <form id="expenseForm">
+
+        <label>Date</label>
+        <input type="date" id="date" required>
+
+        <label>Branch</label>
+        <select id="branch">
+            <option>Main Branch</option>
+            <option>Branch 2</option>
+            <option>Branch 3</option>
+        </select>
+
+        <label>Category</label>
+        <select id="category">
+            <option>Rent</option>
+            <option>Electricity</option>
+            <option>Salary</option>
+            <option>Purchase</option>
+            <option>Transportation</option>
+            <option>Maintenance</option>
+            <option>Marketing</option>
+            <option>Other</option>
+        </select>
+
+        <label>Description</label>
+        <input type="text" id="description"
+               placeholder="Enter expense details" required>
+
+        <label>Vendor</label>
+        <input type="text" id="vendor"
+               placeholder="Vendor or supplier name">
+
+        <label>Payment Method</label>
+        <select id="payment">
+            <option>Cash</option>
+            <option>Bank Transfer</option>
+            <option>UPI</option>
+            <option>Card</option>
+        </select>
+
+        <label>Amount (₹)</label>
+        <input type="number" id="amount"
+               min="0.01" step="0.01"
+               placeholder="Enter amount" required>
+
+        <button type="submit">+ Add Expense</button>
+
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Expense History</h2>
+
+    <label>Filter by Branch</label>
+    <select id="filter">
+        <option value="All">All Branches</option>
+        <option>Main Branch</option>
+        <option>Branch 2</option>
+        <option>Branch 3</option>
+    </select>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Branch</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Vendor</th>
+                    <th>Payment</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="records"></tbody>
+        </table>
+    </div>
+</section>
+
+</main>
+
+<footer>
+    OpenBooks Accounting | Open Source MIT License
+</footer>
+
+<script>
+let expenses = JSON.parse(
+    localStorage.getItem("openbooks_expenses") || "[]"
+);
+
+const $ = id => document.getElementById(id);
+
+$("date").value = new Date().toISOString().slice(0,10);
+
+function money(value) {
+    return "₹" + Number(value).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function save() {
+    localStorage.setItem(
+        "openbooks_expenses",
+        JSON.stringify(expenses)
+    );
+}
+
+function render() {
+    const filter = $("filter").value;
+
+    const visible = expenses.filter(e =>
+        filter === "All" || e.branch === filter
+    );
+
+    $("total").textContent = money(
+        visible.reduce((s,e) => s + e.amount, 0)
+    );
+
+    $("count").textContent = visible.length;
+
+    const month = new Date().toISOString().slice(0,7);
+
+    $("monthly").textContent = money(
+        visible.filter(e => e.date.startsWith(month))
+            .reduce((s,e) => s + e.amount, 0)
+    );
+
+    $("records").innerHTML = "";
+
+    visible.slice().reverse().forEach(e => {
+        const row = document.createElement("tr");
+
+        [
+            e.date, e.branch, e.category,
+            e.description, e.vendor, e.payment,
+            money(e.amount)
+        ].forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        const cell = document.createElement("td");
+        const btn = document.createElement("button");
+
+        btn.textContent = "Delete";
+        btn.className = "delete";
+
+        btn.onclick = () => {
+            if(confirm("Delete this expense record?")) {
+                expenses = expenses.filter(x => x.id !== e.id);
+                save();
+                render();
+            }
+        };
+
+        cell.appendChild(btn);
+        row.appendChild(cell);
+        $("records").appendChild(row);
+    });
+}
+
+$("expenseForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    expenses.push({
+        id: Date.now(),
+        date: $("date").value,
+        branch: $("branch").value,
+        category: $("category").value,
+        description: $("description").value,
+        vendor: $("vendor").value,
+        payment: $("payment").value,
+        amount: Number($("amount").value)
+    });
+
+    save();
+    render();
+    this.reset();
+    $("date").value = new Date().toISOString().slice(0,10);
+});
+
+$("filter").addEventListener("change", render);
+
+render();
+</script>
+
+</body>
+</html>
