@@ -1,0 +1,461 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenBooks | Employee Loan Tracker</title>
+<style>
+:root{--primary:#2563eb;--dark:#172554;--bg:#f1f5f9;--text:#1e293b;--muted:#64748b;--border:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+header{background:var(--dark);color:white;padding:22px}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#cbd5e1}
+.container{max-width:1200px;margin:25px auto;padding:0 15px}
+.panel{background:white;border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+label{display:block;font-size:12px;font-weight:bold;color:var(--muted);margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;background:white}
+textarea{min-height:75px}
+button{border:0;border-radius:7px;padding:11px 15px;background:var(--primary);color:white;font-weight:bold;cursor:pointer}
+.secondary{background:#475569}
+.danger{background:#dc2626}
+.light{background:#e2e8f0;color:#1e293b}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin-bottom:20px}
+.metric{background:white;border:1px solid var(--border);padding:18px;border-radius:10px}
+.metric small{color:var(--muted)}
+.metric h2{font-size:26px;margin:10px 0 0;color:var(--primary)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1000px}
+th,td{padding:12px;border-bottom:1px solid var(--border);font-size:13px;text-align:left}
+th{background:#f8fafc;color:#475569}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.Active{background:#dcfce7;color:#166534}
+.Closed{background:#e2e8f0;color:#475569}
+.note{font-size:12px;color:var(--muted)}
+@media(max-width:600px){header h1{font-size:21px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>OpenBooks</h1>
+<p>Employee Loan & Salary Advance Tracker</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="metric"><small>Total Loans Issued</small><h2 id="mIssued">₹0</h2></div>
+<div class="metric"><small>Total Recovered</small><h2 id="mRecovered">₹0</h2></div>
+<div class="metric"><small>Outstanding Balance</small><h2 id="mOutstanding">₹0</h2></div>
+<div class="metric"><small>Active Loans</small><h2 id="mActive">0</h2></div>
+</div>
+
+<div class="panel">
+<h2>Employee Loan / Advance Registration</h2>
+
+<div class="grid">
+<div><label>Loan Reference *</label><input id="ref" placeholder="LN-001"></div>
+<div><label>Employee ID *</label><input id="empId" placeholder="EMP001"></div>
+<div><label>Employee Name *</label><input id="empName" placeholder="Employee name"></div>
+<div><label>Department</label><input id="department" placeholder="Accounts"></div>
+<div><label>Loan Type</label>
+<select id="type"><option>Salary Advance</option><option>Employee Loan</option><option>Emergency Loan</option><option>Travel Advance</option><option>Other</option></select></div>
+<div><label>Issue Date *</label><input id="issueDate" type="date"></div>
+<div><label>Loan Amount *</label><input id="amount" type="number" min="0" step="0.01"></div>
+<div><label>Interest Rate (%)</label><input id="interest" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Repayment Installments</label><input id="installments" type="number" min="1" value="1"></div>
+<div><label>Monthly Installment</label><input id="monthly" type="number" min="0" step="0.01"></div>
+<div><label>First Recovery Month</label><input id="startMonth" type="month"></div>
+<div><label>Loan Status</label><select id="status"><option>Active</option><option>Closed</option></select></div>
+<div><label>Approved By</label><input id="approvedBy" placeholder="Manager / HR"></div>
+<div><label>Payment Mode</label><select id="paymentMode"><option>Bank Transfer</option><option>Cash</option><option>UPI</option><option>Cheque</option><option>Other</option></select></div>
+</div>
+
+<div style="margin-top:15px"><label>Remarks</label><textarea id="remarks" placeholder="Loan purpose or notes"></textarea></div>
+
+<div class="actions">
+<button onclick="saveLoan()">Save Loan</button>
+<button class="light" onclick="clearForm()">Clear Form</button>
+</div>
+</div>
+
+<div class="panel">
+<h2>Loan Repayment / Recovery Entry</h2>
+<div class="grid">
+<div><label>Loan Reference</label><select id="repayRef"><option value="">Select Loan</option></select></div>
+<div><label>Employee ID</label><input id="repayEmpId" readonly></div>
+<div><label>Employee Name</label><input id="repayEmpName" readonly></div>
+<div><label>Recovery Date</label><input id="repayDate" type="date"></div>
+<div><label>Recovery Month</label><input id="repayMonth" type="month"></div>
+<div><label>Recovery Amount *</label><input id="repayAmount" type="number" min="0.01" step="0.01"></div>
+<div><label>Recovery Mode</label><select id="repayMode"><option>Payroll Deduction</option><option>Bank Transfer</option><option>Cash</option><option>UPI</option><option>Other</option></select></div>
+<div><label>Transaction Reference</label><input id="transaction" placeholder="UTR / Receipt No."></div>
+</div>
+<div style="margin-top:15px"><label>Remarks</label><input id="repayRemarks" placeholder="Recovery note"></div>
+<div class="actions"><button onclick="saveRepayment()">Record Recovery</button></div>
+</div>
+
+<div class="panel">
+<h2>Loan Register</h2>
+<div class="grid">
+<div><label>Search Employee / Reference</label><input id="search" oninput="render()" placeholder="Search..."></div>
+<div><label>Filter Status</label><select id="filterStatus" onchange="render()"><option value="">All</option><option>Active</option><option>Closed</option></select></div>
+</div>
+<div class="table-wrap" style="margin-top:15px">
+<table>
+<thead><tr><th>Reference</th><th>Employee ID</th><th>Name</th><th>Loan Type</th><th>Issue Date</th><th>Amount</th><th>Recovered</th><th>Outstanding</th><th>Installment</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="loanTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<h2>Repayment History</h2>
+<div class="grid">
+<div><label>Search</label><input id="repaySearch" oninput="renderRepayments()" placeholder="Employee or loan reference"></div>
+<div><label>Recovery Month</label><input id="filterMonth" type="month" oninput="renderRepayments()"></div>
+</div>
+<div class="table-wrap" style="margin-top:15px">
+<table>
+<thead><tr><th>Date</th><th>Month</th><th>Loan Reference</th><th>Employee</th><th>Amount</th><th>Mode</th><th>Transaction Ref</th><th>Remarks</th><th>Action</th></tr></thead>
+<tbody id="repayTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<h2>Data Management</h2>
+<p class="note">Data is stored in your current browser. Export backups regularly. Loan recovery records are retained for audit history.</p>
+<div class="actions">
+<button onclick="exportCSV('loans')">Export Loans CSV</button>
+<button onclick="exportCSV('repayments')">Export Recovery CSV</button>
+<button class="secondary" onclick="backup()">Download JSON Backup</button>
+<button class="light" onclick="document.getElementById('restoreFile').click()">Restore Backup</button>
+<input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreBackup(event)">
+<button class="danger" onclick="clearAll()">Delete All Records</button>
+</div>
+</div>
+
+</div>
+
+<script>
+const LOAN_KEY="openbooks_employee_loans";
+const REPAY_KEY="openbooks_employee_loan_repayments";
+
+let loans=JSON.parse(localStorage.getItem(LOAN_KEY)||"[]");
+let repayments=JSON.parse(localStorage.getItem(REPAY_KEY)||"[]");
+let editId=null;
+
+const today=new Date().toISOString().slice(0,10);
+document.getElementById("issueDate").value=today;
+document.getElementById("repayDate").value=today;
+document.getElementById("repayMonth").value=today.slice(0,7);
+document.getElementById("startMonth").value=today.slice(0,7);
+
+function esc(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function money(v){
+return "₹"+(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function uid(){
+return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+
+function save(){
+localStorage.setItem(LOAN_KEY,JSON.stringify(loans));
+localStorage.setItem(REPAY_KEY,JSON.stringify(repayments));
+}
+
+function recovered(id){
+return repayments.filter(r=>r.loanId===id).reduce((s,r)=>s+Number(r.amount||0),0);
+}
+
+function outstanding(loan){
+return Math.max(0,Number(loan.amount||0)-recovered(loan.id));
+}
+
+function saveLoan(){
+const ref=document.getElementById("ref").value.trim();
+const empId=document.getElementById("empId").value.trim();
+const empName=document.getElementById("empName").value.trim();
+const amount=Number(document.getElementById("amount").value);
+const issueDate=document.getElementById("issueDate").value;
+
+if(!ref||!empId||!empName||!amount||!issueDate){
+alert("Reference, employee ID, name, issue date and loan amount are required.");
+return;
+}
+
+if(loans.some(l=>l.ref.toLowerCase()===ref.toLowerCase()&&l.id!==editId)){
+alert("Loan reference already exists.");
+return;
+}
+
+const loan={
+id:editId||uid(),
+ref,empId,empName,
+department:document.getElementById("department").value,
+type:document.getElementById("type").value,
+issueDate,amount,
+interest:Number(document.getElementById("interest").value)||0,
+installments:Number(document.getElementById("installments").value)||1,
+monthly:Number(document.getElementById("monthly").value)||0,
+startMonth:document.getElementById("startMonth").value,
+status:document.getElementById("status").value,
+approvedBy:document.getElementById("approvedBy").value,
+paymentMode:document.getElementById("paymentMode").value,
+remarks:document.getElementById("remarks").value
+};
+
+const index=loans.findIndex(l=>l.id===loan.id);
+if(index>=0)loans[index]=loan;
+else loans.push(loan);
+
+editId=null;
+save();
+clearForm();
+render();
+alert("Loan saved successfully.");
+}
+
+function editLoan(id){
+const l=loans.find(l=>l.id===id);
+if(!l)return;
+editId=id;
+
+const fields={
+ref:l.ref,empId:l.empId,empName:l.empName,department:l.department,type:l.type,
+issueDate:l.issueDate,amount:l.amount,interest:l.interest,installments:l.installments,
+monthly:l.monthly,startMonth:l.startMonth,status:l.status,approvedBy:l.approvedBy,
+paymentMode:l.paymentMode,remarks:l.remarks
+};
+
+Object.keys(fields).forEach(k=>document.getElementById(k).value=fields[k]??"");
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function clearForm(){
+["ref","empId","empName","department","amount","interest","monthly","approvedBy","remarks"].forEach(k=>document.getElementById(k).value="");
+document.getElementById("issueDate").value=today;
+document.getElementById("installments").value=1;
+document.getElementById("startMonth").value=today.slice(0,7);
+document.getElementById("type").value="Salary Advance";
+document.getElementById("status").value="Active";
+document.getElementById("paymentMode").value="Bank Transfer";
+editId=null;
+}
+
+function deleteLoan(id){
+const loan=loans.find(l=>l.id===id);
+if(!loan)return;
+
+if(repayments.some(r=>r.loanId===id)){
+alert("This loan has repayment history. Close it instead of deleting to preserve audit records.");
+return;
+}
+if(!confirm("Delete this loan?"))return;
+
+loans=loans.filter(l=>l.id!==id);
+save();
+render();
+}
+
+function closeLoan(id){
+const loan=loans.find(l=>l.id===id);
+if(!loan)return;
+if(outstanding(loan)>0){
+if(!confirm("There is still an outstanding balance. Mark this loan Closed anyway?"))return;
+}
+loan.status="Closed";
+save();
+render();
+}
+
+function saveRepayment(){
+const loanId=document.getElementById("repayRef").value;
+const amount=Number(document.getElementById("repayAmount").value);
+const date=document.getElementById("repayDate").value;
+const loan=loans.find(l=>l.id===loanId);
+
+if(!loan||!amount||amount<=0||!date){
+alert("Select a loan, enter a valid recovery amount and date.");
+return;
+}
+
+if(amount>outstanding(loan)){
+alert("Recovery amount exceeds the outstanding balance of "+money(outstanding(loan)));
+return;
+}
+
+const repayment={
+id:uid(),
+loanId,
+ref:loan.ref,
+empId:loan.empId,
+empName:loan.empName,
+date,
+month:document.getElementById("repayMonth").value||date.slice(0,7),
+amount,
+mode:document.getElementById("repayMode").value,
+transaction:document.getElementById("transaction").value,
+remarks:document.getElementById("repayRemarks").value
+};
+
+repayments.push(repayment);
+
+if(outstanding(loan)-amount<0.01){
+loan.status="Closed";
+}
+
+save();
+render();
+document.getElementById("repayAmount").value="";
+document.getElementById("transaction").value="";
+document.getElementById("repayRemarks").value="";
+alert("Recovery recorded successfully.");
+}
+
+function updateRepaymentFields(){
+const loan=loans.find(l=>l.id===document.getElementById("repayRef").value);
+document.getElementById("repayEmpId").value=loan?loan.empId:"";
+document.getElementById("repayEmpName").value=loan?loan.empName:"";
+}
+
+function render(){
+const search=document.getElementById("search").value.toLowerCase();
+const status=document.getElementById("filterStatus").value;
+
+const rows=loans.filter(l=>
+(!search||(l.ref+" "+l.empId+" "+l.empName).toLowerCase().includes(search))&&
+(!status||l.status===status)
+);
+
+document.getElementById("loanTable").innerHTML=rows.map(l=>`
+<tr>
+<td>${esc(l.ref)}</td><td>${esc(l.empId)}</td><td>${esc(l.empName)}</td>
+<td>${esc(l.type)}</td><td>${esc(l.issueDate)}</td><td>${money(l.amount)}</td>
+<td>${money(recovered(l.id))}</td><td>${money(outstanding(l))}</td>
+<td>${money(l.monthly)}</td><td><span class="badge ${esc(l.status)}">${esc(l.status)}</span></td>
+<td>
+<button class="light" onclick="editLoan('${l.id}')">Edit</button>
+<button class="secondary" onclick="closeLoan('${l.id}')">Close</button>
+<button class="danger" onclick="deleteLoan('${l.id}')">Delete</button>
+</td>
+</tr>`).join("")||'<tr><td colspan="11">No loans found.</td></tr>';
+
+const select=document.getElementById("repayRef");
+const old=select.value;
+select.innerHTML='<option value="">Select Loan</option>';
+loans.filter(l=>l.status==="Active"&&outstanding(l)>0).forEach(l=>{
+const option=document.createElement("option");
+option.value=l.id;
+option.textContent=l.ref+" - "+l.empName+" ("+money(outstanding(l))+")";
+select.appendChild(option);
+});
+select.value=old;
+updateRepaymentFields();
+
+const total=loans.reduce((s,l)=>s+Number(l.amount||0),0);
+const totalRecovered=repayments.reduce((s,r)=>s+Number(r.amount||0),0);
+const totalOutstanding=loans.reduce((s,l)=>s+outstanding(l),0);
+
+document.getElementById("mIssued").textContent=money(total);
+document.getElementById("mRecovered").textContent=money(totalRecovered);
+document.getElementById("mOutstanding").textContent=money(totalOutstanding);
+document.getElementById("mActive").textContent=loans.filter(l=>l.status==="Active").length;
+
+renderRepayments();
+}
+
+function renderRepayments(){
+const search=document.getElementById("repaySearch").value.toLowerCase();
+const month=document.getElementById("filterMonth").value;
+
+const rows=repayments.filter(r=>
+(!search||(r.ref+" "+r.empId+" "+r.empName).toLowerCase().includes(search))&&
+(!month||r.month===month)
+).sort((a,b)=>b.date.localeCompare(a.date));
+
+document.getElementById("repayTable").innerHTML=rows.map(r=>`
+<tr>
+<td>${esc(r.date)}</td><td>${esc(r.month)}</td><td>${esc(r.ref)}</td>
+<td>${esc(r.empName)} (${esc(r.empId)})</td><td>${money(r.amount)}</td>
+<td>${esc(r.mode)}</td><td>${esc(r.transaction)}</td><td>${esc(r.remarks)}</td>
+<td><button class="danger" onclick="deleteRepayment('${r.id}')">Delete</button></td>
+</tr>`).join("")||'<tr><td colspan="9">No recovery records found.</td></tr>';
+}
+
+function deleteRepayment(id){
+if(!confirm("Delete this recovery record? Loan balance will be recalculated."))return;
+repayments=repayments.filter(r=>r.id!==id);
+loans.forEach(l=>{
+if(l.status==="Closed"&&outstanding(l)>0)l.status="Active";
+});
+save();
+render();
+}
+
+function exportCSV(type){
+const data=type==="loans"?loans:repayments;
+if(!data.length){alert("No records to export.");return;}
+const keys=Object.keys(data[0]);
+const csv=[keys.join(","),...data.map(r=>keys.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
+download("openbooks-"+type+".csv","\uFEFF"+csv,"text/csv;charset=utf-8");
+}
+
+function backup(){
+download("openbooks-loan-backup.json",JSON.stringify({loans,repayments},null,2),"application/json");
+}
+
+function download(filename,data,type){
+const blob=new Blob([data],{type});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download=filename;
+a.click();
+URL.revokeObjectURL(url);
+}
+
+function restoreBackup(event){
+const file=event.target.files[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=function(){
+try{
+const data=JSON.parse(reader.result);
+if(!Array.isArray(data.loans)||!Array.isArray(data.repayments))throw new Error();
+if(!confirm("Replace all current loan records with this backup?"))return;
+loans=data.loans;
+repayments=data.repayments;
+save();
+render();
+alert("Backup restored.");
+}catch(e){alert("Invalid backup file.");}
+};
+reader.readAsText(file);
+event.target.value="";
+}
+
+function clearAll(){
+if(!confirm("Delete all loans and recovery history permanently?"))return;
+loans=[];
+repayments=[];
+save();
+render();
+}
+
+document.getElementById("repayRef").addEventListener("change",updateRepaymentFields);
+render();
+</script>
+
+</body>
+</html>
