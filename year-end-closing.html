@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenBooks | Year End Closing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f6fb;color:#172033}
+header{background:#111827;color:white;padding:25px}
+header h1{margin:0}
+header p{color:#cbd5e1}
+main{max-width:1150px;margin:auto;padding:22px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:white;padding:18px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:18px}
+.metric small{color:#64748b}
+.metric h2{margin:12px 0;font-size:28px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #dbe2ec;border-radius:7px;margin:5px 0 12px}
+label{font-size:13px;color:#64748b}
+button{background:#4f46e5;color:white;border:0;border-radius:7px;padding:10px 14px;cursor:pointer;margin:3px}
+.secondary{background:#e5e7eb;color:#172033}
+.red{background:#dc2626}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #e5eaf2;font-size:13px}
+th{background:#f8fafc}
+.tablewrap{overflow-x:auto}
+.status{padding:5px 8px;border-radius:15px;font-size:11px;background:#e0e7ff;color:#3730a3}
+.done{background:#dcfce7;color:#166534}
+.pending{background:#fef3c7;color:#92400e}
+.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.progress{height:12px;background:#e5e7eb;border-radius:10px;overflow:hidden}
+.progress div{height:100%;background:#4f46e5;width:0}
+.notice{font-size:12px;color:#64748b}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}}
+@media print{button,.actions{display:none}body{background:white}}
+</style>
+</head>
+<body>
+<header>
+<h1>📊 OpenBooks — Year-End Closing</h1>
+<p>Accounting Period Finalization & Financial Closing Checklist</p>
+</header>
+
+<main>
+<div class="grid">
+<div class="card metric"><small>Closing Tasks</small><h2 id="total">0</h2></div>
+<div class="card metric"><small>Completed</small><h2 id="completed">0</h2></div>
+<div class="card metric"><small>Pending</small><h2 id="pending">0</h2></div>
+<div class="card metric"><small>Completion</small><h2 id="percent">0%</h2></div>
+</div>
+
+<div class="card">
+<h3>Closing Progress</h3>
+<div class="progress"><div id="bar"></div></div>
+<p id="progressText">0% completed</p>
+</div>
+
+<div class="card">
+<h3>Accounting Period</h3>
+<div class="formgrid">
+<div><label>Company Name</label><input id="company" placeholder="Company name"></div>
+<div><label>Financial Year</label><select id="year">
+<option>2026-27</option><option>2025-26</option>
+<option>2027-28</option><option>2028-29</option>
+</select></div>
+<div><label>Closing Date</label><input id="closingDate" type="date"></div>
+</div>
+<button onclick="saveSettings()">Save Period</button>
+</div>
+
+<div class="card">
+<h3>Year-End Closing Checklist</h3>
+<div class="formgrid">
+<div><label>Task Category</label>
+<select id="category">
+<option>Bank & Cash</option>
+<option>Sales & Receivables</option>
+<option>Purchases & Payables</option>
+<option>Inventory</option>
+<option>Payroll</option>
+<option>Fixed Assets</option>
+<option>Tax & Compliance</option>
+<option>General Ledger</option>
+<option>Financial Statements</option>
+<option>Final Approval</option>
+</select></div>
+<div><label>Task Name</label><input id="task" placeholder="Bank reconciliation completed"></div>
+<div><label>Assigned To</label><input id="owner" placeholder="Accountant / Manager"></div>
+<div><label>Due Date</label><input id="dueDate" type="date"></div>
+<div><label>Priority</label>
+<select id="priority"><option>High</option><option>Medium</option><option>Low</option></select></div>
+<div><label>Status</label>
+<select id="taskStatus"><option>Pending</option><option>In Progress</option><option>Completed</option><option>Blocked</option></select></div>
+<div style="grid-column:span 3"><label>Notes</label><textarea id="notes" rows="2"></textarea></div>
+</div>
+<button onclick="addTask()">Add Closing Task</button>
+<button class="secondary" onclick="loadDefaults()">Load Standard Checklist</button>
+</div>
+
+<div class="card">
+<h3>Closing Tasks</h3>
+<input id="search" placeholder="Search tasks..." oninput="render()">
+<select id="filter" onchange="render()">
+<option value="">All Statuses</option>
+<option>Pending</option><option>In Progress</option>
+<option>Completed</option><option>Blocked</option>
+</select>
+<div class="tablewrap">
+<table>
+<thead><tr>
+<th>Category</th><th>Task</th><th>Owner</th><th>Due Date</th>
+<th>Priority</th><th>Status</th><th>Notes</th><th>Action</th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<button onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="backup()">Backup JSON</button>
+<button class="secondary" onclick="document.getElementById('restore').click()">Restore Backup</button>
+<button class="secondary" onclick="window.print()">Print Checklist</button>
+<input type="file" id="restore" hidden accept=".json" onchange="restoreData(event)">
+</div>
+
+<div class="card">
+<h3>Final Closing Sign-Off</h3>
+<label>Prepared By</label><input id="preparedBy">
+<label>Reviewed By</label><input id="reviewedBy">
+<label>Approved By</label><input id="approvedBy">
+<label>Closing Status</label>
+<select id="finalStatus">
+<option>Not Ready</option><option>Under Review</option><option>Ready for Approval</option><option>Closed</option>
+</select>
+<label>Final Notes</label><textarea id="finalNotes"></textarea>
+<button onclick="saveSignoff()">Save Sign-Off</button>
+<button class="secondary" onclick="showSignoff()">View Saved Sign-Off</button>
+<p id="signoffView" class="notice"></p>
+</div>
+
+<p class="notice">This checklist supports closing activities but does not automatically post journal entries, lock accounting periods, or generate audited financial statements.</p>
+</main>
+
+<script>
+const KEY="openbooks_year_end_closing";
+const SETTINGS="openbooks_year_end_settings";
+const SIGNOFF="openbooks_year_end_signoff";
+let tasks=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+function persist(){
+ localStorage.setItem(KEY,JSON.stringify(tasks));
+ render();
+}
+function addTask(){
+ if(!task.value.trim()){alert("Enter task name");return}
+ tasks.unshift({
+ id:Date.now().toString(),
+ category:category.value,
+ task:task.value.trim(),
+ owner:owner.value.trim(),
+ dueDate:dueDate.value,
+ priority:priority.value,
+ status:taskStatus.value,
+ notes:notes.value.trim()
+ });
+ persist();
+ task.value="";owner.value="";dueDate.value="";notes.value="";
+}
+function render(){
+ const q=search.value.toLowerCase();
+ const f=filter.value;
+ let list=tasks.filter(t=>(t.task+" "+t.category+" "+t.owner).toLowerCase().includes(q)&&(!f||t.status===f));
+ rows.innerHTML=list.map(t=>`
+ <tr>
+ <td>${esc(t.category)}</td><td>${esc(t.task)}</td>
+ <td>${esc(t.owner)}</td><td>${esc(t.dueDate)}</td>
+ <td>${esc(t.priority)}</td>
+ <td><span class="status ${t.status==="Completed"?"done":"pending"}">${esc(t.status)}</span></td>
+ <td>${esc(t.notes)}</td>
+ <td>
+ <button onclick="changeStatus('${t.id}')">Update</button>
+ <button class="red" onclick="removeTask('${t.id}')">Delete</button>
+ </td></tr>`).join("");
+ if(!list.length)rows.innerHTML="<tr><td colspan='8'>No tasks found</td></tr>";
+ const done=tasks.filter(t=>t.status==="Completed").length;
+ const p=tasks.length?Math.round(done/tasks.length*100):0;
+ total.textContent=tasks.length;
+ completed.textContent=done;
+ pending.textContent=tasks.length-done;
+ percent.textContent=p+"%";
+ bar.style.width=p+"%";
+ progressText.textContent=p+"% completed";
+}
+function changeStatus(id){
+ const t=tasks.find(t=>t.id===id);
+ if(!t)return;
+ const options=["Pending","In Progress","Completed","Blocked"];
+ const next=prompt("Enter status: Pending, In Progress, Completed, Blocked",t.status);
+ if(options.includes(next)){t.status=next;persist();}
+}
+function removeTask(id){
+ if(confirm("Delete this task?")){tasks=tasks.filter(t=>t.id!==id);persist();}
+}
+function loadDefaults(){
+ if(tasks.length&&!confirm("Add standard tasks to existing checklist?"))return;
+ const defaults=[
+ ["Bank & Cash","Reconcile all bank accounts"],
+ ["Bank & Cash","Reconcile petty cash and cashbook"],
+ ["Sales & Receivables","Review customer balances and overdue invoices"],
+ ["Sales & Receivables","Verify sales invoices and credit notes"],
+ ["Purchases & Payables","Reconcile supplier statements"],
+ ["Purchases & Payables","Review outstanding vendor payments"],
+ ["Inventory","Complete physical stock count"],
+ ["Inventory","Review stock valuation and obsolete stock"],
+ ["Payroll","Reconcile payroll, deductions and statutory liabilities"],
+ ["Fixed Assets","Verify asset register and depreciation"],
+ ["Tax & Compliance","Review GST returns and tax liabilities"],
+ ["General Ledger","Post accruals and prepaid expense adjustments"],
+ ["General Ledger","Review suspense and control accounts"],
+ ["General Ledger","Reconcile trial balance and ledgers"],
+ ["Financial Statements","Prepare Profit & Loss Statement"],
+ ["Financial Statements","Prepare Balance Sheet"],
+ ["Financial Statements","Prepare Cash Flow Statement"],
+ ["Final Approval","Management review and financial approval"],
+ ["Final Approval","Archive year-end supporting documents"]
+ ];
+ defaults.forEach((d,i)=>tasks.push({
+ id:(Date.now()+i).toString(),category:d[0],task:d[1],
+ owner:"",dueDate:"",priority:"High",status:"Pending",notes:""
+ }));
+ persist();
+}
+function saveSettings(){
+ localStorage.setItem(SETTINGS,JSON.stringify({
+ company:company.value,year:year.value,closingDate:closingDate.value
+ }));
+ alert("Period details saved");
+}
+function saveSignoff(){
+ localStorage.setItem(SIGNOFF,JSON.stringify({
+ preparedBy:preparedBy.value,reviewedBy:reviewedBy.value,
+ approvedBy:approvedBy.value,finalStatus:finalStatus.value,
+ finalNotes:finalNotes.value
+ }));
+ alert("Sign-off saved");
+ showSignoff();
+}
+function showSignoff(){
+ const s=JSON.parse(localStorage.getItem(SIGNOFF)||"{}");
+ signoffView.textContent=`Prepared: ${s.preparedBy||"-"} | Reviewed: ${s.reviewedBy||"-"} | Approved: ${s.approvedBy||"-"} | Status: ${s.finalStatus||"Not saved"}`;
+}
+function exportCSV(){
+ const header=["Category","Task","Owner","Due Date","Priority","Status","Notes"];
+ const data=[header,...tasks.map(t=>[t.category,t.task,t.owner,t.dueDate,t.priority,t.status,t.notes])];
+ const csv=data.map(r=>r.map(v=>'"'+String(v||"").replace(/"/g,'""')+'"').join(",")).join("\n");
+ download("year-end-closing.csv",csv,"text/csv");
+}
+function backup(){
+ download("openbooks-year-end-backup.json",JSON.stringify({tasks,settings:JSON.parse(localStorage.getItem(SETTINGS)||"{}"),signoff:JSON.parse(localStorage.getItem(SIGNOFF)||"{}")},null,2),"application/json");
+}
+function restoreData(e){
+ const file=e.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+ try{
+ const d=JSON.parse(reader.result);
+ if(!Array.isArray(d.tasks))throw new Error();
+ if(confirm("Replace current checklist with backup?")){
+ tasks=d.tasks;persist();
+ localStorage.setItem(SETTINGS,JSON.stringify(d.settings||{}));
+ localStorage.setItem(SIGNOFF,JSON.stringify(d.signoff||{}));
+ }
+ }catch{alert("Invalid backup")}
+ e.target.value="";
+ };
+ reader.readAsText(file);
+}
+function esc(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function download(n,c,t){
+ const a=document.createElement("a");const u=URL.createObjectURL(new Blob([c],{type:t}));
+ a.href=u;a.download=n;a.click();URL.revokeObjectURL(u);
+}
+const saved=JSON.parse(localStorage.getItem(SETTINGS)||"{}");
+company.value=saved.company||"";
+year.value=saved.year||"2026-27";
+closingDate.value=saved.closingDate||"";
+render();
+</script>
+</body>
+</html>
